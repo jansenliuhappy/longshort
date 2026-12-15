@@ -1,0 +1,1449 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NDX-Perp 情绪雷达 | 纳斯达克100 & 美股前100合约全账户多空人数比监控</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background-color: #020617;
+      color: #e2e8f0;
+    }
+    .font-mono-num {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    input[type="range"] {
+      accent-color: #06b6d4;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-950 text-slate-200 antialiased selection:bg-cyan-500/30">
+
+  <!-- Top Banner: Live API Auto-Discovery & Actions Code -->
+  <div class="border-b border-slate-800/80 bg-slate-900/90 backdrop-blur">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-2 text-xs text-slate-400">
+      <div class="flex flex-wrap items-center gap-2">
+        <span id="liveStatusPill" class="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-0.5 font-medium text-emerald-400 ring-1 ring-inset ring-emerald-500/20">
+          <span id="liveStatusDot" class="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span id="liveStatusText">0成本免费方案 (Binance主 / OKX辅)</span>
+        </span>
+        <span class="hidden sm:inline text-slate-600">|</span>
+        <span id="dataSourceBadge" class="text-slate-400">已收录 23 只核实上线合约的纳斯达克100/美股前100标的 · 支持直连交易所自动发现新合约</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="hidden md:inline font-mono-num text-slate-400">下次轮询: <strong id="pollCountdown" class="text-cyan-400">00:28:15</strong></span>
+        <button id="fetchLiveBtn" class="inline-flex items-center gap-1.5 rounded-md bg-cyan-500 px-3 py-1 text-xs font-semibold text-slate-950 hover:bg-cyan-400 transition shadow-sm">
+          <i id="refreshIcon" data-lucide="refresh-cw" class="h-3.5 w-3.5"></i>
+          <span id="fetchLiveLabel">手动刷新最新数据</span>
+        </button>
+        <button id="openDeployCodeBtn" class="inline-flex items-center gap-1 rounded-md bg-slate-800 px-2.5 py-1 text-xs font-medium text-slate-200 hover:bg-slate-700 transition">
+          <i data-lucide="code-2" class="h-3.5 w-3.5 text-amber-400"></i>
+          后台部署代码
+        </button>
+        <button id="openImportBtn" class="inline-flex items-center gap-1 rounded-md bg-slate-800 px-2.5 py-1 text-xs font-medium text-slate-200 hover:bg-slate-700 transition">
+          <i data-lucide="upload" class="h-3.5 w-3.5 text-cyan-400"></i>
+          导入 JSON
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Header & Navigation Controls -->
+  <header class="mx-auto max-w-7xl px-4 pt-5 pb-4">
+    <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+      <div>
+        <div class="flex items-center gap-2.5">
+          <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-cyan-500/15 text-cyan-400 ring-1 ring-cyan-500/30">
+            <i data-lucide="radar" class="h-5 w-5"></i>
+          </div>
+          <div>
+            <h1 class="text-lg font-bold tracking-tight text-white sm:text-xl">NDX-Perp 纳斯达克100 &amp; 美股前100合约多空监控</h1>
+            <p class="text-xs text-slate-400">仅纳管 Binance / OKX 实际已上线永续合约的标的 · 全账户多空人数比 (无合约不加入)</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Global Controls -->
+      <div class="flex flex-wrap items-center gap-2.5">
+        <div class="inline-flex rounded-lg bg-slate-900 p-1 ring-1 ring-slate-800">
+          <button id="tf4hBtn" class="rounded-md px-3 py-1.5 text-xs font-semibold transition bg-cyan-500 text-slate-950">30M 实时</button>
+          <button id="tf1dBtn" class="rounded-md px-3 py-1.5 text-xs font-semibold transition text-slate-400 hover:text-white">4H 趋势</button>
+        </div>
+
+        <button id="oiFilterBtn" class="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-2 text-xs font-medium ring-1 ring-cyan-500/50 text-cyan-300 transition hover:bg-slate-800">
+          <i data-lucide="filter" class="h-3.5 w-3.5"></i>
+          <span>OI &ge; $500K 过滤</span>
+        </button>
+
+        <button id="quietModeBtn" class="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-2 text-xs font-medium ring-1 ring-slate-800 text-slate-300 transition hover:bg-slate-800">
+          <i data-lucide="moon" class="h-3.5 w-3.5 text-amber-400"></i>
+          <span id="quietModeText">休市静默: 开启</span>
+        </button>
+
+        <button id="previewAlertBtn" class="inline-flex items-center gap-1.5 rounded-lg bg-amber-500/15 px-3 py-2 text-xs font-semibold text-amber-300 ring-1 ring-amber-500/30 transition hover:bg-amber-500/25">
+          <i data-lucide="bell-ring" class="h-3.5 w-3.5"></i>
+          <span>预览告警推送</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- KPI Summary Cards -->
+    <div class="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div class="rounded-xl border border-slate-800/90 bg-slate-900/60 p-3.5">
+        <div class="flex items-center justify-between text-xs text-slate-400">
+          <span>已匹配合约标的</span>
+          <i data-lucide="layers" class="h-4 w-4 text-slate-500"></i>
+        </div>
+        <div class="mt-1.5 flex items-baseline gap-2">
+          <span id="kpiTotalCount" class="font-mono-num text-2xl font-bold text-white">23</span>
+          <span class="text-xs text-slate-500">NDX100 &amp; 美股前100</span>
+        </div>
+      </div>
+
+      <div class="rounded-xl border border-rose-500/20 bg-rose-500/5 p-3.5">
+        <div class="flex items-center justify-between text-xs text-rose-300">
+          <span>L2 极值告警 (人数比越界)</span>
+          <i data-lucide="alert-triangle" class="h-4 w-4 text-rose-400"></i>
+        </div>
+        <div class="mt-1.5 flex items-baseline gap-2">
+          <span id="kpiL2Count" class="font-mono-num text-2xl font-bold text-rose-400">0</span>
+          <span class="text-xs text-rose-300/70">推飞书/企微 + 邮件</span>
+        </div>
+      </div>
+
+      <div class="rounded-xl border border-amber-500/20 bg-amber-500/5 p-3.5">
+        <div class="flex items-center justify-between text-xs text-amber-300">
+          <span>L1 提示异动 (单周期陡变)</span>
+          <i data-lucide="activity" class="h-4 w-4 text-amber-400"></i>
+        </div>
+        <div class="mt-1.5 flex items-baseline gap-2">
+          <span id="kpiL1Count" class="font-mono-num text-2xl font-bold text-amber-400">0</span>
+          <span class="text-xs text-amber-300/70">推飞书/企微群</span>
+        </div>
+      </div>
+
+      <div class="rounded-xl border border-slate-800/90 bg-slate-900/60 p-3.5">
+        <div class="flex items-center justify-between text-xs text-slate-400">
+          <span>板块平均全账户多空比</span>
+          <i data-lucide="users" class="h-4 w-4 text-cyan-400"></i>
+        </div>
+        <div class="mt-1.5 flex items-baseline gap-2">
+          <span id="kpiAvgRatio" class="font-mono-num text-2xl font-bold text-cyan-400">1.54</span>
+          <span id="kpiSentimentTag" class="text-xs text-slate-400">偏多拥挤</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="mx-auto max-w-7xl px-4 pb-12">
+    <div class="grid grid-cols-1 gap-5 lg:grid-cols-12">
+
+      <!-- Left Column: Perps Table -->
+      <section class="lg:col-span-7 flex flex-col rounded-xl border border-slate-800 bg-slate-900/50 overflow-hidden">
+        <div class="border-b border-slate-800 p-3.5 flex flex-col gap-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1.5" id="filterTabs">
+              <button data-filter="all" class="filter-tab rounded-md px-2.5 py-1 text-xs font-medium bg-slate-800 text-white">全部</button>
+              <button data-filter="over_long" class="filter-tab rounded-md px-2.5 py-1 text-xs font-medium text-slate-400 hover:text-white">极度拥挤做多</button>
+              <button data-filter="over_short" class="filter-tab rounded-md px-2.5 py-1 text-xs font-medium text-slate-400 hover:text-white">极度拥挤做空</button>
+              <button data-filter="spike" class="filter-tab rounded-md px-2.5 py-1 text-xs font-medium text-slate-400 hover:text-white">单周期异动</button>
+            </div>
+            <div class="relative">
+              <i data-lucide="search" class="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-500"></i>
+              <input id="searchInput" type="text" placeholder="搜索代码或公司 (如 NVDA)..." class="w-full sm:w-44 rounded-lg border border-slate-700 bg-slate-950 pl-8 pr-3 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:border-cyan-500 focus:outline-none" />
+            </div>
+          </div>
+
+          <!-- Universe Filter Row -->
+          <div class="flex flex-wrap items-center gap-1.5 text-[11px]" id="universeTabs">
+            <span class="text-slate-500 mr-1">标的池:</span>
+            <button data-universe="all" class="univ-tab rounded px-2 py-0.5 font-medium bg-cyan-500/20 text-cyan-300 ring-1 ring-cyan-500/30">全部合约</button>
+            <button data-universe="NDX100" class="univ-tab rounded px-2 py-0.5 font-medium text-slate-400 hover:text-white">纳斯达克 100</button>
+            <button data-universe="US100" class="univ-tab rounded px-2 py-0.5 font-medium text-slate-400 hover:text-white">美股前 100 (非NDX)</button>
+            <button data-universe="ETF" class="univ-tab rounded px-2 py-0.5 font-medium text-slate-400 hover:text-white">大盘指数 ETF</button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto max-h-[680px] overflow-y-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="sticky top-0 z-10 border-b border-slate-800 bg-slate-950 text-slate-400 whitespace-nowrap">
+              <tr>
+                <th class="px-3.5 py-2.5 font-medium">标的 / 板块 / 数据源</th>
+                <th class="px-2.5 py-2.5 font-medium cursor-pointer hover:text-white select-none" data-sort="lsRatio">
+                  全账户多空比 <span class="sort-ind text-cyan-400"></span>
+                </th>
+                <th class="px-2.5 py-2.5 font-medium hidden sm:table-cell">
+                  多 / 空人数占比
+                </th>
+                <th class="px-2.5 py-2.5 font-medium cursor-pointer hover:text-white select-none" data-sort="change">
+                  周期变化 <span class="sort-ind text-cyan-400"></span>
+                </th>
+                <th class="px-2.5 py-2.5 font-medium hidden md:table-cell cursor-pointer hover:text-white select-none" data-sort="oiUsd">
+                  持仓量(OI) <span class="sort-ind text-cyan-400"></span>
+                </th>
+                <th class="px-3.5 py-2.5 font-medium text-right">告警状态</th>
+              </tr>
+            </thead>
+            <tbody id="assetTableBody" class="divide-y divide-slate-800/70"></tbody>
+          </table>
+        </div>
+        <div id="emptyTableState" class="hidden py-10 text-center text-xs text-slate-500">
+          没有符合当前筛选条件的标的，请尝试放宽过滤条件。
+        </div>
+      </section>
+
+      <!-- Right Column: Trend Chart + Rule Configurator -->
+      <section class="lg:col-span-5 flex flex-col gap-5">
+
+        <!-- Trend Chart Card -->
+        <div class="rounded-xl border border-slate-800 bg-slate-900/50 p-4">
+          <div class="flex flex-wrap items-start justify-between gap-2 pb-3 border-b border-slate-800/80">
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 id="detailSymbol" class="font-mono-num text-base font-bold text-white">NVDAUSDT</h2>
+                <span id="detailSourceBadge" class="rounded px-1.5 py-0.5 text-[10px] font-medium bg-slate-800 text-slate-300">演示</span>
+                <span id="detailName" class="text-xs text-slate-400">NVIDIA · 市值 $3.35T</span>
+              </div>
+              <div class="mt-1 flex flex-wrap items-center gap-3 text-xs">
+                <span class="text-slate-400">当前价: <strong id="detailPrice" class="font-mono-num text-slate-200">$138.81</strong></span>
+                <span class="text-slate-400">多/空人数占比: <strong id="detailLongShortPct" class="font-mono-num text-cyan-300">73.3% / 26.7%</strong></span>
+              </div>
+            </div>
+            <div id="detailBadgeContainer"></div>
+          </div>
+
+          <div class="relative mt-3 h-72 w-full">
+            <canvas id="trendChart"></canvas>
+          </div>
+
+          <div id="detailInsight" class="mt-3 rounded-lg bg-slate-950/80 px-3 py-2.5 text-xs leading-relaxed text-slate-300 border border-slate-800/80"></div>
+        </div>
+
+        <!-- Threshold & Alert Rule Configurator -->
+        <div class="rounded-xl border border-slate-800 bg-slate-900/50 p-4">
+          <div class="flex items-center justify-between pb-3 border-b border-slate-800/80">
+            <div class="flex items-center gap-2">
+              <i data-lucide="sliders-horizontal" class="h-4 w-4 text-cyan-400"></i>
+              <h3 class="text-sm font-semibold text-white">全账户多空比告警规则设置</h3>
+            </div>
+            <button id="exportConfigBtn" class="inline-flex items-center gap-1 rounded bg-slate-800 px-2 py-1 text-[11px] font-medium text-cyan-300 hover:bg-slate-700 transition">
+              <i data-lucide="copy" class="h-3 w-3"></i>
+              复制 config.json
+            </button>
+          </div>
+
+          <div class="mt-3.5 space-y-3.5 text-xs">
+            <div>
+              <div class="flex justify-between text-slate-300 mb-1">
+                <span>L2 极度拥挤做多阈值 (全账户人数比 &ge;)</span>
+                <span id="valLongMax" class="font-mono-num font-semibold text-rose-400">2.50</span>
+              </div>
+              <input id="inputLongMax" type="range" min="1.5" max="4.0" step="0.1" value="2.5" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-slate-300 mb-1">
+                <span>L2 极度拥挤做空阈值 (全账户人数比 &le;)</span>
+                <span id="valShortMin" class="font-mono-num font-semibold text-emerald-400">0.60</span>
+              </div>
+              <input id="inputShortMin" type="range" min="0.2" max="1.0" step="0.05" value="0.60" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-slate-300 mb-1">
+                <span>L1 单周期异动阈值 (人数比变化幅度 &ge;)</span>
+                <span id="valSpikePct" class="font-mono-num font-semibold text-amber-400">30%</span>
+              </div>
+              <input id="inputSpikePct" type="range" min="5" max="60" step="1" value="30" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
+            </div>
+
+            <div class="pt-1 border-t border-slate-800/80">
+              <div class="text-slate-400 mb-2">启用推送通道 (GitHub Actions 免费调度)</div>
+              <div class="flex flex-wrap gap-2">
+                <label class="inline-flex items-center gap-1.5 rounded-md bg-slate-950 px-2.5 py-1.5 ring-1 ring-slate-800 cursor-pointer hover:ring-slate-700">
+                  <input id="chFeishu" type="checkbox" checked class="rounded border-slate-700 bg-slate-900 text-cyan-500 focus:ring-0" />
+                  <span>飞书 Webhook</span>
+                </label>
+                <label class="inline-flex items-center gap-1.5 rounded-md bg-slate-950 px-2.5 py-1.5 ring-1 ring-slate-800 cursor-pointer hover:ring-slate-700">
+                  <input id="chWecom" type="checkbox" class="rounded border-slate-700 bg-slate-900 text-cyan-500 focus:ring-0" />
+                  <span>企业微信 Webhook</span>
+                </label>
+                <label class="inline-flex items-center gap-1.5 rounded-md bg-slate-950 px-2.5 py-1.5 ring-1 ring-slate-800 cursor-pointer hover:ring-slate-700">
+                  <input id="chEmail" type="checkbox" checked class="rounded border-slate-700 bg-slate-900 text-cyan-500 focus:ring-0" />
+                  <span>电子邮箱 (L2 &amp; 日报)</span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </section>
+    </div>
+  </main>
+
+  <!-- Modal: Alert Preview -->
+  <div id="alertPreviewModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-lg rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between border-b border-slate-800 px-5 py-3.5">
+        <div class="flex items-center gap-2">
+          <i data-lucide="send" class="h-4 w-4 text-cyan-400"></i>
+          <h3 class="text-sm font-bold text-white">告警消息推送效果预览</h3>
+        </div>
+        <button id="closeAlertModalBtn" class="text-slate-400 hover:text-white"><i data-lucide="x" class="h-4 w-4"></i></button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div class="flex gap-2">
+          <button id="tabFeishuPreview" class="rounded-md px-3 py-1.5 text-xs font-semibold bg-cyan-500 text-slate-950">飞书 / 企微实时卡片</button>
+          <button id="tabEmailPreview" class="rounded-md px-3 py-1.5 text-xs font-semibold bg-slate-800 text-slate-300 hover:text-white">盘前邮件早报</button>
+        </div>
+
+        <div id="feishuPreviewBody" class="rounded-xl border border-slate-700 bg-white text-slate-800 p-4 text-xs shadow-sm">
+          <div class="flex items-center justify-between border-b border-rose-200 bg-rose-50 -mx-4 -mt-4 px-4 py-2.5 mb-3 rounded-t-xl">
+            <span class="font-bold text-rose-700">🚨 [L2 极值告警] 美股合约全账户多空人数比越界</span>
+            <span class="text-[11px] text-rose-500 font-mono-num">4H 周期</span>
+          </div>
+          <div id="feishuCardContent" class="space-y-1.5 leading-relaxed"></div>
+          <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
+            <span>来源: NDX-Perp 免费版监控 (Binance主 / OKX辅)</span>
+            <span class="text-blue-600 font-medium">查看趋势图 &rarr;</span>
+          </div>
+        </div>
+
+        <div id="emailPreviewBody" class="hidden rounded-xl border border-slate-700 bg-slate-950 p-4 text-xs text-slate-300 space-y-2.5">
+          <div class="border-b border-slate-800 pb-2">
+            <div class="text-slate-400">主题: <strong class="text-white">【NDX-Perp 情绪早报】美股开盘前 30 分钟全账户多空人数比汇总</strong></div>
+          </div>
+          <div id="emailDigestContent" class="space-y-2 leading-relaxed"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: GitHub Actions Backend Deploy Code -->
+  <div id="deployCodeModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-2xl rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
+      <div class="flex items-center justify-between border-b border-slate-800 px-5 py-3.5">
+        <div class="flex items-center gap-2">
+          <i data-lucide="code-2" class="h-4 w-4 text-amber-400"></i>
+          <h3 class="text-sm font-bold text-white">GitHub Actions 自动发现合约 + 分级告警代码</h3>
+        </div>
+        <button id="closeDeployModalBtn" class="text-slate-400 hover:text-white"><i data-lucide="x" class="h-4 w-4"></i></button>
+      </div>
+      <div class="p-4 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-slate-950/50">
+        <div class="flex gap-1.5">
+          <button data-code-tab="config" class="code-tab rounded-md px-3 py-1 text-xs font-semibold bg-cyan-500 text-slate-950">config.json</button>
+          <button data-code-tab="workflow" class="code-tab rounded-md px-3 py-1 text-xs font-semibold bg-slate-800 text-slate-300 hover:text-white">.github/workflows/monitor.yml</button>
+          <button data-code-tab="python" class="code-tab rounded-md px-3 py-1 text-xs font-semibold bg-slate-800 text-slate-300 hover:text-white">monitor.py (自动交集发现)</button>
+        </div>
+        <button id="copyCurrentCodeBtn" class="inline-flex items-center gap-1 rounded-md bg-slate-800 px-3 py-1 text-xs font-medium text-cyan-300 hover:bg-slate-700">
+          <i data-lucide="copy" class="h-3.5 w-3.5"></i>
+          复制当前代码
+        </button>
+      </div>
+      <div class="p-4 overflow-y-auto flex-1 bg-slate-950">
+        <pre id="deployCodeContent" class="font-mono-num text-[11px] leading-relaxed text-slate-300 whitespace-pre-wrap break-all"></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Import JSON Data -->
+  <div id="importModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-lg rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between border-b border-slate-800 px-5 py-3.5">
+        <h3 class="text-sm font-bold text-white">导入自定义行情 JSON（对接 GitHub Actions 输出）</h3>
+        <button id="closeImportModalBtn" class="text-slate-400 hover:text-white"><i data-lucide="x" class="h-4 w-4"></i></button>
+      </div>
+      <div class="p-5 space-y-3 text-xs">
+        <p class="text-slate-400">粘贴 <code>data/latest_data.json</code> 内容，即可立即替换当前页面数据：</p>
+        <textarea id="importJsonInput" rows="7" placeholder='[{"symbol":"NVDAUSDT","name":"NVIDIA","universe":"NDX100","marketCap":"$3.35T","source":"Binance","price":140.5,"oiUsd":85000000,"lsRatio4h":2.75,"change4h":18.2,"lsRatio1d":2.40,"change1d":22.0}]' class="w-full rounded-lg border border-slate-700 bg-slate-950 p-2.5 font-mono-num text-[11px] text-slate-200 focus:border-cyan-500 focus:outline-none"></textarea>
+        <div class="flex justify-end gap-2">
+          <button id="resetDemoDataBtn" class="rounded-lg bg-slate-800 px-3 py-1.5 font-medium text-slate-300 hover:bg-slate-700">恢复默认 23 只</button>
+          <button id="confirmImportBtn" class="rounded-lg bg-cyan-500 px-3 py-1.5 font-semibold text-slate-950 hover:bg-cyan-400">应用数据</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2 rounded-lg border border-cyan-500/30 bg-slate-900 px-4 py-2.5 text-xs font-medium text-cyan-300 shadow-lg">
+    <i data-lucide="check-circle-2" class="h-4 w-4 text-cyan-400"></i>
+    <span id="toastText">已复制</span>
+  </div>
+
+  <script>
+    // Full Nasdaq-100 & US Top-100 Candidate Universe (used for live auto-discovery intersection with Binance TRADIFI_PERPETUAL & OKX instCategory=3)
+    const CANDIDATE_UNIVERSE = {
+      AAPL: { name: 'Apple', universe: 'NDX100', marketCap: '$5.10T' },
+      GOOGL: { name: 'Alphabet', universe: 'NDX100', marketCap: '$3.51T' },
+      NVDA: { name: 'NVIDIA', universe: 'NDX100', marketCap: '$3.35T' },
+      MSFT: { name: 'Microsoft', universe: 'NDX100', marketCap: '$3.34T' },
+      AMZN: { name: 'Amazon', universe: 'NDX100', marketCap: '$2.75T' },
+      TSM: { name: 'TSMC', universe: 'US100', marketCap: '$1.92T' },
+      SPCX: { name: 'SpaceX', universe: 'NDX100', marketCap: '$1.81T' },
+      META: { name: 'Meta Platforms', universe: 'NDX100', marketCap: '$1.65T' },
+      TSLA: { name: 'Tesla', universe: 'NDX100', marketCap: '$1.62T' },
+      AVGO: { name: 'Broadcom', universe: 'NDX100', marketCap: '$1.51T' },
+      ANT: { name: 'Anthropic', universe: 'NDX100', marketCap: '$1.49T' },
+      LLY: { name: 'Eli Lilly', universe: 'US100', marketCap: '$1.26T' },
+      WMT: { name: 'Walmart', universe: 'NDX100', marketCap: '$1.00T' },
+      JPM: { name: 'JPMorgan Chase', universe: 'US100', marketCap: '$863B' },
+      MU: { name: 'Micron', universe: 'NDX100', marketCap: '$825B' },
+      AMD: { name: 'AMD', universe: 'NDX100', marketCap: '$747B' },
+      ORCL: { name: 'Oracle', universe: 'US100', marketCap: '$610B' },
+      V: { name: 'Visa', universe: 'US100', marketCap: '$590B' },
+      MA: { name: 'Mastercard', universe: 'US100', marketCap: '$510B' },
+      ASML: { name: 'ASML', universe: 'NDX100', marketCap: '$501B' },
+      COST: { name: 'Costco', universe: 'NDX100', marketCap: '$490B' },
+      CSCO: { name: 'Cisco', universe: 'NDX100', marketCap: '$432B' },
+      PLTR: { name: 'Palantir', universe: 'NDX100', marketCap: '$429B' },
+      PANW: { name: 'Palo Alto', universe: 'NDX100', marketCap: '$383B' },
+      UNH: { name: 'UnitedHealth', universe: 'US100', marketCap: '$480B' },
+      XOM: { name: 'Exxon Mobil', universe: 'US100', marketCap: '$465B' },
+      JNJ: { name: 'Johnson & Johnson', universe: 'US100', marketCap: '$390B' },
+      HD: { name: 'Home Depot', universe: 'US100', marketCap: '$385B' },
+      PG: { name: 'Procter & Gamble', universe: 'US100', marketCap: '$375B' },
+      INTC: { name: 'Intel', universe: 'NDX100', marketCap: '$311B' },
+      CRM: { name: 'Salesforce', universe: 'US100', marketCap: '$305B' },
+      CRWD: { name: 'CrowdStrike', universe: 'NDX100', marketCap: '$275B' },
+      AMGN: { name: 'Amgen', universe: 'NDX100', marketCap: '$263B' },
+      TXN: { name: 'Texas Instruments', universe: 'NDX100', marketCap: '$258B' },
+      AMAT: { name: 'Applied Materials', universe: 'NDX100', marketCap: '$255B' },
+      LRCX: { name: 'Lam Research', universe: 'NDX100', marketCap: '$245B' },
+      LIN: { name: 'Linde', universe: 'NDX100', marketCap: '$243B' },
+      NFLX: { name: 'Netflix', universe: 'NDX100', marketCap: '$238B' },
+      BABA: { name: 'Alibaba', universe: 'US100', marketCap: '$230B' },
+      GILD: { name: 'Gilead', universe: 'NDX100', marketCap: '$217B' },
+      PEP: { name: 'PepsiCo', universe: 'NDX100', marketCap: '$190B' },
+      KLAC: { name: 'KLA', universe: 'NDX100', marketCap: '$190B' },
+      SHOP: { name: 'Shopify', universe: 'NDX100', marketCap: '$182B' },
+      TMUS: { name: 'T-Mobile', universe: 'NDX100', marketCap: '$178B' },
+      QCOM: { name: 'Qualcomm', universe: 'NDX100', marketCap: '$173B' },
+      ARM: { name: 'Arm Holdings', universe: 'NDX100', marketCap: '$173B' },
+      ADI: { name: 'Analog Devices', universe: 'NDX100', marketCap: '$169B' },
+      ISRG: { name: 'Intuitive Surgical', universe: 'NDX100', marketCap: '$146B' },
+      VRTX: { name: 'Vertex Pharma', universe: 'NDX100', marketCap: '$139B' },
+      MRVL: { name: 'Marvell Tech', universe: 'NDX100', marketCap: '$133B' },
+      FTNT: { name: 'Fortinet', universe: 'NDX100', marketCap: '$131B' },
+      APP: { name: 'AppLovin', universe: 'NDX100', marketCap: '$128B' },
+      ADP: { name: 'ADP', universe: 'NDX100', marketCap: '$126B' },
+      SBUX: { name: 'Starbucks', universe: 'NDX100', marketCap: '$125B' },
+      STX: { name: 'Seagate', universe: 'NDX100', marketCap: '$125B' },
+      PDD: { name: 'PDD Holdings', universe: 'NDX100', marketCap: '$119B' },
+      WDC: { name: 'Western Digital', universe: 'NDX100', marketCap: '$118B' },
+      SNDK: { name: 'SanDisk', universe: 'NDX100', marketCap: '$117B' },
+      BKNG: { name: 'Booking', universe: 'NDX100', marketCap: '$112B' },
+      MAR: { name: 'Marriott', universe: 'NDX100', marketCap: '$109B' },
+      ABNB: { name: 'Airbnb', universe: 'NDX100', marketCap: '$106B' },
+      MRNA: { name: 'Moderna', universe: 'NDX100', marketCap: '$103B' },
+      REGN: { name: 'Regeneron', universe: 'NDX100', marketCap: '$102B' },
+      COIN: { name: 'Coinbase', universe: 'US100', marketCap: '$92B' },
+      MSTR: { name: 'Strategy', universe: 'NDX100', marketCap: '$88B' },
+      UBER: { name: 'Uber', universe: 'US100', marketCap: '$175B' },
+      IBM: { name: 'IBM', universe: 'US100', marketCap: '$210B' },
+      GS: { name: 'Goldman Sachs', universe: 'US100', marketCap: '$185B' },
+      DIS: { name: 'Disney', universe: 'US100', marketCap: '$195B' },
+      QQQ: { name: 'Invesco QQQ (NDX100)', universe: 'ETF', marketCap: 'Index ETF' },
+      SPY: { name: 'SPDR S&P 500', universe: 'ETF', marketCap: 'Index ETF' }
+    };
+
+    function buildHistory(baseLs, basePrice, driftLs, points, stepLabels) {
+      const ls = [], price = [];
+      for (let i = points - 1; i >= 0; i--) {
+        const wave = Math.sin(i * 0.7) * 0.08;
+        const valLs = Math.max(0.35, +(baseLs - i * driftLs + wave).toFixed(2));
+        const valPrice = +(basePrice * (1 - i * 0.004 + Math.cos(i * 0.6) * 0.012)).toFixed(2);
+        ls.push(valLs);
+        price.push(valPrice);
+      }
+      return { labels: stepLabels, ls, price };
+    }
+
+    function ratioToPercentages(ratio) {
+      const r = Math.max(0.01, Number(ratio) || 1);
+      const longPct = (r / (1 + r)) * 100;
+      const shortPct = 100 - longPct;
+      return { longPct: longPct.toFixed(1), shortPct: shortPct.toFixed(1) };
+    }
+
+    const labels4h = ['12-12 08h','12-12 16h','12-13 00h','12-13 08h','12-13 16h','12-14 00h','12-14 08h','12-14 16h','12-15 00h','12-15 08h','12-15 16h','12-15 20h'];
+    const labels1d = ['12-04','12-05','12-06','12-07','12-08','12-09','12-10','12-11','12-12','12-13','12-14','12-15'];
+
+    function makeAsset(ticker, price, oiUsd, ls4h, chg4h, ls1d, chg1d, verifiedVenue) {
+      const meta = CANDIDATE_UNIVERSE[ticker] || { name: ticker, universe: 'US100', marketCap: 'N/A' };
+      return {
+        symbol: `${ticker}USDT`,
+        okxId: `${ticker}-USDT-SWAP`,
+        name: meta.name,
+        universe: meta.universe,
+        marketCap: meta.marketCap,
+        source: verifiedVenue,
+        price,
+        oiUsd,
+        lsRatio4h: ls4h,
+        change4h: chg4h,
+        lsRatio1d: ls1d,
+        change1d: chg1d,
+        hist4h: buildHistory(ls4h, price, chg4h * 0.003, 12, labels4h),
+        hist1d: buildHistory(ls1d, price, chg1d * 0.0025, 12, labels1d)
+      };
+    }
+
+    // 22 Verified Nasdaq-100 & US Top-100 Perpetual Contracts listed on Binance / OKX (as of 2026)
+    const DEFAULT_ASSETS = [
+      makeAsset('NVDA', 138.81, 142500000, 2.74, 19.6, 2.68, 28.4, 'Binance(演示)'),
+      makeAsset('TSLA', 410.65, 118000000, 2.86, 14.2, 2.81, 24.5, 'Binance(演示)'),
+      makeAsset('SNDK', 102.46, 165000000, 2.62, 21.8, 2.55, 31.0, 'Binance(演示)'),
+      makeAsset('SPCX', 132.01, 89600000, 2.32, 17.8, 2.28, 21.4, 'Binance(演示)'),
+      makeAsset('ANT',  248.50, 84200000, 2.66, 18.4, 2.59, 22.7, 'Binance(演示)'),
+      makeAsset('MU',   727.08, 72400000, 1.62, 9.4,  1.55, 14.8, 'Binance(演示)'),
+      makeAsset('AAPL', 345.87, 64200000, 1.38, 4.1,  1.35, 6.2,  'Binance(演示)'),
+      makeAsset('MSFT', 450.00, 52100000, 1.21, -2.4, 1.24, -3.8, 'Binance(演示)'),
+      makeAsset('GOOGL',285.39, 48900000, 0.56, -16.8,0.58, -21.2,'Binance(演示)'),
+      makeAsset('AMZN', 254.52, 44300000, 1.84, 16.5, 1.79, 18.9, 'Binance(演示)'),
+      makeAsset('TSM',  323.20, 41200000, 1.49, 7.2,  1.45, 9.5,  'Binance(演示)'),
+      makeAsset('META', 625.70, 31800000, 1.14, 3.2,  1.12, 2.1,  'Binance(演示)'),
+      makeAsset('AVGO', 317.18, 26400000, 0.78, -8.5, 0.81, -11.0,'Binance(演示)'),
+      makeAsset('AMD',  451.14, 24500000, 0.52, -12.4,0.54, -17.6,'OKX(演示)'),
+      makeAsset('PLTR', 177.92, 29800000, 2.58, 16.2, 2.49, 19.4, 'Binance(演示)'),
+      makeAsset('MSTR', 218.40, 58300000, 2.91, 12.6, 2.84, 15.8, 'Binance(演示)'),
+      makeAsset('COIN', 264.15, 36900000, 2.14, 15.4, 2.08, 17.2, 'Binance(演示)'),
+      makeAsset('INTC', 58.51,  18400000, 0.89, -5.2, 0.92, -6.1, 'Binance(演示)'),
+      makeAsset('ORCL', 194.20, 14600000, 1.32, 3.8,  1.28, 5.4,  'OKX(演示)'),
+      makeAsset('NFLX', 57.98,  15200000, 0.58, -11.5,0.61, -14.0,'OKX(演示)'),
+      makeAsset('BABA', 112.80, 22700000, 1.95, 11.2, 1.88, 13.5, 'Binance(演示)'),
+      makeAsset('QQQ',  588.40, 76500000, 1.44, 5.1,  1.41, 6.8,  'OKX(演示)'),
+      makeAsset('SPY',  642.10, 68200000, 1.18, 2.3,  1.15, 3.4,  'OKX(演示)')
+    ];
+
+    const state = {
+      assets: JSON.parse(JSON.stringify(DEFAULT_ASSETS)),
+      timeframe: '4h',
+      selectedSymbol: 'NVDAUSDT',
+      filterMode: 'all',
+      universeMode: 'all',
+      oiFilterEnabled: true,
+      quietMode: true,
+      searchQuery: '',
+      sortBy: 'lsRatio',
+      sortDir: 'desc',
+      activeCodeTab: 'config',
+      thresholds: {
+        longMax: 2.5,
+        shortMin: 0.6,
+        spikePct: 30,
+        minOiUsd: 500000,
+        cooldownHours: 2
+      },
+      channels: {
+        feishu: true,
+        wecom: false,
+        email: true
+      }
+    };
+
+    try {
+      const saved = localStorage.getItem('ndx_perp_thresholds');
+      if (saved) Object.assign(state.thresholds, JSON.parse(saved));
+    } catch (e) {}
+
+    let trendChartInstance = null;
+
+    // -------------------------
+    // Live Auto-Discovery & Public API Fetchers (Binance TRADIFI_PERPETUAL + OKX Equity SWAP)
+    // -------------------------
+    async function fetchWithTimeout(url, ms = 6000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), ms);
+      try {
+        return await fetch(url, { signal: controller.signal });
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    function fmtTs(ts, isDaily) {
+      const d = new Date(Number(ts));
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      if (isDaily) return `${mm}-${dd}`;
+      return `${mm}-${dd} ${String(d.getHours()).padStart(2, '0')}h`;
+    }
+
+    async function discoverListedContracts() {
+      const binanceMap = new Map();
+      const okxMap = new Map();
+
+      try {
+        const res = await fetchWithTimeout('https://fapi.binance.com/fapi/v1/exchangeInfo', 7000);
+        if (res.ok) {
+          const data = await res.json();
+          (data.symbols || []).forEach(s => {
+            if (s.status === 'TRADING' && s.contractType === 'TRADIFI_PERPETUAL' && s.quoteAsset === 'USDT') {
+              const ticker = s.baseAsset;
+              if (CANDIDATE_UNIVERSE[ticker]) binanceMap.set(ticker, s.symbol);
+            }
+          });
+        }
+      } catch (e) {}
+
+      try {
+        const res = await fetchWithTimeout('https://www.okx.com/api/v5/public/instruments?instType=SWAP', 7000);
+        if (res.ok) {
+          const data = await res.json();
+          (data.data || []).forEach(inst => {
+            if (inst.state === 'live' && String(inst.instCategory) === '3' && inst.settleCcy === 'USDT') {
+              const ticker = (inst.instId || '').split('-')[0];
+              if (CANDIDATE_UNIVERSE[ticker]) okxMap.set(ticker, inst.instId);
+            }
+          });
+        }
+      } catch (e) {}
+
+      return { binanceMap, okxMap };
+    }
+
+    async function fetchBinanceAsset(symbol) {
+      const [r4h, r1d, rPrice, rOi] = await Promise.all([
+        fetchWithTimeout(`https://fapi.binance.com/futures/data/globalLongShortAccountRatio?symbol=${symbol}&period=4h&limit=12`),
+        fetchWithTimeout(`https://fapi.binance.com/futures/data/globalLongShortAccountRatio?symbol=${symbol}&period=1d&limit=12`),
+        fetchWithTimeout(`https://fapi.binance.com/fapi/v1/ticker/price?symbol=${symbol}`),
+        fetchWithTimeout(`https://fapi.binance.com/fapi/v1/openInterest?symbol=${symbol}`)
+      ]);
+      if (!r4h.ok) return null;
+      const list4h = await r4h.json();
+      if (!Array.isArray(list4h) || list4h.length < 2) return null;
+
+      const list1d = r1d.ok ? await r1d.json() : list4h;
+      const priceObj = rPrice.ok ? await rPrice.json() : {};
+      const oiObj = rOi.ok ? await rOi.json() : {};
+      const price = Number(priceObj.price) || 0;
+      const oiUsd = (Number(oiObj.openInterest) || 0) * price;
+
+      const last4h = Number(list4h[list4h.length - 1].longShortRatio);
+      const prev4h = Number(list4h[list4h.length - 2].longShortRatio);
+      const chg4h = prev4h > 0 ? +(((last4h - prev4h) / prev4h) * 100).toFixed(1) : 0;
+
+      const last1d = Array.isArray(list1d) && list1d.length >= 2 ? Number(list1d[list1d.length - 1].longShortRatio) : last4h;
+      const prev1d = Array.isArray(list1d) && list1d.length >= 2 ? Number(list1d[list1d.length - 2].longShortRatio) : prev4h;
+      const chg1d = prev1d > 0 ? +(((last1d - prev1d) / prev1d) * 100).toFixed(1) : chg4h;
+
+      return {
+        source: 'Binance',
+        price: price || null,
+        oiUsd: oiUsd || null,
+        lsRatio4h: +last4h.toFixed(2),
+        change4h: chg4h,
+        lsRatio1d: +last1d.toFixed(2),
+        change1d: chg1d,
+        hist4h: { labels: list4h.map(x => fmtTs(x.timestamp, false)), ls: list4h.map(x => +Number(x.longShortRatio).toFixed(2)), price: list4h.map(() => price) },
+        hist1d: Array.isArray(list1d) && list1d.length >= 2 ? { labels: list1d.map(x => fmtTs(x.timestamp, true)), ls: list1d.map(x => +Number(x.longShortRatio).toFixed(2)), price: list1d.map(() => price) } : null
+      };
+    }
+
+    async function fetchOkxAsset(okxId) {
+      const [r4h, r1d, rTk, rOi] = await Promise.all([
+        fetchWithTimeout(`https://www.okx.com/api/v5/rubik/stat/contracts/long-short-account-ratio-contract?instId=${okxId}&period=4H&limit=12`),
+        fetchWithTimeout(`https://www.okx.com/api/v5/rubik/stat/contracts/long-short-account-ratio-contract?instId=${okxId}&period=1D&limit=12`),
+        fetchWithTimeout(`https://www.okx.com/api/v5/market/ticker?instId=${okxId}`),
+        fetchWithTimeout(`https://www.okx.com/api/v5/public/open-interest?instType=SWAP&instId=${okxId}`)
+      ]);
+      if (!r4h.ok) return null;
+      const j4h = await r4h.json();
+      if (j4h.code !== '0' || !Array.isArray(j4h.data) || j4h.data.length < 2) return null;
+
+      const list4h = [...j4h.data].reverse();
+      const j1d = r1d.ok ? await r1d.json() : null;
+      const list1d = j1d && j1d.code === '0' && Array.isArray(j1d.data) && j1d.data.length >= 2 ? [...j1d.data].reverse() : list4h;
+
+      const tk = rTk.ok ? await rTk.json() : null;
+      const oi = rOi.ok ? await rOi.json() : null;
+      const price = Number(tk?.data?.[0]?.last) || 0;
+      const oiUsd = Number(oi?.data?.[0]?.oiUsd) || 0;
+
+      const last4h = Number(list4h[list4h.length - 1][1]);
+      const prev4h = Number(list4h[list4h.length - 2][1]);
+      const chg4h = prev4h > 0 ? +(((last4h - prev4h) / prev4h) * 100).toFixed(1) : 0;
+
+      const last1d = Number(list1d[list1d.length - 1][1]);
+      const prev1d = Number(list1d[list1d.length - 2][1]);
+      const chg1d = prev1d > 0 ? +(((last1d - prev1d) / prev1d) * 100).toFixed(1) : chg4h;
+
+      return {
+        source: 'OKX',
+        price: price || null,
+        oiUsd: oiUsd || null,
+        lsRatio4h: +last4h.toFixed(2),
+        change4h: chg4h,
+        lsRatio1d: +last1d.toFixed(2),
+        change1d: chg1d,
+        hist4h: { labels: list4h.map(x => fmtTs(x[0], false)), ls: list4h.map(x => +Number(x[1]).toFixed(2)), price: list4h.map(() => price) },
+        hist1d: { labels: list1d.map(x => fmtTs(x[0], true)), ls: list1d.map(x => +Number(x[1]).toFixed(2)), price: list1d.map(() => price) }
+      };
+    }
+
+    async function syncLiveData() {
+      const btn = document.getElementById('fetchLiveBtn');
+      const label = document.getElementById('fetchLiveLabel');
+      const icon = document.getElementById('refreshIcon');
+      btn.disabled = true;
+      if (icon) icon.classList.add('animate-spin');
+      label.textContent = '正在刷新最新数据...';
+
+      const { binanceMap, okxMap } = await discoverListedContracts();
+      const matchedTickers = new Set([...binanceMap.keys(), ...okxMap.keys()]);
+
+      // If discovery succeeded, build fresh matched list strictly from listed contracts
+      let targets = matchedTickers.size > 0
+        ? [...matchedTickers].map(t => ({
+            ticker: t,
+            symbol: binanceMap.get(t) || `${t}USDT`,
+            okxId: okxMap.get(t) || `${t}-USDT-SWAP`,
+            hasBinance: binanceMap.has(t),
+            hasOkx: okxMap.has(t)
+          }))
+        : state.assets.map(a => ({
+            ticker: a.symbol.replace('USDT', ''),
+            symbol: a.symbol,
+            okxId: a.okxId,
+            hasBinance: true,
+            hasOkx: true
+          }));
+
+      const liveAssets = [];
+      let binanceCount = 0;
+      let okxCount = 0;
+
+      await Promise.all(targets.map(async (t) => {
+        let live = null;
+        if (t.hasBinance) {
+          try { live = await fetchBinanceAsset(t.symbol); } catch (e) {}
+        }
+        if (!live && t.hasOkx) {
+          try { live = await fetchOkxAsset(t.okxId); } catch (e) {}
+        }
+        if (live) {
+          if (live.source === 'Binance') binanceCount++;
+          if (live.source === 'OKX') okxCount++;
+          const meta = CANDIDATE_UNIVERSE[t.ticker] || { name: t.ticker, universe: 'US100', marketCap: 'N/A' };
+          liveAssets.push({
+            symbol: t.symbol,
+            okxId: t.okxId,
+            name: meta.name,
+            universe: meta.universe,
+            marketCap: meta.marketCap,
+            source: live.source,
+            price: live.price || 100,
+            oiUsd: live.oiUsd || 1000000,
+            lsRatio4h: live.lsRatio4h,
+            change4h: live.change4h,
+            lsRatio1d: live.lsRatio1d,
+            change1d: live.change1d,
+            hist4h: live.hist4h,
+            hist1d: live.hist1d
+          });
+        }
+      }));
+
+      btn.disabled = false;
+      if (icon) icon.classList.remove('animate-spin');
+      label.textContent = '手动刷新最新数据';
+
+      if (liveAssets.length > 0) {
+        state.assets = liveAssets;
+        state.selectedSymbol = liveAssets[0].symbol;
+        const nowStr = new Date().toLocaleTimeString();
+        document.getElementById('liveStatusText').textContent = '实时直连成功 (Binance主 / OKX辅)';
+        document.getElementById('dataSourceBadge').textContent = `刚刚手动刷新 (${nowStr}) · 共 ${liveAssets.length} 只真实合约（Binance: ${binanceCount} · OKX: ${okxCount}）`;
+        showToast(`已刷新 ${liveAssets.length} 只最新真实多空比`);
+        renderAll();
+      } else {
+        const snapOk = await loadPublishedSnapshot();
+        if (snapOk) {
+          showToast('直连交易所受限，已为您同步 GitHub 后台最新快照');
+        } else {
+          document.getElementById('dataSourceBadge').textContent = '当前网络环境无法直连交易所公共接口，已保留演示数据（部署到 GitHub Pages 后可自动同步真实数据）';
+          showToast('直连交易所受限，已保留当前数据');
+          renderAll();
+        }
+      }
+    }
+
+    // -------------------------
+    // Core Metrics & Renderers
+    // -------------------------
+    function getMetric(asset, tf) {
+      return tf === '4h'
+        ? { lsRatio: asset.lsRatio4h, change: asset.change4h, hist: asset.hist4h }
+        : { lsRatio: asset.lsRatio1d, change: asset.change1d, hist: asset.hist1d };
+    }
+
+    function evaluateSignal(asset) {
+      const m = getMetric(asset, state.timeframe);
+      const t = state.thresholds;
+      const isOverLong = m.lsRatio >= t.longMax;
+      const isOverShort = m.lsRatio <= t.shortMin;
+      const isSpike = Math.abs(m.change) >= t.spikePct;
+
+      if (isOverLong && isSpike) return { level: 'L2', type: 'over_long', spike: true, label: 'L2 拥挤做多+异动', badgeClass: 'bg-rose-500/15 text-rose-400 ring-rose-500/30' };
+      if (isOverLong) return { level: 'L2', type: 'over_long', spike: false, label: 'L2 极度拥挤做多', badgeClass: 'bg-rose-500/15 text-rose-400 ring-rose-500/30' };
+      if (isOverShort && isSpike) return { level: 'L2', type: 'over_short', spike: true, label: 'L2 拥挤做空+异动', badgeClass: 'bg-emerald-500/15 text-emerald-400 ring-emerald-500/30' };
+      if (isOverShort) return { level: 'L2', type: 'over_short', spike: false, label: 'L2 极度拥挤做空', badgeClass: 'bg-emerald-500/15 text-emerald-400 ring-emerald-500/30' };
+      if (isSpike) return { level: 'L1', type: 'spike', spike: true, label: 'L1 单周期异动', badgeClass: 'bg-amber-500/15 text-amber-300 ring-amber-500/30' };
+      return { level: 'NONE', type: 'normal', spike: false, label: '正常区间', badgeClass: 'bg-slate-800 text-slate-400 ring-slate-700' };
+    }
+
+    function formatOi(usd) {
+      if (usd >= 1e8) return '$' + (usd / 1e8).toFixed(2) + '亿';
+      if (usd >= 1e6) return '$' + (usd / 1e6).toFixed(1) + 'M';
+      return '$' + (usd / 1e3).toFixed(0) + 'K';
+    }
+
+    function sourceBadgeHtml(src) {
+      if (src.startsWith('Binance')) return `<span class="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-medium text-amber-300 ring-1 ring-inset ring-amber-500/30">${src}</span>`;
+      if (src.startsWith('OKX')) return `<span class="rounded bg-cyan-500/15 px-1.5 py-0.5 text-[10px] font-medium text-cyan-300 ring-1 ring-inset ring-cyan-500/30">${src}</span>`;
+      return `<span class="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-medium text-slate-400">${src}</span>`;
+    }
+
+    function universeBadgeHtml(u) {
+      if (u === 'NDX100') return '<span class="rounded bg-indigo-500/15 px-1 py-0.5 text-[10px] text-indigo-300">NDX100</span>';
+      if (u === 'ETF') return '<span class="rounded bg-emerald-500/15 px-1 py-0.5 text-[10px] text-emerald-300">ETF</span>';
+      return '<span class="rounded bg-slate-800 px-1 py-0.5 text-[10px] text-slate-400">US100</span>';
+    }
+
+    function renderAll() {
+      const q = state.searchQuery.trim().toLowerCase();
+      const filtered = state.assets.filter(a => {
+        if (state.oiFilterEnabled && a.oiUsd < state.thresholds.minOiUsd) return false;
+        if (state.universeMode !== 'all' && a.universe !== state.universeMode) return false;
+        if (q && !a.symbol.toLowerCase().includes(q) && !a.name.toLowerCase().includes(q)) return false;
+        const sig = evaluateSignal(a);
+        if (state.filterMode === 'over_long' && sig.type !== 'over_long') return false;
+        if (state.filterMode === 'over_short' && sig.type !== 'over_short') return false;
+        if (state.filterMode === 'spike' && !sig.spike) return false;
+        return true;
+      });
+
+      filtered.sort((a, b) => {
+        const ma = getMetric(a, state.timeframe);
+        const mb = getMetric(b, state.timeframe);
+        const valA = state.sortBy === 'oiUsd' ? a.oiUsd : ma[state.sortBy];
+        const valB = state.sortBy === 'oiUsd' ? b.oiUsd : mb[state.sortBy];
+        return state.sortDir === 'desc' ? valB - valA : valA - valB;
+      });
+
+      const validPool = state.assets.filter(a => !state.oiFilterEnabled || a.oiUsd >= state.thresholds.minOiUsd);
+      let l2Count = 0, l1Count = 0, sumRatio = 0;
+      validPool.forEach(a => {
+        const sig = evaluateSignal(a);
+        if (sig.level === 'L2') l2Count++;
+        if (sig.level === 'L1') l1Count++;
+        sumRatio += getMetric(a, state.timeframe).lsRatio;
+      });
+      const avgRatio = validPool.length ? (sumRatio / validPool.length).toFixed(2) : '0.00';
+      document.getElementById('kpiTotalCount').textContent = validPool.length;
+      document.getElementById('kpiL2Count').textContent = l2Count;
+      document.getElementById('kpiL1Count').textContent = l1Count;
+      document.getElementById('kpiAvgRatio').textContent = avgRatio;
+      document.getElementById('kpiSentimentTag').textContent = avgRatio >= 1.5 ? '偏多拥挤' : (avgRatio <= 0.8 ? '偏空主导' : '相对均衡');
+
+      const tbody = document.getElementById('assetTableBody');
+      const emptyEl = document.getElementById('emptyTableState');
+      if (filtered.length === 0) {
+        tbody.innerHTML = '';
+        emptyEl.classList.remove('hidden');
+      } else {
+        emptyEl.classList.add('hidden');
+        tbody.innerHTML = filtered.map(a => {
+          const m = getMetric(a, state.timeframe);
+          const pct = ratioToPercentages(m.lsRatio);
+          const sig = evaluateSignal(a);
+          const isSelected = a.symbol === state.selectedSymbol;
+          const ratioColor = m.lsRatio >= state.thresholds.longMax ? 'text-rose-400 font-bold' : (m.lsRatio <= state.thresholds.shortMin ? 'text-emerald-400 font-bold' : 'text-slate-100 font-semibold');
+          const chgColor = m.change > 0 ? 'text-emerald-400' : (m.change < 0 ? 'text-rose-400' : 'text-slate-400');
+          const chgPrefix = m.change > 0 ? '+' : '';
+
+          return `
+            <tr data-symbol="${a.symbol}" class="asset-row cursor-pointer transition ${isSelected ? 'bg-cyan-500/10' : 'hover:bg-slate-800/50'}">
+              <td class="px-3.5 py-2.5">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="font-mono-num font-semibold text-white">${a.symbol.replace('USDT','')}</span>
+                  ${universeBadgeHtml(a.universe)}
+                  ${sourceBadgeHtml(a.source)}
+                </div>
+                <div class="text-[11px] text-slate-500 font-mono-num">${a.name} · ${a.marketCap} · $${a.price.toFixed(2)}</div>
+              </td>
+              <td class="px-2.5 py-2.5 font-mono-num text-sm ${ratioColor}">${m.lsRatio.toFixed(2)}</td>
+              <td class="px-2.5 py-2.5 hidden sm:table-cell">
+                <div class="flex items-center justify-between text-[10px] font-mono-num mb-1">
+                  <span class="text-rose-400">多 ${pct.longPct}%</span>
+                  <span class="text-emerald-400">空 ${pct.shortPct}%</span>
+                </div>
+                <div class="h-1.5 w-24 rounded-full bg-emerald-500/40 overflow-hidden">
+                  <div class="h-full bg-rose-500" style="width: ${pct.longPct}%"></div>
+                </div>
+              </td>
+              <td class="px-2.5 py-2.5 font-mono-num ${chgColor}">${chgPrefix}${m.change.toFixed(1)}%</td>
+              <td class="px-2.5 py-2.5 hidden md:table-cell font-mono-num text-slate-400">${formatOi(a.oiUsd)}</td>
+              <td class="px-3.5 py-2.5 text-right">
+                <span class="inline-flex items-center whitespace-nowrap rounded-md px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset ${sig.badgeClass}">
+                  ${sig.label}
+                </span>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      document.querySelectorAll('[data-sort]').forEach(th => {
+        const ind = th.querySelector('.sort-ind');
+        ind.textContent = th.dataset.sort === state.sortBy ? (state.sortDir === 'desc' ? '↓' : '↑') : '';
+      });
+
+      const selectedAsset = state.assets.find(a => a.symbol === state.selectedSymbol) || filtered[0] || state.assets[0];
+      if (selectedAsset) {
+        state.selectedSymbol = selectedAsset.symbol;
+        renderDetail(selectedAsset);
+      }
+    }
+
+    function renderDetail(asset) {
+      const m = getMetric(asset, state.timeframe);
+      const pct = ratioToPercentages(m.lsRatio);
+      const sig = evaluateSignal(asset);
+
+      document.getElementById('detailSymbol').textContent = asset.symbol;
+      const srcEl = document.getElementById('detailSourceBadge');
+      srcEl.outerHTML = sourceBadgeHtml(asset.source).replace('<span ', '<span id="detailSourceBadge" ');
+      document.getElementById('detailName').textContent = `${asset.name} · ${asset.marketCap}`;
+      document.getElementById('detailPrice').textContent = `$${asset.price.toFixed(2)}`;
+      document.getElementById('detailLongShortPct').textContent = `${pct.longPct}% / ${pct.shortPct}%`;
+
+      document.getElementById('detailBadgeContainer').innerHTML = `
+        <span class="inline-flex items-center whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${sig.badgeClass}">${sig.label}</span>
+      `;
+
+      let insight = '';
+      if (m.lsRatio >= state.thresholds.longMax) {
+        insight = `<strong class="text-rose-400">全账户极值预警（拥挤做多）：</strong>当前 ${asset.name} 所有持仓账户中做多人数占比达 <span class="font-mono-num text-white">${pct.longPct}%</span>（多空人数比 <span class="font-mono-num text-white">${m.lsRatio.toFixed(2)}</span>，较上周期 ${m.change >= 0 ? '+' : ''}${m.change}%），已突破做多警戒线 ${state.thresholds.longMax.toFixed(2)}。`;
+      } else if (m.lsRatio <= state.thresholds.shortMin) {
+        insight = `<strong class="text-emerald-400">全账户极值预警（拥挤做空）：</strong>当前 ${asset.name} 做空账户占比高达 <span class="font-mono-num text-white">${pct.shortPct}%</span>（多空人数比降至 <span class="font-mono-num text-white">${m.lsRatio.toFixed(2)}</span>），已跌破做空警戒线 ${state.thresholds.shortMin.toFixed(2)}，空头情绪高度集中。`;
+      } else if (sig.spike) {
+        insight = `<strong class="text-amber-300">单周期异动提醒：</strong>当前全账户多空人数比为 <span class="font-mono-num text-white">${m.lsRatio.toFixed(2)}</span>，本周期变化幅度达 <span class="font-mono-num text-white">${m.change >= 0 ? '+' : ''}${m.change}%</span>，超过 ±${state.thresholds.spikePct}% 异动阈值。`;
+      } else {
+        insight = `<strong class="text-cyan-300">趋势平稳：</strong>当前全账户多空人数比处于 <span class="font-mono-num text-white">${m.lsRatio.toFixed(2)}</span>（做多 ${pct.longPct}% / 做空 ${pct.shortPct}%），处于正常波动区间。`;
+      }
+      document.getElementById('detailInsight').innerHTML = insight;
+
+      renderChart(asset, m);
+    }
+
+    function renderChart(asset, m) {
+      const ctx = document.getElementById('trendChart').getContext('2d');
+      const hist = m.hist || buildHistory(m.lsRatio, asset.price, 0.02, 12, state.timeframe === '4h' ? labels4h : labels1d);
+
+      const longLine = new Array(hist.labels.length).fill(state.thresholds.longMax);
+      const shortLine = new Array(hist.labels.length).fill(state.thresholds.shortMin);
+
+      if (trendChartInstance) trendChartInstance.destroy();
+
+      trendChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: hist.labels,
+          datasets: [
+            {
+              label: '全账户多空人数比',
+              data: hist.ls,
+              borderColor: '#f43f5e',
+              backgroundColor: 'rgba(244, 63, 94, 0.14)',
+              borderWidth: 2.5,
+              tension: 0.3,
+              fill: true,
+              yAxisID: 'y'
+            },
+            {
+              label: '合约价格 ($)',
+              data: hist.price,
+              borderColor: '#38bdf8',
+              borderWidth: 1.8,
+              borderDash: [4, 4],
+              pointRadius: 0,
+              tension: 0.25,
+              yAxisID: 'y1'
+            },
+            {
+              label: '做多警戒线',
+              data: longLine,
+              borderColor: 'rgba(244, 63, 94, 0.5)',
+              borderWidth: 1.2,
+              borderDash: [3, 3],
+              pointRadius: 0,
+              yAxisID: 'y'
+            },
+            {
+              label: '做空警戒线',
+              data: shortLine,
+              borderColor: 'rgba(16, 185, 129, 0.5)',
+              borderWidth: 1.2,
+              borderDash: [3, 3],
+              pointRadius: 0,
+              yAxisID: 'y'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: {
+              labels: {
+                color: '#cbd5e1',
+                font: { size: 11 },
+                filter: item => !item.text.includes('警戒线')
+              }
+            }
+          },
+          scales: {
+            x: {
+              ticks: { color: '#64748b', font: { size: 10 }, maxRotation: 0 },
+              grid: { color: 'rgba(30, 41, 59, 0.5)' }
+            },
+            y: {
+              type: 'linear',
+              position: 'left',
+              ticks: { color: '#94a3b8', font: { size: 10 } },
+              grid: { color: 'rgba(30, 41, 59, 0.5)' },
+              title: { display: true, text: '全账户人数比', color: '#64748b', font: { size: 10 } }
+            },
+            y1: {
+              type: 'linear',
+              position: 'right',
+              ticks: { color: '#64748b', font: { size: 10 } },
+              grid: { drawOnChartArea: false }
+            }
+          }
+        }
+      });
+    }
+
+    // -------------------------
+    // Deploy Code Generator
+    // -------------------------
+    function getConfigJsonString() {
+      return JSON.stringify({
+        metric: 'global_account_long_short_ratio',
+        auto_discover_tradfi_contracts: true,
+        timeframe: state.timeframe,
+        quiet_hours_enabled: state.quietMode,
+        oi_filter_enabled: state.oiFilterEnabled,
+        thresholds: state.thresholds,
+        channels: state.channels,
+        candidate_tickers: Object.keys(CANDIDATE_UNIVERSE)
+      }, null, 2);
+    }
+
+    const WORKFLOW_YAML = `name: NDX-Perp Long-Short Ratio Monitor
+on:
+  schedule:
+    - cron: '*/30 * * * *'      # 每 30 分钟自动发现合约并巡检告警
+    - cron: '0 13 * * 1-5'      # 工作日美股盘前 30 分钟情绪早报
+  workflow_dispatch:
+    inputs:
+      run_mode:
+        description: '运行模式 (alert 或 digest)'
+        default: 'alert'
+permissions:
+  contents: write
+jobs:
+  run-monitor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - run: pip install requests
+      - env:
+          FEISHU_WEBHOOK: \${{ secrets.FEISHU_WEBHOOK }}
+          WECOM_WEBHOOK: \${{ secrets.WECOM_WEBHOOK }}
+          SMTP_HOST: \${{ secrets.SMTP_HOST }}
+          SMTP_PORT: \${{ secrets.SMTP_PORT }}
+          SMTP_USER: \${{ secrets.SMTP_USER }}
+          SMTP_PASS: \${{ secrets.SMTP_PASS }}
+          EMAIL_TO: \${{ secrets.EMAIL_TO }}
+          RUN_MODE: \${{ github.event.inputs.run_mode || (github.event.schedule == '0 13 * * 1-5' && 'digest' || 'alert') }}
+        run: python monitor.py
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/
+          git diff --staged --quiet || git commit -m "chore: update L/S snapshot"
+          git push`;
+
+    const PYTHON_SNIPPET = `# 自动发现 Binance TRADIFI_PERPETUAL 与 OKX Equity SWAP 交集（无合约不加入）
+import requests
+
+def discover_contracts(candidate_tickers):
+    binance_map, okx_map = {}, {}
+    # 1. Binance 所有交易中的美股/TradFi 永续合约
+    r_b = requests.get("https://fapi.binance.com/fapi/v1/exchangeInfo", timeout=12).json()
+    for s in r_b.get("symbols", []):
+        if s.get("status") == "TRADING" and s.get("contractType") == "TRADIFI_PERPETUAL" and s.get("quoteAsset") == "USDT":
+            if s["baseAsset"] in candidate_tickers:
+                binance_map[s["baseAsset"]] = s["symbol"]
+
+    # 2. OKX 所有交易中的美股永续合约 (instCategory == '3')
+    r_o = requests.get("https://www.okx.com/api/v5/public/instruments", params={"instType": "SWAP"}, timeout=12).json()
+    for inst in r_o.get("data", []):
+        if inst.get("state") == "live" and str(inst.get("instCategory")) == "3" and inst.get("settleCcy") == "USDT":
+            ticker = inst["instId"].split("-")[0]
+            if ticker in candidate_tickers:
+                okx_map[ticker] = inst["instId"]
+
+    return binance_map, okx_map
+# 之后仅对 (binance_map.keys() | okx_map.keys()) 拉取 globalLongShortAccountRatio / long-short-account-ratio-contract`;
+
+    function renderDeployCode() {
+      const el = document.getElementById('deployCodeContent');
+      if (state.activeCodeTab === 'config') el.textContent = getConfigJsonString();
+      else if (state.activeCodeTab === 'workflow') el.textContent = WORKFLOW_YAML;
+      else el.textContent = PYTHON_SNIPPET;
+    }
+
+    function copyText(text, msg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(msg)).catch(() => fallbackCopy(text, msg));
+      } else {
+        fallbackCopy(text, msg);
+      }
+    }
+
+    function fallbackCopy(text, msg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); showToast(msg); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastText').textContent = msg;
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+      setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+      }, 2600);
+    }
+
+    function saveThresholds() {
+      try { localStorage.setItem('ndx_perp_thresholds', JSON.stringify(state.thresholds)); } catch (e) {}
+    }
+
+    function populateAlertPreview() {
+      const l2Assets = state.assets.filter(a => (!state.oiFilterEnabled || a.oiUsd >= state.thresholds.minOiUsd) && evaluateSignal(a).level === 'L2');
+      const target = l2Assets[0] || state.assets[0];
+      const m = getMetric(target, state.timeframe);
+      const pct = ratioToPercentages(m.lsRatio);
+      const sig = evaluateSignal(target);
+
+      document.getElementById('feishuCardContent').innerHTML = `
+        <div><strong>监控标的：</strong>${target.symbol}（${target.name} · ${target.universe} · ${target.source}）</div>
+        <div><strong>触发规则：</strong><span class="text-rose-600 font-semibold">${sig.label}</span></div>
+        <div><strong>全账户多空人数比：</strong>${m.lsRatio.toFixed(2)}（较上周期 ${m.change >= 0 ? '+' : ''}${m.change.toFixed(1)}%）</div>
+        <div><strong>账户分布：</strong>做多账户 ${pct.longPct}% vs 做空账户 ${pct.shortPct}%</div>
+        <div><strong>合约持仓量 (OI)：</strong>${formatOi(target.oiUsd)} · 当前价 $${target.price.toFixed(2)}</div>
+        <div class="text-slate-500 pt-1">冷却保护：该标的未来 ${state.thresholds.cooldownHours} 小时内不再重复发送同级别告警。</div>
+      `;
+
+      const topLongs = [...state.assets].sort((a, b) => getMetric(b, state.timeframe).lsRatio - getMetric(a, state.timeframe).lsRatio).slice(0, 5);
+      const topShorts = [...state.assets].sort((a, b) => getMetric(a, state.timeframe).lsRatio - getMetric(b, state.timeframe).lsRatio).slice(0, 5);
+      document.getElementById('emailDigestContent').innerHTML = `
+        <p>以下为美股开盘前 30 分钟纳斯达克100 &amp; 美股前100已上线合约全账户多空人数比汇总（周期：${state.timeframe.toUpperCase()}）：</p>
+        <div class="rounded bg-slate-900 p-2.5 border border-slate-800">
+          <div class="text-rose-400 font-semibold mb-1">全账户拥挤做多 Top 5：</div>
+          ${topLongs.map(a => {
+            const r = getMetric(a, state.timeframe).lsRatio;
+            const p = ratioToPercentages(r);
+            return `<div>• ${a.symbol} (${a.name}): 人数比 <strong class="font-mono-num text-white">${r.toFixed(2)}</strong> (多 ${p.longPct}% / 空 ${p.shortPct}%)</div>`;
+          }).join('')}
+        </div>
+        <div class="rounded bg-slate-900 p-2.5 border border-slate-800">
+          <div class="text-emerald-400 font-semibold mb-1">全账户偏空 / 拥挤做空 Top 5：</div>
+          ${topShorts.map(a => {
+            const r = getMetric(a, state.timeframe).lsRatio;
+            const p = ratioToPercentages(r);
+            return `<div>• ${a.symbol} (${a.name}): 人数比 <strong class="font-mono-num text-white">${r.toFixed(2)}</strong> (多 ${p.longPct}% / 空 ${p.shortPct}%)</div>`;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    // Event Listeners
+    document.getElementById('fetchLiveBtn').addEventListener('click', syncLiveData);
+
+    document.getElementById('tf4hBtn').addEventListener('click', () => {
+      state.timeframe = '4h';
+      document.getElementById('tf4hBtn').className = 'rounded-md px-3 py-1.5 text-xs font-semibold transition bg-cyan-500 text-slate-950';
+      document.getElementById('tf1dBtn').className = 'rounded-md px-3 py-1.5 text-xs font-semibold transition text-slate-400 hover:text-white';
+      renderAll();
+    });
+
+    document.getElementById('tf1dBtn').addEventListener('click', () => {
+      state.timeframe = '1d';
+      document.getElementById('tf1dBtn').className = 'rounded-md px-3 py-1.5 text-xs font-semibold transition bg-cyan-500 text-slate-950';
+      document.getElementById('tf4hBtn').className = 'rounded-md px-3 py-1.5 text-xs font-semibold transition text-slate-400 hover:text-white';
+      renderAll();
+    });
+
+    document.getElementById('oiFilterBtn').addEventListener('click', (e) => {
+      state.oiFilterEnabled = !state.oiFilterEnabled;
+      const btn = e.currentTarget;
+      btn.className = state.oiFilterEnabled
+        ? 'inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-2 text-xs font-medium ring-1 ring-cyan-500/50 text-cyan-300 transition hover:bg-slate-800'
+        : 'inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-2 text-xs font-medium ring-1 ring-slate-800 text-slate-400 transition hover:bg-slate-800';
+      renderAll();
+    });
+
+    document.getElementById('quietModeBtn').addEventListener('click', () => {
+      state.quietMode = !state.quietMode;
+      document.getElementById('quietModeText').textContent = state.quietMode ? '休市静默: 开启' : '休市静默: 关闭';
+      showToast(state.quietMode ? '已开启美股周末及休市静默' : '已关闭休市静默，全天候告警');
+    });
+
+    document.getElementById('filterTabs').addEventListener('click', (e) => {
+      const btn = e.target.closest('.filter-tab');
+      if (!btn) return;
+      state.filterMode = btn.dataset.filter;
+      document.querySelectorAll('.filter-tab').forEach(b => {
+        b.className = b === btn
+          ? 'filter-tab rounded-md px-2.5 py-1 text-xs font-medium bg-slate-800 text-white'
+          : 'filter-tab rounded-md px-2.5 py-1 text-xs font-medium text-slate-400 hover:text-white';
+      });
+      renderAll();
+    });
+
+    document.getElementById('universeTabs').addEventListener('click', (e) => {
+      const btn = e.target.closest('.univ-tab');
+      if (!btn) return;
+      state.universeMode = btn.dataset.universe;
+      document.querySelectorAll('.univ-tab').forEach(b => {
+        b.className = b === btn
+          ? 'univ-tab rounded px-2 py-0.5 font-medium bg-cyan-500/20 text-cyan-300 ring-1 ring-cyan-500/30'
+          : 'univ-tab rounded px-2 py-0.5 font-medium text-slate-400 hover:text-white';
+      });
+      renderAll();
+    });
+
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+      state.searchQuery = e.target.value;
+      renderAll();
+    });
+
+    document.querySelectorAll('[data-sort]').forEach(th => {
+      th.addEventListener('click', () => {
+        const key = th.dataset.sort;
+        if (state.sortBy === key) state.sortDir = state.sortDir === 'desc' ? 'asc' : 'desc';
+        else { state.sortBy = key; state.sortDir = 'desc'; }
+        renderAll();
+      });
+    });
+
+    document.getElementById('assetTableBody').addEventListener('click', (e) => {
+      const row = e.target.closest('.asset-row');
+      if (!row) return;
+      state.selectedSymbol = row.dataset.symbol;
+      renderAll();
+    });
+
+    document.getElementById('inputLongMax').addEventListener('input', (e) => {
+      state.thresholds.longMax = parseFloat(e.target.value);
+      document.getElementById('valLongMax').textContent = state.thresholds.longMax.toFixed(2);
+      saveThresholds();
+      renderAll();
+    });
+
+    document.getElementById('inputShortMin').addEventListener('input', (e) => {
+      state.thresholds.shortMin = parseFloat(e.target.value);
+      document.getElementById('valShortMin').textContent = state.thresholds.shortMin.toFixed(2);
+      saveThresholds();
+      renderAll();
+    });
+
+    document.getElementById('inputSpikePct').addEventListener('input', (e) => {
+      state.thresholds.spikePct = parseInt(e.target.value, 10);
+      document.getElementById('valSpikePct').textContent = state.thresholds.spikePct + '%';
+      saveThresholds();
+      renderAll();
+    });
+
+    ['chFeishu', 'chWecom', 'chEmail'].forEach(id => {
+      document.getElementById(id).addEventListener('change', (e) => {
+        if (id === 'chFeishu') state.channels.feishu = e.target.checked;
+        if (id === 'chWecom') state.channels.wecom = e.target.checked;
+        if (id === 'chEmail') state.channels.email = e.target.checked;
+      });
+    });
+
+    document.getElementById('exportConfigBtn').addEventListener('click', () => {
+      copyText(getConfigJsonString(), 'config.json 已复制到剪贴板');
+    });
+
+    const alertModal = document.getElementById('alertPreviewModal');
+    document.getElementById('previewAlertBtn').addEventListener('click', () => {
+      populateAlertPreview();
+      alertModal.classList.remove('hidden');
+      alertModal.classList.add('flex');
+    });
+    document.getElementById('closeAlertModalBtn').addEventListener('click', () => {
+      alertModal.classList.add('hidden');
+      alertModal.classList.remove('flex');
+    });
+    document.getElementById('tabFeishuPreview').addEventListener('click', () => {
+      document.getElementById('feishuPreviewBody').classList.remove('hidden');
+      document.getElementById('emailPreviewBody').classList.add('hidden');
+      document.getElementById('tabFeishuPreview').className = 'rounded-md px-3 py-1.5 text-xs font-semibold bg-cyan-500 text-slate-950';
+      document.getElementById('tabEmailPreview').className = 'rounded-md px-3 py-1.5 text-xs font-semibold bg-slate-800 text-slate-300 hover:text-white';
+    });
+    document.getElementById('tabEmailPreview').addEventListener('click', () => {
+      document.getElementById('feishuPreviewBody').classList.add('hidden');
+      document.getElementById('emailPreviewBody').classList.remove('hidden');
+      document.getElementById('tabEmailPreview').className = 'rounded-md px-3 py-1.5 text-xs font-semibold bg-cyan-500 text-slate-950';
+      document.getElementById('tabFeishuPreview').className = 'rounded-md px-3 py-1.5 text-xs font-semibold bg-slate-800 text-slate-300 hover:text-white';
+    });
+
+    const deployModal = document.getElementById('deployCodeModal');
+    document.getElementById('openDeployCodeBtn').addEventListener('click', () => {
+      renderDeployCode();
+      deployModal.classList.remove('hidden');
+      deployModal.classList.add('flex');
+    });
+    document.getElementById('closeDeployModalBtn').addEventListener('click', () => {
+      deployModal.classList.add('hidden');
+      deployModal.classList.remove('flex');
+    });
+    document.querySelectorAll('.code-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.activeCodeTab = btn.dataset.codeTab;
+        document.querySelectorAll('.code-tab').forEach(b => {
+          b.className = b === btn
+            ? 'code-tab rounded-md px-3 py-1 text-xs font-semibold bg-cyan-500 text-slate-950'
+            : 'code-tab rounded-md px-3 py-1 text-xs font-semibold bg-slate-800 text-slate-300 hover:text-white';
+        });
+        renderDeployCode();
+      });
+    });
+    document.getElementById('copyCurrentCodeBtn').addEventListener('click', () => {
+      copyText(document.getElementById('deployCodeContent').textContent, '代码已复制到剪贴板');
+    });
+
+    const importModal = document.getElementById('importModal');
+    document.getElementById('openImportBtn').addEventListener('click', () => {
+      importModal.classList.remove('hidden');
+      importModal.classList.add('flex');
+    });
+    document.getElementById('closeImportModalBtn').addEventListener('click', () => {
+      importModal.classList.add('hidden');
+      importModal.classList.remove('flex');
+    });
+    document.getElementById('resetDemoDataBtn').addEventListener('click', () => {
+      state.assets = JSON.parse(JSON.stringify(DEFAULT_ASSETS));
+      document.getElementById('dataSourceBadge').textContent = '已收录 23 只核实上线合约的纳斯达克100/美股前100标的 · 支持直连交易所自动发现新合约';
+      importModal.classList.add('hidden');
+      importModal.classList.remove('flex');
+      renderAll();
+      showToast('已恢复默认 23 只已核实合约数据');
+    });
+    document.getElementById('confirmImportBtn').addEventListener('click', () => {
+      try {
+        const parsed = JSON.parse(document.getElementById('importJsonInput').value);
+        if (!Array.isArray(parsed) || parsed.length === 0) throw new Error('Invalid');
+        state.assets = parsed.map(item => {
+          const ticker = (item.symbol || 'UNKNOWN').replace('USDT', '');
+          const meta = CANDIDATE_UNIVERSE[ticker] || {};
+          return {
+            symbol: item.symbol || 'UNKNOWN',
+            okxId: item.okx || `${ticker}-USDT-SWAP`,
+            name: item.name || meta.name || ticker,
+            universe: item.universe || meta.universe || 'US100',
+            marketCap: item.marketCap || meta.marketCap || 'N/A',
+            source: item.source || 'JSON',
+            price: Number(item.price) || 100,
+            oiUsd: Number(item.oiUsd) || 1000000,
+            lsRatio4h: Number(item.lsRatio4h) || 1.0,
+            change4h: Number(item.change4h) || 0,
+            lsRatio1d: Number(item.lsRatio1d) || Number(item.lsRatio4h) || 1.0,
+            change1d: Number(item.change1d) || 0
+          };
+        });
+        state.selectedSymbol = state.assets[0].symbol;
+        document.getElementById('dataSourceBadge').textContent = `已加载自定义 JSON 数据 (${state.assets.length} 个标的)`;
+        importModal.classList.add('hidden');
+        importModal.classList.remove('flex');
+        renderAll();
+        showToast('自定义 JSON 数据加载成功');
+      } catch (err) {
+        showToast('JSON 格式有误，请检查是否为有效数组');
+      }
+    });
+
+    let secondsLeft = 28 * 60 + 15;
+    setInterval(() => {
+      secondsLeft = secondsLeft > 0 ? secondsLeft - 1 : 30 * 60;
+      const h = String(Math.floor(secondsLeft / 3600)).padStart(2, '0');
+      const m = String(Math.floor((secondsLeft % 3600) / 60)).padStart(2, '0');
+      const s = String(secondsLeft % 60).padStart(2, '0');
+      document.getElementById('pollCountdown').textContent = `${h}:${m}:${s}`;
+    }, 1000);
+
+
+    // Auto-load real snapshot generated by GitHub Actions (./data/latest_data.json)
+    async function loadPublishedSnapshot() {
+      try {
+        const res = await fetch('./data/latest_data.json?t=' + Date.now(), { cache: 'no-store' });
+        if (!res.ok) return false;
+        const snap = await res.json();
+        const list = Array.isArray(snap) ? snap : (Array.isArray(snap.assets) ? snap.assets : []);
+        if (list.length === 0) return false;
+        state.assets = list;
+        state.selectedSymbol = list[0].symbol;
+        const updatedText = snap.updatedAt ? new Date(snap.updatedAt).toLocaleString() : '刚刚';
+        const bCount = snap.binanceCount ?? list.filter(x => x.source === 'Binance').length;
+        const oCount = snap.okxCount ?? list.filter(x => x.source === 'OKX').length;
+        document.getElementById('liveStatusText').textContent = '真实行情已同步 (GitHub Actions)';
+        document.getElementById('dataSourceBadge').textContent = `真实数据更新时间: ${updatedText} · 共 ${list.length} 只已上线合约 (Binance: ${bCount} · OKX: ${oCount})`;
+        renderAll();
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      document.getElementById('inputLongMax').value = state.thresholds.longMax;
+      document.getElementById('valLongMax').textContent = state.thresholds.longMax.toFixed(2);
+      document.getElementById('inputShortMin').value = state.thresholds.shortMin;
+      document.getElementById('valShortMin').textContent = state.thresholds.shortMin.toFixed(2);
+      document.getElementById('inputSpikePct').value = state.thresholds.spikePct;
+      document.getElementById('valSpikePct').textContent = state.thresholds.spikePct + '%';
+
+      if (window.lucide) lucide.createIcons();
+      const loadedReal = await loadPublishedSnapshot();
+      if (!loadedReal) renderAll();
+    });
+  </script>
+</body>
+</html>
