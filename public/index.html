@@ -615,8 +615,8 @@
 
     async function fetchBinanceAsset(symbol) {
       const [r4h, r1d, rPrice, rOi] = await Promise.all([
+        fetchWithTimeout(`https://fapi.binance.com/futures/data/globalLongShortAccountRatio?symbol=${symbol}&period=30m&limit=12`),
         fetchWithTimeout(`https://fapi.binance.com/futures/data/globalLongShortAccountRatio?symbol=${symbol}&period=4h&limit=12`),
-        fetchWithTimeout(`https://fapi.binance.com/futures/data/globalLongShortAccountRatio?symbol=${symbol}&period=1d&limit=12`),
         fetchWithTimeout(`https://fapi.binance.com/fapi/v1/ticker/price?symbol=${symbol}`),
         fetchWithTimeout(`https://fapi.binance.com/fapi/v1/openInterest?symbol=${symbol}`)
       ]);
@@ -651,20 +651,29 @@
       };
     }
 
+    async function fetchOkxSeries(okxId, periods) {
+      for (const p of periods) {
+        try {
+          const res = await fetchWithTimeout(`https://www.okx.com/api/v5/rubik/stat/contracts/long-short-account-ratio-contract?instId=${okxId}&period=${p}&limit=12`);
+          if (!res.ok) continue;
+          const json = await res.json();
+          if (json.code === '0' && Array.isArray(json.data) && json.data.length >= 2) {
+            return [...json.data].reverse();
+          }
+        } catch (e) {}
+      }
+      return null;
+    }
+
     async function fetchOkxAsset(okxId) {
-      const [r4h, r1d, rTk, rOi] = await Promise.all([
-        fetchWithTimeout(`https://www.okx.com/api/v5/rubik/stat/contracts/long-short-account-ratio-contract?instId=${okxId}&period=4H&limit=12`),
-        fetchWithTimeout(`https://www.okx.com/api/v5/rubik/stat/contracts/long-short-account-ratio-contract?instId=${okxId}&period=1D&limit=12`),
+      const [list4h, list1dRaw, rTk, rOi] = await Promise.all([
+        fetchOkxSeries(okxId, ['30m', '5m', '1H']),
+        fetchOkxSeries(okxId, ['4H', '1H', '1D']),
         fetchWithTimeout(`https://www.okx.com/api/v5/market/ticker?instId=${okxId}`),
         fetchWithTimeout(`https://www.okx.com/api/v5/public/open-interest?instType=SWAP&instId=${okxId}`)
       ]);
-      if (!r4h.ok) return null;
-      const j4h = await r4h.json();
-      if (j4h.code !== '0' || !Array.isArray(j4h.data) || j4h.data.length < 2) return null;
-
-      const list4h = [...j4h.data].reverse();
-      const j1d = r1d.ok ? await r1d.json() : null;
-      const list1d = j1d && j1d.code === '0' && Array.isArray(j1d.data) && j1d.data.length >= 2 ? [...j1d.data].reverse() : list4h;
+      if (!list4h || list4h.length < 2) return null;
+      const list1d = (list1dRaw && list1dRaw.length >= 2) ? list1dRaw : list4h;
 
       const tk = rTk.ok ? await rTk.json() : null;
       const oi = rOi.ok ? await rOi.json() : null;
@@ -1442,7 +1451,11 @@ def discover_contracts(candidate_tickers):
 
       if (window.lucide) lucide.createIcons();
       const loadedReal = await loadPublishedSnapshot();
-      if (!loadedReal) renderAll();
+      if (!loadedReal) {
+        renderAll();
+        // 如果后台尚未生成 latest_data.json，打开网页时自动尝试从浏览器直连拉取真实行情
+        syncLiveData();
+      }
     });
   </script>
 </body>
