@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """
-NDX-Perp 纳斯达克100 & 美股前100 合约「全账户多空人数比」自动发现、采集、告警与静态站点数据生成脚本
-- 数据源：Binance USD-M 公共 API（TRADIFI_PERPETUAL）为主，OKX V5 公共 API（instCategory=3）为辅
-- 自动适配 OKX 多域名与周期回退，解决 GitHub Actions 美国节点被 Binance HTTP 451 拦截的问题
-- 仅纳管交易所实际在交易的永续合约，没有合约的标的自动跳过
-- 推送通道：飞书 Webhook / 企业微信 Webhook / 电子邮箱 (SMTP)
-- 前端输出：自动写入 public/data/latest_data.json，由 GitHub Pages 自动发布
+NDX-Perp 美股 Top300 & 主流加密货币「全账户多空人数比」自动发现、双源 OI 加权合并与告警脚本
+- 数据源：Binance USD-M + OKX V5 同时采集，按持仓量 (OI) 加权合并
+- 标的覆盖：
+  1) 美股 Top300 & 指数 ETF：自动纳管 Binance TRADIFI_PERPETUAL 与 OKX instCategory=3 全部美股合约（自动排除贵金属/大宗商品/外汇）
+  2) 主流加密货币：自动合并 OKX 批量高持仓合约 (OI >= $5M) 与内置大市值主流币名单
+- 统一门槛：无论股票还是币，合计持仓量 OI < $10,000,000（1000 万美元）一律不纳入
+- 时间周期：4H 趋势 + 1D 日线（默认以 1D 日线为主）
 """
 
 import json
@@ -13,6 +14,7 @@ import os
 import smtplib
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
@@ -36,9 +38,19 @@ OKX_DOMAINS = [
 ACTIVE_OKX_API = OKX_DOMAINS[0]
 HTTP_TIMEOUT = 15
 
+OKX_TICKER_ALIASES = {
+    "ANTHROPIC": "ANT",
+    "SPACEX": "SPCX",
+}
+
+DEFAULT_EXCLUDED_TRADFI = {
+    "XAU", "XAG", "GOLD", "SILVER", "WTI", "BRENT", "OIL", "CL", "NG",
+    "COPPER", "PLATINUM", "PALLADIUM", "EUR", "GBP", "JPY", "AUD", "CAD", "CHF", "DXY", "USOIL", "UKOIL",
+}
+
 SESSION = requests.Session()
 SESSION.headers.update({
-    "User-Agent": "Mozilla/5.0 (compatible; NDXPerpMonitor/1.0)",
+    "User-Agent": "Mozilla/5.0 (compatible; NDXPerpMonitor/2.0)",
     "Accept": "application/json",
 })
 
@@ -69,11 +81,10 @@ def is_us_market_weekend_quiet(now_utc: datetime) -> bool:
 
 def fmt_ts(ts_ms: int, is_daily: bool = False) -> str:
     dt = datetime.fromtimestamp(ts_ms / 1000.0, tz=timezone.utc)
-    return dt.strftime("%m-%d %H:%M") if not is_daily else dt.strftime("%m-%d")
+    return dt.strftime("%m-%d") if is_daily else dt.strftime("%m-%d %H:%M")
 
 
 def normalize_okx_period(period: str) -> str:
-    """OKX V5 周期规范：分钟必须小写 (5m/15m/30m)，小时和天必须大写 (1H/4H/1D)"""
     p = period.strip()
     if p.lower().endswith("m"):
         return p.lower()
@@ -90,85 +101,162 @@ def binance_get(path: str, params: Optional[Dict[str, Any]] = None) -> requests.
 
 
 # -------------------------
-# 1. 自动发现两大交易所实际在售的美股永续合约（无合约不加入）
+# 1. 自动发现：美股 Top300 永续合约 + 大市值加密货币永续合约
 # -------------------------
 
-def discover_listed_contracts(candidate_tickers: set) -> Tuple[Dict[str, str], Dict[str, str]]:
+def discover_all_targets(cfg: Dict[str, Any]) -> Tuple[Dict[str, Dict[str, Any]], Dict[str, float]]:
+    """
+    返回:
+      targets[ticker] = {
+          "binance_symbol": str | None,
+          "okx_id": str | None,
+          "assetClass": "US_STOCK" | "ETF" | "CRYPTO",
+      }
+      okx_oi_map[instId] = oiUsd  (通过 OKX 1 次批量接口拿到全站 OI)
+    """
     global ACTIVE_OKX_API
-    binance_map: Dict[str, str] = {}
-    okx_map: Dict[str, str] = {}
+    excluded_tradfi = set(cfg.get("exclude_non_equity_tradfi", list(DEFAULT_EXCLUDED_TRADFI)))
+    major_crypto_set = set(cfg.get("major_crypto_candidates", []))
+    meta_map = cfg.get("ticker_metadata", {}) or cfg.get("candidate_universe", {})
+    include_crypto = cfg.get("auto_discover_major_crypto", True)
 
-    # Binance USD-M: contractType == TRADIFI_PERPETUAL
-    try:
-        r = binance_get("/fapi/v1/exchangeInfo")
-        if r.status_code == 200:
-            for s in r.json().get("symbols", []):
-                if (
-                    s.get("status") == "TRADING"
-                    and s.get("contractType") == "TRADIFI_PERPETUAL"
-                    and s.get("quoteAsset") == "USDT"
-                ):
-                    ticker = s.get("baseAsset", "")
-                    if ticker in candidate_tickers:
-                        binance_map[ticker] = s["symbol"]
-        else:
-            print(f"[Discovery] Binance exchangeInfo HTTP {r.status_code}（GitHub Actions 美国节点通常受地区限制，将自动使用 OKX）")
-    except Exception as exc:
-        print(f"[Discovery] Binance exchangeInfo 失败: {exc}", file=sys.stderr)
+    targets: Dict[str, Dict[str, Any]] = {}
+    okx_oi_map: Dict[str, float] = {}
+    okx_crypto_instruments: Dict[str, str] = {}
+    binance_crypto_instruments: Dict[str, str] = {}
 
-    # OKX V5 SWAP: instCategory == '3' (Equity)
+    def ensure_target(ticker: str, asset_class: str) -> Dict[str, Any]:
+        if ticker not in targets:
+            meta_cls = meta_map.get(ticker, {}).get("assetClass")
+            targets[ticker] = {
+                "binance_symbol": None,
+                "okx_id": None,
+                "assetClass": meta_cls or asset_class,
+            }
+        return targets[ticker]
+
+    # 1A. OKX 全站 SWAP 列表 + 批量 OI
     for domain in OKX_DOMAINS:
         try:
-            r = SESSION.get(
-                f"{domain}/api/v5/public/instruments",
-                params={"instType": "SWAP"},
-                timeout=HTTP_TIMEOUT,
-            )
-            if r.status_code == 200:
-                payload = r.json()
-                data = payload.get("data", [])
-                if payload.get("code") == "0" and data:
-                    ACTIVE_OKX_API = domain
-                    total_equity = 0
-                    for inst in data:
-                        if (
-                            inst.get("state") == "live"
-                            and str(inst.get("instCategory")) == "3"
-                            and inst.get("settleCcy") == "USDT"
-                        ):
-                            total_equity += 1
-                            raw_ticker = inst.get("instId", "").split("-")[0]
-                            ticker = {"ANTHROPIC": "ANT", "SPACEX": "SPCX"}.get(raw_ticker, raw_ticker)
-                            if ticker in candidate_tickers:
-                                okx_map[ticker] = inst["instId"]
-                    print(f"[Discovery] OKX 节点 {domain} 可用，全站美股永续={total_equity} 只，命中候选池={len(okx_map)} 只")
-                    break
-            else:
-                print(f"[Discovery] OKX {domain} HTTP {r.status_code}")
+            r = SESSION.get(f"{domain}/api/v5/public/instruments", params={"instType": "SWAP"}, timeout=HTTP_TIMEOUT)
+            if r.status_code == 200 and r.json().get("code") == "0":
+                ACTIVE_OKX_API = domain
+                instruments = r.json().get("data", [])
+
+                # 批量拉取 OKX 全站 OI（1 次请求）
+                try:
+                    r_oi = SESSION.get(
+                        f"{domain}/api/v5/public/open-interest",
+                        params={"instType": "SWAP"},
+                        timeout=HTTP_TIMEOUT,
+                    )
+                    if r_oi.status_code == 200 and r_oi.json().get("code") == "0":
+                        for row in r_oi.json().get("data", []):
+                            okx_oi_map[row.get("instId", "")] = float(row.get("oiUsd", 0) or 0)
+                except Exception as exc:
+                    print(f"[Discovery] OKX 批量 OI 失败: {exc}", file=sys.stderr)
+
+                eq_cnt, crypto_cnt = 0, 0
+                for inst in instruments:
+                    if inst.get("state") != "live" or inst.get("settleCcy") != "USDT":
+                        continue
+                    inst_id = inst.get("instId", "")
+                    raw_ticker = inst_id.split("-")[0]
+                    ticker = OKX_TICKER_ALIASES.get(raw_ticker, raw_ticker)
+                    cat = str(inst.get("instCategory", ""))
+
+                    if cat == "3":
+                        if ticker in excluded_tradfi:
+                            continue
+                        t = ensure_target(ticker, "US_STOCK")
+                        t["okx_id"] = inst_id
+                        eq_cnt += 1
+                    elif include_crypto and cat in ("1", ""):
+                        okx_crypto_instruments[ticker] = inst_id
+                        # 凡 OKX 单所 OI >= $5M 或在主流币名单里，纳入候选
+                        if okx_oi_map.get(inst_id, 0.0) >= 5_000_000 or ticker in major_crypto_set:
+                            t = ensure_target(ticker, "CRYPTO")
+                            t["okx_id"] = inst_id
+                            crypto_cnt += 1
+
+                print(f"[Discovery] OKX ({domain}): 美股={eq_cnt} 只, 候选大市值加密={crypto_cnt} 只")
+                break
         except Exception as exc:
             print(f"[Discovery] OKX {domain} 失败: {exc}", file=sys.stderr)
 
-    print(f"[Discovery] 交集匹配完成：Binance={len(binance_map)} 只, OKX={len(okx_map)} 只")
-    return binance_map, okx_map
+    # 1B. Binance USD-M exchangeInfo（美股 TRADIFI_PERPETUAL + 加密 PERPETUAL）
+    try:
+        r = binance_get("/fapi/v1/exchangeInfo")
+        if r.status_code == 200:
+            eq_cnt, crypto_cnt = 0, 0
+            for s in r.json().get("symbols", []):
+                if s.get("status") != "TRADING" or s.get("quoteAsset") != "USDT":
+                    continue
+                ctype = s.get("contractType", "")
+                ticker = s.get("baseAsset", "")
+                symbol = s.get("symbol", "")
+                if ctype == "TRADIFI_PERPETUAL":
+                    if ticker in excluded_tradfi:
+                        continue
+                    t = ensure_target(ticker, "US_STOCK")
+                    t["binance_symbol"] = symbol
+                    eq_cnt += 1
+                elif include_crypto and ctype == "PERPETUAL":
+                    binance_crypto_instruments[ticker] = symbol
+                    if ticker in targets or ticker in major_crypto_set:
+                        t = ensure_target(ticker, "CRYPTO")
+                        t["binance_symbol"] = symbol
+                        if not t["okx_id"] and ticker in okx_crypto_instruments:
+                            t["okx_id"] = okx_crypto_instruments[ticker]
+                        crypto_cnt += 1
+            print(f"[Discovery] Binance: 美股={eq_cnt} 只, 候选大市值加密={crypto_cnt} 只")
+        else:
+            print(f"[Discovery] Binance exchangeInfo HTTP {r.status_code}")
+    except Exception as exc:
+        print(f"[Discovery] Binance exchangeInfo 失败: {exc}", file=sys.stderr)
+
+    # 补全：若某加密标的仅在 OKX 被高 OI 命中，尝试把对应的 Binance 合约也补上
+    for ticker, info in targets.items():
+        if info["assetClass"] == "CRYPTO" and not info["binance_symbol"] and ticker in binance_crypto_instruments:
+            info["binance_symbol"] = binance_crypto_instruments[ticker]
+
+    print(f"[Discovery] 合并候选总数: {len(targets)} 只（将在采集时严格过滤 OI >= ${cfg.get('thresholds', {}).get('minOiUsd', 10000000):,.0f}）")
+    return targets, okx_oi_map
 
 
 # -------------------------
-# 2. 拉取全账户多空人数比（12期历史 + 价格 + OI）
+# 2. 快速预检 OI + 拉取 4H / 1D 全账户多空人数比与价格 K 线
 # -------------------------
 
-def fetch_binance_klines_close(symbol: str, interval: str, limit: int = 12) -> List[float]:
+def fetch_binance_price_oi(symbol: str) -> Tuple[float, float]:
+    try:
+        r_p = binance_get("/fapi/v1/ticker/price", {"symbol": symbol})
+        price = float(r_p.json().get("price", 0)) if r_p.status_code == 200 else 0.0
+        if price <= 0:
+            return 0.0, 0.0
+        r_oi = binance_get("/fapi/v1/openInterest", {"symbol": symbol})
+        oi_qty = float(r_oi.json().get("openInterest", 0)) if r_oi.status_code == 200 else 0.0
+        return round(price, 4), round(oi_qty * price, 2)
+    except Exception:
+        return 0.0, 0.0
+
+
+def fetch_binance_klines_close(symbol: str, interval: str, limit: int = 14) -> List[float]:
     try:
         r = binance_get("/fapi/v1/klines", {"symbol": symbol, "interval": interval, "limit": limit})
         if r.status_code == 200:
-            return [round(float(k[4]), 2) for k in r.json()]
+            return [round(float(k[4]), 4) for k in r.json()]
     except Exception:
         pass
     return []
 
 
-def fetch_binance_symbol(symbol: str, period: str = "30m", limit: int = 12) -> Optional[Dict[str, Any]]:
+def fetch_binance_period(symbol: str, period: str, price: float, oi_usd: float, limit: int = 14) -> Optional[Dict[str, Any]]:
     try:
-        r_ls = binance_get("/futures/data/globalLongShortAccountRatio", {"symbol": symbol, "period": period, "limit": limit})
+        r_ls = binance_get(
+            "/futures/data/globalLongShortAccountRatio",
+            {"symbol": symbol, "period": period, "limit": limit},
+        )
         if r_ls.status_code != 200:
             return None
         rows = r_ls.json()
@@ -179,22 +267,15 @@ def fetch_binance_symbol(symbol: str, period: str = "30m", limit: int = 12) -> O
         ratio_prev = float(rows[-2]["longShortRatio"])
         change_pct = ((ratio_now - ratio_prev) / ratio_prev * 100.0) if ratio_prev > 0 else 0.0
 
-        r_price = binance_get("/fapi/v1/ticker/price", {"symbol": symbol})
-        price = float(r_price.json().get("price", 0)) if r_price.status_code == 200 else 0.0
-
-        r_oi = binance_get("/fapi/v1/openInterest", {"symbol": symbol})
-        oi_qty = float(r_oi.json().get("openInterest", 0)) if r_oi.status_code == 200 else 0.0
-        oi_usd = oi_qty * price
-
         closes = fetch_binance_klines_close(symbol, period, len(rows))
         if len(closes) != len(rows):
-            closes = [round(price, 2)] * len(rows)
+            closes = [round(price, 4)] * len(rows)
 
         is_daily = period.lower() == "1d"
         return {
             "source": "Binance",
-            "price": round(price, 2),
-            "oiUsd": round(oi_usd, 2),
+            "price": price,
+            "oiUsd": oi_usd,
             "lsRatio": round(ratio_now, 2),
             "longPct": round(float(rows[-1].get("longAccount", ratio_now / (1 + ratio_now))) * 100, 1),
             "shortPct": round(float(rows[-1].get("shortAccount", 1 / (1 + ratio_now))) * 100, 1),
@@ -210,7 +291,7 @@ def fetch_binance_symbol(symbol: str, period: str = "30m", limit: int = 12) -> O
         return None
 
 
-def fetch_okx_candles_close(inst_id: str, bar: str, limit: int = 12) -> List[float]:
+def fetch_okx_candles_close(inst_id: str, bar: str, limit: int = 14) -> List[float]:
     try:
         r = SESSION.get(
             f"{ACTIVE_OKX_API}/api/v5/market/candles",
@@ -220,17 +301,27 @@ def fetch_okx_candles_close(inst_id: str, bar: str, limit: int = 12) -> List[flo
         if r.status_code == 200:
             payload = r.json()
             if payload.get("code") == "0" and payload.get("data"):
-                return [round(float(k[4]), 2) for k in reversed(payload["data"])]
+                return [round(float(k[4]), 4) for k in reversed(payload["data"])]
     except Exception:
         pass
     return []
 
 
-def fetch_okx_symbol(inst_id: str, periods: List[str], limit: int = 12) -> Optional[Dict[str, Any]]:
+def fetch_okx_price(inst_id: str) -> float:
+    try:
+        r_tk = SESSION.get(f"{ACTIVE_OKX_API}/api/v5/market/ticker", params={"instId": inst_id}, timeout=HTTP_TIMEOUT)
+        if r_tk.status_code == 200:
+            data = r_tk.json().get("data", [])
+            if data:
+                return round(float(data[0].get("last", 0) or 0), 4)
+    except Exception:
+        pass
+    return 0.0
+
+
+def fetch_okx_period(inst_id: str, periods: List[str], price: float, oi_usd: float, limit: int = 14) -> Optional[Dict[str, Any]]:
     raw_rows = []
     used_period = ""
-    last_err = ""
-
     for p in periods:
         norm_p = normalize_okx_period(p)
         try:
@@ -240,49 +331,34 @@ def fetch_okx_symbol(inst_id: str, periods: List[str], limit: int = 12) -> Optio
                 timeout=HTTP_TIMEOUT,
             )
             if r_ls.status_code != 200:
-                last_err = f"HTTP {r_ls.status_code}"
                 continue
             payload = r_ls.json()
             if payload.get("code") == "0" and len(payload.get("data", [])) >= 2:
                 raw_rows = payload["data"]
                 used_period = norm_p
                 break
-            last_err = f"code={payload.get('code')} msg={payload.get('msg')}"
-        except Exception as exc:
-            last_err = str(exc)
+        except Exception:
+            continue
 
     if len(raw_rows) < 2:
-        print(f"[OKX] {inst_id} ({periods}) 未获取到多空比: {last_err}", file=sys.stderr)
         return None
 
     try:
-        rows = list(reversed(raw_rows))  # 转为时间正序
+        rows = list(reversed(raw_rows))
         ratio_now = float(rows[-1][1])
         ratio_prev = float(rows[-2][1])
         change_pct = ((ratio_now - ratio_prev) / ratio_prev * 100.0) if ratio_prev > 0 else 0.0
 
-        r_tk = SESSION.get(f"{ACTIVE_OKX_API}/api/v5/market/ticker", params={"instId": inst_id}, timeout=HTTP_TIMEOUT)
-        tk_data = r_tk.json().get("data", [{}])[0] if r_tk.status_code == 200 else {}
-        price = float(tk_data.get("last", 0) or 0)
-
-        r_oi = SESSION.get(
-            f"{ACTIVE_OKX_API}/api/v5/public/open-interest",
-            params={"instType": "SWAP", "instId": inst_id},
-            timeout=HTTP_TIMEOUT,
-        )
-        oi_data = r_oi.json().get("data", [{}])[0] if r_oi.status_code == 200 else {}
-        oi_usd = float(oi_data.get("oiUsd", 0) or 0)
-
         closes = fetch_okx_candles_close(inst_id, used_period, len(rows))
         if len(closes) != len(rows):
-            closes = [round(price, 2)] * len(rows)
+            closes = [round(price, 4)] * len(rows)
 
         long_pct = round((ratio_now / (1 + ratio_now)) * 100, 1)
         is_daily = used_period == "1D"
         return {
             "source": "OKX",
-            "price": round(price, 2),
-            "oiUsd": round(oi_usd, 2),
+            "price": price,
+            "oiUsd": oi_usd,
             "lsRatio": round(ratio_now, 2),
             "longPct": long_pct,
             "shortPct": round(100 - long_pct, 1),
@@ -293,8 +369,7 @@ def fetch_okx_symbol(inst_id: str, periods: List[str], limit: int = 12) -> Optio
                 "price": closes,
             },
         }
-    except Exception as exc:
-        print(f"[OKX] {inst_id} 解析失败: {exc}", file=sys.stderr)
+    except Exception:
         return None
 
 
@@ -325,7 +400,7 @@ def merge_period_data(
     short_pct = round(100.0 - long_pct, 1)
     ls_ratio = round(long_pct_to_ratio(long_pct), 2)
     chg_pct = round(w_b * b["changePct"] + w_o * o["changePct"], 1)
-    price = round(w_b * b["price"] + w_o * o["price"], 2) if (b["price"] > 0 and o["price"] > 0) else (b["price"] or o["price"])
+    price = round(w_b * b["price"] + w_o * o["price"], 4) if (b["price"] > 0 and o["price"] > 0) else (b["price"] or o["price"])
 
     b_ls = b["hist"]["ls"]
     o_ls = o["hist"]["ls"]
@@ -353,26 +428,124 @@ def merge_period_data(
     }
 
 
+def process_single_ticker(
+    ticker: str,
+    info: Dict[str, Any],
+    okx_oi_map: Dict[str, float],
+    meta_map: Dict[str, Dict[str, str]],
+    min_oi_usd: float,
+) -> Optional[Dict[str, Any]]:
+    b_sym = info.get("binance_symbol")
+    o_id = info.get("okx_id")
+
+    b_price, b_oi = fetch_binance_price_oi(b_sym) if b_sym else (0.0, 0.0)
+    o_oi = okx_oi_map.get(o_id, 0.0) if o_id else 0.0
+
+    # 严格预筛：合计持仓量 < $10M 一律直接跳过，节省大量请求
+    if (b_oi + o_oi) < min_oi_usd:
+        return None
+
+    o_price = fetch_okx_price(o_id) if (o_id and o_oi > 0) else 0.0
+
+    b4h, b1d = None, None
+    if b_sym and b_oi > 0:
+        b4h = fetch_binance_period(b_sym, "4h", b_price, b_oi)
+        b1d = fetch_binance_period(b_sym, "1d", b_price, b_oi)
+
+    o4h, o1d = None, None
+    if o_id and o_oi > 0:
+        o4h = fetch_okx_period(o_id, ["4H", "1H"], o_price, o_oi)
+        o1d = fetch_okx_period(o_id, ["1D", "4H"], o_price, o_oi)
+
+    if not b4h and not o4h and not b1d and not o1d:
+        return None
+
+    eff_b_oi = b_oi if (b4h or b1d) else 0.0
+    eff_o_oi = o_oi if (o4h or o1d) else 0.0
+    total_oi = eff_b_oi + eff_o_oi
+    if total_oi < min_oi_usd:
+        return None
+
+    if eff_b_oi > 0 and eff_o_oi > 0:
+        w_b = eff_b_oi / total_oi
+        w_o = 1.0 - w_b
+    elif eff_b_oi > 0:
+        w_b, w_o = 1.0, 0.0
+    else:
+        w_b, w_o = 0.0, 1.0
+
+    d4h = merge_period_data(b4h, o4h, w_b, w_o)
+    d1d = merge_period_data(b1d, o1d, w_b, w_o)
+    if not d4h and not d1d:
+        return None
+    d4h = d4h or d1d
+    d1d = d1d or d4h
+
+    venues: Dict[str, Any] = {}
+    if b4h or b1d:
+        venues["binance"] = {
+            "lsRatio4h": (b4h or b1d)["lsRatio"],
+            "lsRatio1d": (b1d or b4h)["lsRatio"],
+            "longPct": (b1d or b4h)["longPct"],
+            "shortPct": (b1d or b4h)["shortPct"],
+            "oiUsd": eff_b_oi,
+            "price": b_price,
+        }
+    if o4h or o1d:
+        venues["okx"] = {
+            "lsRatio4h": (o4h or o1d)["lsRatio"],
+            "lsRatio1d": (o1d or o4h)["lsRatio"],
+            "longPct": (o1d or o4h)["longPct"],
+            "shortPct": (o1d or o4h)["shortPct"],
+            "oiUsd": eff_o_oi,
+            "price": o_price,
+        }
+
+    meta = meta_map.get(ticker, {})
+    asset_class = meta.get("assetClass") or info.get("assetClass") or "US_STOCK"
+    return {
+        "symbol": b_sym or f"{ticker}USDT",
+        "okxId": o_id or f"{ticker}-USDT-SWAP",
+        "name": meta.get("name", ticker),
+        "assetClass": asset_class,
+        "marketCap": meta.get("marketCap", "Crypto" if asset_class == "CRYPTO" else "US Equity"),
+        "source": d1d["source"],
+        "price": d1d["price"],
+        "oiUsd": round(total_oi, 2),
+        "lsRatio4h": d4h["lsRatio"],
+        "longPct4h": d4h["longPct"],
+        "shortPct4h": d4h["shortPct"],
+        "change4h": d4h["changePct"],
+        "lsRatio1d": d1d["lsRatio"],
+        "longPct1d": d1d["longPct"],
+        "shortPct1d": d1d["shortPct"],
+        "change1d": d1d["changePct"],
+        "hist4h": d4h["hist"],
+        "hist1d": d1d["hist"],
+        "venues": venues,
+    }
+
+
 # -------------------------
 # 3. 告警判定与推送
 # -------------------------
 
 def evaluate_signal(record: Dict[str, Any], cfg: Dict[str, Any]) -> Tuple[str, str]:
-    tf = cfg.get("timeframe", "30m")
+    tf = cfg.get("timeframe", "1d").lower()
     t = cfg["thresholds"]
-    ratio = record["lsRatio4h"] if tf == "30m" else record["lsRatio1d"]
-    chg = record["change4h"] if tf == "30m" else record["change1d"]
+    ratio = record["lsRatio1d"] if tf == "1d" else record["lsRatio4h"]
+    chg = record["change1d"] if tf == "1d" else record["change4h"]
 
     over_long = ratio >= t["longMax"]
     over_short = ratio <= t["shortMin"]
     spike = abs(chg) >= t["spikePct"]
 
     if over_long and spike:
-        return "L2", "极度拥挤做多 + 单周期异动"
+        return "L2", "极度拥挤做多 + 异动"
     if over_long:
         return "L2", "极度拥挤做多"
     if over_short and spike:
-        return "L2", "极度拥挤做空 + 单周期异动"
+        return "L2", "极度拥挤做空 + 异动"
     if over_short:
         return "L2", "极度拥挤做空"
     if spike:
@@ -409,6 +582,14 @@ def send_wecom(webhook_url: str, title: str, lines: List[str]) -> None:
     print(f"[WeCom] status={r.status_code}")
 
 
+def send_slack(webhook_url: str, title: str, lines: List[str]) -> None:
+    if not webhook_url:
+        return
+    text = f"*{title}*\n" + "\n".join(lines).replace("**", "*")
+    r = SESSION.post(webhook_url, json={"text": text}, timeout=HTTP_TIMEOUT)
+    print(f"[Slack] status={r.status_code}")
+
+
 def send_email(subject: str, html_body: str) -> None:
     host = (os.getenv("SMTP_HOST") or "").strip()
     user = (os.getenv("SMTP_USER") or "").strip()
@@ -432,16 +613,15 @@ def send_email(subject: str, html_body: str) -> None:
 
 
 def build_digest_html(records: List[Dict[str, Any]], tf: str) -> str:
-    key = "lsRatio4h" if tf == "30m" else "lsRatio1d"
+    key = "lsRatio1d" if tf.lower() == "1d" else "lsRatio4h"
     sorted_desc = sorted(records, key=lambda x: x[key], reverse=True)
     top_long = sorted_desc[:5]
-    top_short = sorted_desc[-5:][::-1]
+    top_short = sorted(records, key=lambda x: x[key])[:5]
 
     def rows_html(items: List[Dict[str, Any]]) -> str:
         return "".join(
             f"<tr><td style='padding:6px 10px;border:1px solid #ddd;'>{r['symbol']} ({r['name']})</td>"
             f"<td style='padding:6px 10px;border:1px solid #ddd;'><b>{r[key]:.2f}</b></td>"
-            f"<td style='padding:6px 10px;border:1px solid #ddd;'>多 {r['longPct4h']}% / 空 {r['shortPct4h']}%</td>"
             f"<td style='padding:6px 10px;border:1px solid #ddd;'>${r['oiUsd']:,.0f}</td>"
             f"<td style='padding:6px 10px;border:1px solid #ddd;'>{r['source']}</td></tr>"
             for r in items
@@ -449,16 +629,16 @@ def build_digest_html(records: List[Dict[str, Any]], tf: str) -> str:
 
     return f"""
     <html><body style="font-family:Arial,sans-serif;color:#222;">
-      <h2>NDX-Perp 纳斯达克100 &amp; 美股前100 合约全账户多空人数比早报 ({tf.upper()})</h2>
-      <p>生成时间 (UTC): {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M')} · 共覆盖 {len(records)} 只已上线合约</p>
-      <h3 style="color:#d93025;">全账户拥挤做多 Top 5</h3>
+      <h2>美股 Top300 &amp; 主流币全账户多空人数比早报 ({tf.upper()} · OI≥$10M)</h2>
+      <p>生成时间 (UTC): {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M')} · 共覆盖 {len(records)} 只合约</p>
+      <h3 style="color:#d93025;">极度拥挤做多 Top 5（从大到小）</h3>
       <table style="border-collapse:collapse;font-size:13px;">
-        <tr><th style="padding:6px 10px;border:1px solid #ddd;">标的</th><th>多空人数比</th><th>多空占比</th><th>持仓量(OI)</th><th>来源</th></tr>
+        <tr><th style="padding:6px 10px;border:1px solid #ddd;">标的</th><th>多空人数比</th><th>持仓量(OI)</th><th>来源</th></tr>
         {rows_html(top_long)}
       </table>
-      <h3 style="color:#188038;">全账户偏空 / 拥挤做空 Top 5</h3>
+      <h3 style="color:#188038;">极度拥挤做空 Top 5（从小到大）</h3>
       <table style="border-collapse:collapse;font-size:13px;">
-        <tr><th style="padding:6px 10px;border:1px solid #ddd;">标的</th><th>多空人数比</th><th>多空占比</th><th>持仓量(OI)</th><th>来源</th></tr>
+        <tr><th style="padding:6px 10px;border:1px solid #ddd;">标的</th><th>多空人数比</th><th>持仓量(OI)</th><th>来源</th></tr>
         {rows_html(top_short)}
       </table>
     </body></html>
@@ -471,124 +651,105 @@ def main() -> None:
     BINANCE_PROXY_URL = (os.getenv("BINANCE_PROXY_URL") or cfg.get("binance_proxy_url") or "").strip().rstrip("/")
     if BINANCE_PROXY_URL:
         print(f"[Config] 已启用币安非美中转节点: {BINANCE_PROXY_URL}")
+
     state = load_json(STATE_PATH, {})
-    universe: Dict[str, Dict[str, str]] = cfg.get("candidate_universe", {})
-    mode = os.getenv("RUN_MODE", "alert")
+    meta_map = cfg.get("ticker_metadata", {}) or cfg.get("candidate_universe", {})
+    min_oi = float(cfg.get("thresholds", {}).get("minOiUsd", 10_000_000))
+    mode = (os.getenv("RUN_MODE") or "alert").strip()
     now_utc = datetime.now(timezone.utc)
     now_ts = time.time()
 
-    binance_map, okx_map = discover_listed_contracts(set(universe.keys()))
-    matched_tickers = sorted(set(binance_map.keys()) | set(okx_map.keys()))
-
+    targets, okx_oi_map = discover_all_targets(cfg)
     records: List[Dict[str, Any]] = []
-    for ticker in matched_tickers:
-        meta = universe[ticker]
-        b30m, b4h = None, None
-        o30m, o4h = None, None
-        symbol = binance_map.get(ticker, f"{ticker}USDT")
-        okx_id = okx_map.get(ticker, f"{ticker}-USDT-SWAP")
 
-        if ticker in binance_map:
-            b30m = fetch_binance_symbol(symbol, "30m")
-            b4h = fetch_binance_symbol(symbol, "4h") if b30m else None
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        futures = {
+            pool.submit(process_single_ticker, ticker, info, okx_oi_map, meta_map, min_oi): ticker
+            for ticker, info in targets.items()
+        }
+        for fut in as_completed(futures):
+            try:
+                rec = fut.result()
+                if rec:
+                    records.append(rec)
+            except Exception as exc:
+                print(f"[Worker] {futures[fut]} 异常: {exc}", file=sys.stderr)
 
-        if ticker in okx_map:
-            o30m = fetch_okx_symbol(okx_id, ["30m", "5m", "1H"])
-            o4h = fetch_okx_symbol(okx_id, ["4H", "1H", "1D"]) if o30m else None
-
-        if not b30m and not o30m:
-            time.sleep(0.05)
-            continue
-
-        oi_b = b30m["oiUsd"] if b30m else 0.0
-        oi_o = o30m["oiUsd"] if o30m else 0.0
-        total_oi = oi_b + oi_o
-        if b30m and o30m:
-            w_b = (oi_b / total_oi) if total_oi > 0 else 0.5
-            w_o = 1.0 - w_b
-        elif b30m:
-            w_b, w_o = 1.0, 0.0
-        else:
-            w_b, w_o = 0.0, 1.0
-
-        d30m = merge_period_data(b30m, o30m, w_b, w_o)
-        d4h = merge_period_data(b4h, o4h, w_b, w_o) or d30m
-
-        venues: Dict[str, Any] = {}
-        if b30m:
-            venues["binance"] = {
-                "lsRatio30m": b30m["lsRatio"],
-                "lsRatio4h": b4h["lsRatio"] if b4h else b30m["lsRatio"],
-                "longPct": b30m["longPct"],
-                "shortPct": b30m["shortPct"],
-                "oiUsd": b30m["oiUsd"],
-                "price": b30m["price"],
-            }
-        if o30m:
-            venues["okx"] = {
-                "lsRatio30m": o30m["lsRatio"],
-                "lsRatio4h": o4h["lsRatio"] if o4h else o30m["lsRatio"],
-                "longPct": o30m["longPct"],
-                "shortPct": o30m["shortPct"],
-                "oiUsd": o30m["oiUsd"],
-                "price": o30m["price"],
-            }
-
-        records.append({
-            "symbol": symbol,
-            "okxId": okx_id,
-            "name": meta["name"],
-            "universe": meta["universe"],
-            "marketCap": meta["marketCap"],
-            "source": d30m["source"],
-            "price": d30m["price"],
-            "oiUsd": d30m["oiUsd"],
-            "lsRatio4h": d30m["lsRatio"],
-            "longPct4h": d30m["longPct"],
-            "shortPct4h": d30m["shortPct"],
-            "change4h": d30m["changePct"],
-            "lsRatio1d": d4h["lsRatio"],
-            "change1d": d4h["changePct"],
-            "hist4h": d30m["hist"],
-            "hist1d": d4h["hist"],
-            "venues": venues,
-        })
-        time.sleep(0.08)
+    records.sort(key=lambda x: x["oiUsd"], reverse=True)
 
     if not records:
-        print("本次未拉取到任何真实合约数据，保留旧快照。")
+        print("本次未拉取到任何满足 OI >= $10M 的真实合约数据，保留旧快照。")
         return
 
+    # 追踪 Top 5 极度做多 / 极度做空新入榜标的（24 小时内新进入 Top 5 标记为 NEW）
+    tf_key = "lsRatio1d" if cfg.get("timeframe", "1d").lower() == "1d" else "lsRatio4h"
+    long_max = float(cfg.get("thresholds", {}).get("longMax", 2.5))
+    short_min = float(cfg.get("thresholds", {}).get("shortMin", 0.6))
+    top5_long_syms = [
+        r["symbol"]
+        for r in sorted([x for x in records if x[tf_key] >= long_max], key=lambda x: x[tf_key], reverse=True)[:5]
+    ]
+    top5_short_syms = [
+        r["symbol"]
+        for r in sorted([x for x in records if x[tf_key] <= short_min], key=lambda x: x[tf_key])[:5]
+    ]
+    top5_state = state.get("top5_seen")
+    is_bootstrap = not isinstance(top5_state, dict)
+    prev_long = top5_state.get("long", {}) if isinstance(top5_state, dict) else {}
+    prev_short = top5_state.get("short", {}) if isinstance(top5_state, dict) else {}
+    new_long_map, new_short_map = {}, {}
+    for sym in top5_long_syms:
+        new_long_map[sym] = prev_long.get(sym, now_ts if not is_bootstrap else 0.0)
+    for sym in top5_short_syms:
+        new_short_map[sym] = prev_short.get(sym, now_ts if not is_bootstrap else 0.0)
+    state["top5_seen"] = {"long": new_long_map, "short": new_short_map}
+
+    new_window_sec = 24 * 3600
+    for r in records:
+        sym = r["symbol"]
+        r["isNewTop5Long"] = (sym in new_long_map) and (new_long_map[sym] > 0) and ((now_ts - new_long_map[sym]) <= new_window_sec)
+        r["isNewTop5Short"] = (sym in new_short_map) and (new_short_map[sym] > 0) and ((now_ts - new_short_map[sym]) <= new_window_sec)
+
+    stock_count = sum(1 for r in records if r["assetClass"] != "CRYPTO")
+    crypto_count = sum(1 for r in records if r["assetClass"] == "CRYPTO")
     snapshot = {
         "updatedAt": now_utc.isoformat(),
         "totalMatched": len(records),
+        "stockCount": stock_count,
+        "cryptoCount": crypto_count,
+        "minOiUsd": min_oi,
         "binanceCount": sum(1 for r in records if "Binance" in r["source"]),
         "okxCount": sum(1 for r in records if "OKX" in r["source"]),
         "bothCount": sum(1 for r in records if r["source"] == "Binance+OKX"),
         "assets": records,
     }
     save_json(PUBLIC_DATA_PATH, snapshot)
-    print(f"已写入真实行情快照 {PUBLIC_DATA_PATH}（共 {len(records)} 只合约：Binance={snapshot['binanceCount']}, OKX={snapshot['okxCount']}, 双源合并={snapshot['bothCount']}）")
+    print(
+        f"已写入真实快照 {PUBLIC_DATA_PATH}（共 {len(records)} 只：美股/ETF={stock_count}, 主流币={crypto_count} | "
+        f"Binance={snapshot['binanceCount']}, OKX={snapshot['okxCount']}, 双源合并={snapshot['bothCount']}）"
+    )
 
     if mode == "digest":
-        html = build_digest_html(records, cfg.get("timeframe", "30m"))
-        send_email("【NDX-Perp 情绪早报】纳斯达克100 & 美股前100 合约全账户多空人数比汇总", html)
+        html = build_digest_html(records, cfg.get("timeframe", "1d"))
+        try:
+            send_email("【多空雷达早报】美股 Top300 & 主流币全账户多空人数比汇总", html)
+        except Exception as exc:
+            print(f"[Digest] 邮件发送跳过或失败: {exc}", file=sys.stderr)
         return
 
     if cfg.get("quiet_hours_enabled", True) and is_us_market_weekend_quiet(now_utc):
+        save_json(STATE_PATH, state)
         print("美股周末休市静默时段，仅更新站点数据，跳过告警推送。")
         return
 
     feishu_url = os.getenv("FEISHU_WEBHOOK", "")
     wecom_url = os.getenv("WECOM_WEBHOOK", "")
-    min_oi = cfg["thresholds"]["minOiUsd"]
-    cooldown = cfg["thresholds"]["cooldownHours"]
-    tf = cfg.get("timeframe", "30m")
+    slack_url = os.getenv("SLACK_WEBHOOK", "")
+    cooldown = cfg.get("thresholds", {}).get("cooldownHours", 2)
+    tf = cfg.get("timeframe", "1d").lower()
 
     l2_alerts, l1_alerts = [], []
     for r in records:
-        if cfg.get("oi_filter_enabled", True) and r["oiUsd"] < min_oi:
-            continue
         level, label = evaluate_signal(r, cfg)
         if level == "NONE":
             continue
@@ -596,21 +757,24 @@ def main() -> None:
         if not should_send_alert(state, alert_key, cooldown, now_ts):
             continue
 
-        ratio = r["lsRatio4h"] if tf == "30m" else r["lsRatio1d"]
-        chg = r["change4h"] if tf == "30m" else r["change1d"]
+        ratio = r["lsRatio1d"] if tf == "1d" else r["lsRatio4h"]
+        chg = r["change1d"] if tf == "1d" else r["change4h"]
+        lp = r.get("longPct1d", r["longPct4h"]) if tf == "1d" else r["longPct4h"]
+        sp = r.get("shortPct1d", r["shortPct4h"]) if tf == "1d" else r["shortPct4h"]
         line = (
-            f"- **{r['symbol']} ({r['name']} · {r['universe']})** [{label}] | "
-            f"全账户多空比: **{ratio:.2f}** (多 {r['longPct4h']}% / 空 {r['shortPct4h']}%) | "
+            f"- **{r['symbol']} ({r['name']})** [{label}] | "
+            f"全账户多空比: **{ratio:.2f}** (多 {lp}% / 空 {sp}%) | "
             f"变化: {chg:+.1f}% | OI: ${r['oiUsd']:,.0f} ({r['source']})"
         )
         (l2_alerts if level == "L2" else l1_alerts).append(line)
         state[alert_key] = now_ts
 
     if l2_alerts:
-        title = f"🚨 [L2 极值告警] 美股合约全账户多空人数比越界 ({tf.upper()})"
+        title = f"🚨 [L2 极值告警] 美股/主流币全账户多空比越界 ({tf.upper()})"
         for fn in (
             lambda: send_feishu(feishu_url, title, l2_alerts, is_urgent=True),
             lambda: send_wecom(wecom_url, title, l2_alerts),
+            lambda: send_slack(slack_url, title, l2_alerts),
             lambda: send_email(title, "<h3>L2 全账户多空人数比极值告警</h3><ul>" + "".join(f"<li>{x.lstrip('- ')}</li>" for x in l2_alerts) + "</ul>"),
         ):
             try:
@@ -619,10 +783,11 @@ def main() -> None:
                 print(f"[Alert] L2 通知跳过或失败（不影响站点发布）: {exc}", file=sys.stderr)
 
     if l1_alerts:
-        title = f"⚡ [L1 异动提示] 美股合约全账户多空人数比单周期陡变 ({tf.upper()})"
+        title = f"⚡ [L1 异动提示] 美股/主流币全账户多空比陡变 ({tf.upper()})"
         for fn in (
             lambda: send_feishu(feishu_url, title, l1_alerts, is_urgent=False),
             lambda: send_wecom(wecom_url, title, l1_alerts),
+            lambda: send_slack(slack_url, title, l1_alerts),
         ):
             try:
                 fn()
