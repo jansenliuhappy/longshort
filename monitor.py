@@ -175,11 +175,9 @@ def discover_all_targets(cfg: Dict[str, Any]) -> Tuple[Dict[str, Dict[str, Any]]
                         eq_cnt += 1
                     elif include_crypto and cat in ("1", ""):
                         okx_crypto_instruments[ticker] = inst_id
-                        # 凡 OKX 单所 OI >= $5M 或在主流币名单里，纳入候选
-                        if okx_oi_map.get(inst_id, 0.0) >= 5_000_000 or ticker in major_crypto_set:
-                            t = ensure_target(ticker, "CRYPTO")
-                            t["okx_id"] = inst_id
-                            crypto_cnt += 1
+                        t = ensure_target(ticker, "CRYPTO")
+                        t["okx_id"] = inst_id
+                        crypto_cnt += 1
 
                 print(f"[Discovery] OKX ({domain}): 美股={eq_cnt} 只, 候选大市值加密={crypto_cnt} 只")
                 break
@@ -205,12 +203,11 @@ def discover_all_targets(cfg: Dict[str, Any]) -> Tuple[Dict[str, Dict[str, Any]]
                     eq_cnt += 1
                 elif include_crypto and ctype == "PERPETUAL":
                     binance_crypto_instruments[ticker] = symbol
-                    if ticker in targets or ticker in major_crypto_set:
-                        t = ensure_target(ticker, "CRYPTO")
-                        t["binance_symbol"] = symbol
-                        if not t["okx_id"] and ticker in okx_crypto_instruments:
-                            t["okx_id"] = okx_crypto_instruments[ticker]
-                        crypto_cnt += 1
+                    t = ensure_target(ticker, "CRYPTO")
+                    t["binance_symbol"] = symbol
+                    if not t["okx_id"] and ticker in okx_crypto_instruments:
+                        t["okx_id"] = okx_crypto_instruments[ticker]
+                    crypto_cnt += 1
             print(f"[Discovery] Binance: 美股={eq_cnt} 只, 候选大市值加密={crypto_cnt} 只")
         else:
             print(f"[Discovery] Binance exchangeInfo HTTP {r.status_code}")
@@ -230,10 +227,26 @@ def discover_all_targets(cfg: Dict[str, Any]) -> Tuple[Dict[str, Dict[str, Any]]
 # 2. 快速预检 OI + 拉取 4H / 1D 全账户多空人数比与价格 K 线
 # -------------------------
 
-def fetch_binance_price_oi(symbol: str) -> Tuple[float, float]:
+def fetch_binance_all_prices_and_vol() -> Tuple[Dict[str, float], Dict[str, float]]:
+    prices, vols = {}, {}
     try:
-        r_p = binance_get("/fapi/v1/ticker/price", {"symbol": symbol})
-        price = float(r_p.json().get("price", 0)) if r_p.status_code == 200 else 0.0
+        r = binance_get("/fapi/v1/ticker/24hr")
+        if r.status_code == 200 and isinstance(r.json(), list):
+            for row in r.json():
+                sym = row.get("symbol", "")
+                prices[sym] = float(row.get("lastPrice", 0) or 0)
+                vols[sym] = float(row.get("quoteVolume", 0) or 0)
+    except Exception:
+        pass
+    return prices, vols
+
+
+def fetch_binance_price_oi(symbol: str, cached_price: float = 0.0) -> Tuple[float, float]:
+    try:
+        price = cached_price
+        if price <= 0:
+            r_p = binance_get("/fapi/v1/ticker/price", {"symbol": symbol})
+            price = float(r_p.json().get("price", 0)) if r_p.status_code == 200 else 0.0
         if price <= 0:
             return 0.0, 0.0
         r_oi = binance_get("/fapi/v1/openInterest", {"symbol": symbol})
@@ -434,14 +447,20 @@ def process_single_ticker(
     ticker: str,
     info: Dict[str, Any],
     okx_oi_map: Dict[str, float],
+    bn_prices: Dict[str, float],
+    bn_vols: Dict[str, float],
     meta_map: Dict[str, Dict[str, str]],
     min_oi_usd: float,
 ) -> Optional[Dict[str, Any]]:
     b_sym = info.get("binance_symbol")
     o_id = info.get("okx_id")
-
-    b_price, b_oi = fetch_binance_price_oi(b_sym) if b_sym else (0.0, 0.0)
     o_oi = okx_oi_map.get(o_id, 0.0) if o_id else 0.0
+
+    # 对非股票且 24h 成交额极低 (< $1M) 且 OKX 无高 OI 的小币种快速跳过，避免无效请求
+    if b_sym and info.get("assetClass") == "CRYPTO" and bn_vols and bn_vols.get(b_sym, 0.0) < 1_000_000 and o_oi < 2_000_000:
+        b_price, b_oi = 0.0, 0.0
+    else:
+        b_price, b_oi = fetch_binance_price_oi(b_sym, bn_prices.get(b_sym, 0.0)) if b_sym else (0.0, 0.0)
 
     # 严格预筛：合计持仓量 < $10M 一律直接跳过，节省大量请求
     if (b_oi + o_oi) < min_oi_usd:
@@ -544,13 +563,13 @@ def evaluate_signal(record: Dict[str, Any], cfg: Dict[str, Any]) -> Tuple[str, s
     spike = abs(chg) >= t["spikePct"]
 
     if over_long and spike:
-        return "L2", "极度拥挤做多 + 异动"
+        return "L2", "散户拥挤做多 + 异动"
     if over_long:
-        return "L2", "极度拥挤做多"
+        return "L2", "散户拥挤做多"
     if over_short and spike:
-        return "L2", "极度拥挤做空 + 异动"
+        return "L2", "散户拥挤做空 + 异动"
     if over_short:
-        return "L2", "极度拥挤做空"
+        return "L2", "散户拥挤做空"
     if spike:
         return "L1", "单周期异动"
     return "NONE", "正常区间"
@@ -634,12 +653,12 @@ def build_digest_html(records: List[Dict[str, Any]], tf: str) -> str:
     <html><body style="font-family:Arial,sans-serif;color:#222;">
       <h2>美股 Top300 &amp; 主流币全账户多空人数比早报 ({tf.upper()} · OI≥$10M)</h2>
       <p>生成时间 (UTC): {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M')} · 共覆盖 {len(records)} 只合约</p>
-      <h3 style="color:#d93025;">极度拥挤做多 Top 5（从大到小）</h3>
+      <h3 style="color:#d93025;">散户拥挤做多 Top 5（从大到小）</h3>
       <table style="border-collapse:collapse;font-size:13px;">
         <tr><th style="padding:6px 10px;border:1px solid #ddd;">标的</th><th>多空人数比</th><th>持仓量(OI)</th><th>来源</th></tr>
         {rows_html(top_long)}
       </table>
-      <h3 style="color:#188038;">极度拥挤做空 Top 5（从小到大）</h3>
+      <h3 style="color:#188038;">散户拥挤做空 Top 5（从小到大）</h3>
       <table style="border-collapse:collapse;font-size:13px;">
         <tr><th style="padding:6px 10px;border:1px solid #ddd;">标的</th><th>多空人数比</th><th>持仓量(OI)</th><th>来源</th></tr>
         {rows_html(top_short)}
@@ -663,11 +682,12 @@ def main() -> None:
     now_ts = time.time()
 
     targets, okx_oi_map = discover_all_targets(cfg)
+    bn_prices, bn_vols = fetch_binance_all_prices_and_vol()
     records: List[Dict[str, Any]] = []
 
-    with ThreadPoolExecutor(max_workers=8) as pool:
+    with ThreadPoolExecutor(max_workers=12) as pool:
         futures = {
-            pool.submit(process_single_ticker, ticker, info, okx_oi_map, meta_map, min_oi): ticker
+            pool.submit(process_single_ticker, ticker, info, okx_oi_map, bn_prices, bn_vols, meta_map, min_oi): ticker
             for ticker, info in targets.items()
         }
         for fut in as_completed(futures):
@@ -684,18 +704,12 @@ def main() -> None:
         print("本次未拉取到任何满足 OI >= $10M 的真实合约数据，保留旧快照。")
         return
 
-    # 追踪 Top 5 极度做多 / 极度做空新入榜标的（24 小时内新进入 Top 5 标记为 NEW）
+    # 追踪 Top 5 散户做多 / 散户做空新入榜标的（24 小时内新进入 Top 5 标记为 NEW）
     tf_key = "lsRatio1d" if cfg.get("timeframe", "1d").lower() == "1d" else "lsRatio4h"
     long_max = float(cfg.get("thresholds", {}).get("longMax", 2.5))
     short_min = float(cfg.get("thresholds", {}).get("shortMin", 0.6))
-    top5_long_syms = [
-        r["symbol"]
-        for r in sorted([x for x in records if x[tf_key] >= long_max], key=lambda x: x[tf_key], reverse=True)[:5]
-    ]
-    top5_short_syms = [
-        r["symbol"]
-        for r in sorted([x for x in records if x[tf_key] <= short_min], key=lambda x: x[tf_key])[:5]
-    ]
+    top5_long_syms = [r["symbol"] for r in sorted(records, key=lambda x: x[tf_key], reverse=True)[:5]]
+    top5_short_syms = [r["symbol"] for r in sorted(records, key=lambda x: x[tf_key])[:5]]
     top5_state = state.get("top5_seen")
     is_bootstrap = not isinstance(top5_state, dict)
     prev_long = top5_state.get("long", {}) if isinstance(top5_state, dict) else {}
