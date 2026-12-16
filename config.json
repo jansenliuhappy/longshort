@@ -1,5 +1,5 @@
 {
-  "metric": "global_account_long_short_ratio",
+  "binance_proxy_url": "https://longshort-olive.vercel.app/api/binance",
   "auto_discover_tradfi_contracts": true,
   "timeframe": "30m",
   "quiet_hours_enabled": true,
