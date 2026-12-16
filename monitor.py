@@ -27,6 +27,7 @@ STATE_PATH = ROOT / "data" / "alert_state.json"
 PUBLIC_DATA_PATH = ROOT / "public" / "data" / "latest_data.json"
 
 BINANCE_FAPI = "https://fapi.binance.com"
+BINANCE_PROXY_URL = ""
 OKX_DOMAINS = [
     "https://www.okx.com",
     "https://aws.okx.com",
@@ -79,6 +80,15 @@ def normalize_okx_period(period: str) -> str:
     return p.upper()
 
 
+def binance_get(path: str, params: Optional[Dict[str, Any]] = None) -> requests.Response:
+    if BINANCE_PROXY_URL:
+        q = {"path": path}
+        if params:
+            q.update(params)
+        return SESSION.get(BINANCE_PROXY_URL, params=q, timeout=HTTP_TIMEOUT)
+    return SESSION.get(f"{BINANCE_FAPI}{path}", params=params, timeout=HTTP_TIMEOUT)
+
+
 # -------------------------
 # 1. 自动发现两大交易所实际在售的美股永续合约（无合约不加入）
 # -------------------------
@@ -90,7 +100,7 @@ def discover_listed_contracts(candidate_tickers: set) -> Tuple[Dict[str, str], D
 
     # Binance USD-M: contractType == TRADIFI_PERPETUAL
     try:
-        r = SESSION.get(f"{BINANCE_FAPI}/fapi/v1/exchangeInfo", timeout=HTTP_TIMEOUT)
+        r = binance_get("/fapi/v1/exchangeInfo")
         if r.status_code == 200:
             for s in r.json().get("symbols", []):
                 if (
@@ -147,11 +157,7 @@ def discover_listed_contracts(candidate_tickers: set) -> Tuple[Dict[str, str], D
 
 def fetch_binance_klines_close(symbol: str, interval: str, limit: int = 12) -> List[float]:
     try:
-        r = SESSION.get(
-            f"{BINANCE_FAPI}/fapi/v1/klines",
-            params={"symbol": symbol, "interval": interval, "limit": limit},
-            timeout=HTTP_TIMEOUT,
-        )
+        r = binance_get("/fapi/v1/klines", {"symbol": symbol, "interval": interval, "limit": limit})
         if r.status_code == 200:
             return [round(float(k[4]), 2) for k in r.json()]
     except Exception:
@@ -161,11 +167,7 @@ def fetch_binance_klines_close(symbol: str, interval: str, limit: int = 12) -> L
 
 def fetch_binance_symbol(symbol: str, period: str = "30m", limit: int = 12) -> Optional[Dict[str, Any]]:
     try:
-        r_ls = SESSION.get(
-            f"{BINANCE_FAPI}/futures/data/globalLongShortAccountRatio",
-            params={"symbol": symbol, "period": period, "limit": limit},
-            timeout=HTTP_TIMEOUT,
-        )
+        r_ls = binance_get("/futures/data/globalLongShortAccountRatio", {"symbol": symbol, "period": period, "limit": limit})
         if r_ls.status_code != 200:
             return None
         rows = r_ls.json()
@@ -176,10 +178,10 @@ def fetch_binance_symbol(symbol: str, period: str = "30m", limit: int = 12) -> O
         ratio_prev = float(rows[-2]["longShortRatio"])
         change_pct = ((ratio_now - ratio_prev) / ratio_prev * 100.0) if ratio_prev > 0 else 0.0
 
-        r_price = SESSION.get(f"{BINANCE_FAPI}/fapi/v1/ticker/price", params={"symbol": symbol}, timeout=HTTP_TIMEOUT)
+        r_price = binance_get("/fapi/v1/ticker/price", {"symbol": symbol})
         price = float(r_price.json().get("price", 0)) if r_price.status_code == 200 else 0.0
 
-        r_oi = SESSION.get(f"{BINANCE_FAPI}/fapi/v1/openInterest", params={"symbol": symbol}, timeout=HTTP_TIMEOUT)
+        r_oi = binance_get("/fapi/v1/openInterest", {"symbol": symbol})
         oi_qty = float(r_oi.json().get("openInterest", 0)) if r_oi.status_code == 200 else 0.0
         oi_usd = oi_qty * price
 
@@ -408,7 +410,11 @@ def build_digest_html(records: List[Dict[str, Any]], tf: str) -> str:
 
 
 def main() -> None:
+    global BINANCE_PROXY_URL
     cfg = load_json(CONFIG_PATH, {})
+    BINANCE_PROXY_URL = (os.getenv("BINANCE_PROXY_URL") or cfg.get("binance_proxy_url") or "").strip().rstrip("/")
+    if BINANCE_PROXY_URL:
+        print(f"[Config] 已启用币安非美中转节点: {BINANCE_PROXY_URL}")
     state = load_json(STATE_PATH, {})
     universe: Dict[str, Dict[str, str]] = cfg.get("candidate_universe", {})
     mode = os.getenv("RUN_MODE", "alert")
