@@ -819,6 +819,7 @@
     }
 
     function sourceBadgeHtml(src) {
+      if (src === 'Binance+OKX') return `<span class="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-medium text-emerald-300 ring-1 ring-inset ring-emerald-500/30">Binance+OKX</span>`;
       if (src.startsWith('Binance')) return `<span class="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-medium text-amber-300 ring-1 ring-inset ring-amber-500/30">${src}</span>`;
       if (src.startsWith('OKX')) return `<span class="rounded bg-cyan-500/15 px-1.5 py-0.5 text-[10px] font-medium text-cyan-300 ring-1 ring-inset ring-cyan-500/30">${src}</span>`;
       return `<span class="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-medium text-slate-400">${src}</span>`;
@@ -951,6 +952,13 @@
         insight = `<strong class="text-amber-300">单周期异动提醒：</strong>当前全账户多空人数比为 <span class="font-mono-num text-white">${m.lsRatio.toFixed(2)}</span>，本周期变化幅度达 <span class="font-mono-num text-white">${m.change >= 0 ? '+' : ''}${m.change}%</span>，超过 ±${state.thresholds.spikePct}% 异动阈值。`;
       } else {
         insight = `<strong class="text-cyan-300">趋势平稳：</strong>当前全账户多空人数比处于 <span class="font-mono-num text-white">${m.lsRatio.toFixed(2)}</span>（做多 ${pct.longPct}% / 做空 ${pct.shortPct}%），处于正常波动区间。`;
+      }
+      if (asset.venues && asset.venues.binance && asset.venues.okx) {
+        const vb = asset.venues.binance;
+        const vo = asset.venues.okx;
+        const bRatio = state.timeframe === '4h' ? vb.lsRatio30m : vb.lsRatio4h;
+        const oRatio = state.timeframe === '4h' ? vo.lsRatio30m : vo.lsRatio4h;
+        insight += `<div class="mt-2 pt-2 border-t border-slate-700/70 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-mono-num text-slate-300"><span class="text-slate-400">按OI加权明细:</span><span><span class="text-amber-300">Binance</span> ${Number(bRatio).toFixed(2)} (OI ${formatOi(vb.oiUsd)})</span><span><span class="text-cyan-300">OKX</span> ${Number(oRatio).toFixed(2)} (OI ${formatOi(vo.oiUsd)})</span></div>`;
       }
       document.getElementById('detailInsight').innerHTML = insight;
 
@@ -1430,10 +1438,12 @@ def discover_contracts(candidate_tickers):
         state.assets = list;
         state.selectedSymbol = list[0].symbol;
         const updatedText = snap.updatedAt ? new Date(snap.updatedAt).toLocaleString() : '刚刚';
-        const bCount = snap.binanceCount ?? list.filter(x => x.source === 'Binance').length;
-        const oCount = snap.okxCount ?? list.filter(x => x.source === 'OKX').length;
+        const bCount = snap.binanceCount ?? list.filter(x => (x.source || '').includes('Binance')).length;
+        const oCount = snap.okxCount ?? list.filter(x => (x.source || '').includes('OKX')).length;
+        const bothCount = snap.bothCount ?? list.filter(x => x.source === 'Binance+OKX').length;
         document.getElementById('liveStatusText').textContent = '真实行情已同步 (GitHub Actions)';
-        document.getElementById('dataSourceBadge').textContent = `真实数据更新时间: ${updatedText} · 共 ${list.length} 只已上线合约 (Binance: ${bCount} · OKX: ${oCount})`;
+        const bothText = bothCount > 0 ? ` · 双源合并: ${bothCount}` : '';
+        document.getElementById('dataSourceBadge').textContent = `真实数据更新时间: ${updatedText} · 共 ${list.length} 只合约 (Binance: ${bCount} · OKX: ${oCount}${bothText})`;
         renderAll();
         return true;
       } catch (e) {
