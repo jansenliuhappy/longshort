@@ -30,6 +30,8 @@ PUBLIC_DATA_PATH = ROOT / "public" / "data" / "latest_data.json"
 
 BINANCE_FAPI = "https://fapi.binance.com"
 BINANCE_PROXY_URL = ""
+BYBIT_API = "https://api.bybit.com"
+BYBIT_PROXY_URL = ""
 OKX_DOMAINS = [
     "https://www.okx.com",
     "https://aws.okx.com",
@@ -42,6 +44,24 @@ OKX_TICKER_ALIASES = {
     "ANTHROPIC": "ANT",
     "SPACEX": "SPCX",
 }
+
+SECTOR_TICKER_MAP = {
+    "ai_hw": {"NVDA", "AMD", "INTC", "AVGO", "MU", "SNDK", "TSM", "ASML", "ARM", "MRVL", "QCOM", "AMAT", "LRCX", "KLAC", "TXN", "ADI", "STX", "WDC", "SMCI", "DELL", "HPE", "ANET", "ON"},
+    "ai_app": {"ANT", "PLTR", "APP", "MSFT", "GOOGL", "GOOG", "META", "ORCL", "CRM", "NOW", "SNOW", "DDOG", "CRWD", "PANW", "FTNT", "TAO", "FET", "RENDER", "WLD", "IO", "NEAR", "ARKM", "VIRTUAL", "AI16Z", "ACT"},
+    "mag7": {"AAPL", "MSFT", "GOOGL", "GOOG", "AMZN", "NVDA", "META", "TSLA"},
+    "crypto_stock": {"MSTR", "COIN", "CRCL", "HOOD", "MARA", "RIOT", "CLSK", "HUT", "SQ", "PYPL"},
+    "major_crypto": {"BTC", "ETH", "SOL", "BNB", "XRP", "ADA", "AVAX", "TON", "TRX", "LTC", "BCH", "LINK", "DOT"},
+    "meme": {"DOGE", "PEPE", "WIF", "BONK", "SHIB", "FLOKI", "PENGU", "TRUMP", "FARTCOIN", "POPCAT", "BOME", "NEIRO", "PNUT", "MEME", "TURBO", "BRETT", "SPX", "MOODENG", "GOAT"},
+    "l1_defi": {"HYPE", "SUI", "APT", "ARB", "OP", "SEI", "TIA", "INJ", "AAVE", "UNI", "ONDO", "ENA", "MKR", "LDO", "PENDLE", "JUP", "EIGEN", "RAY", "DYDX", "GMX", "CRV", "COMP", "SNX", "SUSHI"},
+    "etf": {"QQQ", "SPY", "IWM", "DIA", "TQQQ", "SQQQ", "SOXX", "SMH"},
+}
+
+def infer_sectors(ticker: str, asset_class: str) -> list:
+    t = str(ticker or "").upper()
+    tags = [sec for sec, tset in SECTOR_TICKER_MAP.items() if t in tset]
+    if asset_class == "ETF" and "etf" not in tags:
+        tags.append("etf")
+    return tags
 
 NDX_TICKERS_SET = {'LIN', 'ARM', 'MU', 'APP', 'STX', 'SPCX', 'INTC', 'PLTR', 'REGN', 'LRCX', 'QCOM', 'GILD', 'CSCO', 'PANW', 'ISRG', 'GOOGL', 'TSLA', 'BKNG', 'MAR', 'ASML', 'MRVL', 'ADP', 'MRNA', 'FTNT', 'PDD', 'MSTR', 'WDC', 'TXN', 'VRTX', 'MSFT', 'AAPL', 'GOOG', 'ADI', 'ABNB', 'TMUS', 'NVDA', 'SNDK', 'QQQ', 'AMAT', 'ANT', 'PEP', 'SBUX', 'AVGO', 'AMGN', 'META', 'NFLX', 'AMD', 'KLAC', 'AMZN', 'WMT', 'COST', 'SHOP', 'CRWD'}
 
@@ -100,6 +120,15 @@ def binance_get(path: str, params: Optional[Dict[str, Any]] = None) -> requests.
             q.update(params)
         return SESSION.get(BINANCE_PROXY_URL, params=q, timeout=HTTP_TIMEOUT)
     return SESSION.get(f"{BINANCE_FAPI}{path}", params=params, timeout=HTTP_TIMEOUT)
+
+
+def bybit_get(path: str, params: Optional[Dict[str, Any]] = None) -> requests.Response:
+    if BYBIT_PROXY_URL:
+        q = {"path": path}
+        if params:
+            q.update(params)
+        return SESSION.get(BYBIT_PROXY_URL, params=q, timeout=HTTP_TIMEOUT)
+    return SESSION.get(f"{BYBIT_API}{path}", params=params, timeout=HTTP_TIMEOUT)
 
 
 # -------------------------
@@ -219,8 +248,51 @@ def discover_all_targets(cfg: Dict[str, Any]) -> Tuple[Dict[str, Dict[str, Any]]
         if info["assetClass"] == "CRYPTO" and not info["binance_symbol"] and ticker in binance_crypto_instruments:
             info["binance_symbol"] = binance_crypto_instruments[ticker]
 
-    print(f"[Discovery] 合并候选总数: {len(targets)} 只（将在采集时严格过滤 OI >= ${cfg.get('thresholds', {}).get('minOiUsd', 10000000):,.0f}）")
-    return targets, okx_oi_map
+    # 1C. Bybit V5 Linear Perpetuals + 批量 Tickers (1次请求拿全站价格与OI)
+    bybit_tickers_map: Dict[str, Tuple[float, float]] = {}
+    try:
+        r_bt = bybit_get("/v5/market/tickers", {"category": "linear"})
+        if r_bt.status_code == 200 and r_bt.json().get("retCode") == 0:
+            for row in r_bt.json().get("result", {}).get("list", []):
+                sym = row.get("symbol", "")
+                p = float(row.get("lastPrice", 0) or 0)
+                oi_v = float(row.get("openInterestValue", 0) or 0)
+                bybit_tickers_map[sym] = (round(p, 4), round(oi_v, 2))
+        else:
+            print(f"[Discovery] Bybit tickers HTTP {r_bt.status_code}")
+    except Exception as exc:
+        print(f"[Discovery] Bybit tickers 失败: {exc}", file=sys.stderr)
+
+    try:
+        r_bi = bybit_get("/v5/market/instruments-info", {"category": "linear", "limit": "1000"})
+        if r_bi.status_code == 200 and r_bi.json().get("retCode") == 0:
+            by_eq, by_cr = 0, 0
+            for inst in r_bi.json().get("result", {}).get("list", []):
+                if inst.get("status") != "Trading" or inst.get("quoteCoin") != "USDT":
+                    continue
+                if inst.get("contractType") != "LinearPerpetual":
+                    continue
+                sym = inst.get("symbol", "")
+                raw_base = inst.get("underlyingTicker") or inst.get("baseCoin") or sym.replace("USDT", "")
+                ticker = OKX_TICKER_ALIASES.get(raw_base.upper(), raw_base.upper())
+                if ticker in excluded_tradfi:
+                    continue
+                is_us_rwa = bool(inst.get("marketRegion") == "US" or inst.get("isRwa") or (ticker in meta_map and meta_map[ticker].get("assetClass") in ("US_STOCK", "ETF")))
+                cls = "US_STOCK" if is_us_rwa else "CRYPTO"
+                t = ensure_target(ticker, cls)
+                t["bybit_symbol"] = sym
+                if is_us_rwa:
+                    by_eq += 1
+                else:
+                    by_cr += 1
+            print(f"[Discovery] Bybit: 美股={by_eq} 只, 加密={by_cr} 只")
+        else:
+            print(f"[Discovery] Bybit instruments-info HTTP {r_bi.status_code}")
+    except Exception as exc:
+        print(f"[Discovery] Bybit instruments-info 失败: {exc}", file=sys.stderr)
+
+    print(f"[Discovery] 合并候选总数: {len(targets)} 只（将在采集时严格过滤 OI >= ${cfg.get('thresholds', {}).get('minOiUsd', 50000000):,.0f}）")
+    return targets, okx_oi_map, bybit_tickers_map
 
 
 # -------------------------
@@ -388,6 +460,109 @@ def fetch_okx_period(inst_id: str, periods: List[str], price: float, oi_usd: flo
         return None
 
 
+def fetch_bybit_klines_close(symbol: str, interval: str, limit: int = 14) -> List[float]:
+    by_int = "D" if interval.lower() == "1d" else "240"
+    try:
+        r = bybit_get("/v5/market/kline", {"category": "linear", "symbol": symbol, "interval": by_int, "limit": str(limit)})
+        if r.status_code == 200 and r.json().get("retCode") == 0:
+            rows = r.json().get("result", {}).get("list", [])
+            return [round(float(k[4]), 4) for k in reversed(rows)]
+    except Exception:
+        pass
+    return []
+
+
+def fetch_bybit_period(symbol: str, period: str, price: float, oi_usd: float, limit: int = 14) -> Optional[Dict[str, Any]]:
+    try:
+        r_ls = bybit_get(
+            "/v5/market/account-ratio",
+            {"category": "linear", "symbol": symbol, "period": period.lower(), "limit": str(limit)},
+        )
+        if r_ls.status_code != 200 or r_ls.json().get("retCode") != 0:
+            return None
+        raw_rows = r_ls.json().get("result", {}).get("list", [])
+        if len(raw_rows) < 2:
+            return None
+
+        rows = list(reversed(raw_rows))
+        buy_now = float(rows[-1].get("buyRatio", 0.5))
+        sell_now = max(0.001, float(rows[-1].get("sellRatio", 0.5)))
+        buy_prev = float(rows[-2].get("buyRatio", 0.5))
+        sell_prev = max(0.001, float(rows[-2].get("sellRatio", 0.5)))
+
+        ratio_now = buy_now / sell_now
+        ratio_prev = buy_prev / sell_prev
+        change_pct = ((ratio_now - ratio_prev) / ratio_prev * 100.0) if ratio_prev > 0 else 0.0
+
+        closes = fetch_bybit_klines_close(symbol, period, len(rows))
+        if len(closes) != len(rows):
+            closes = [round(price, 4)] * len(rows)
+
+        is_daily = period.lower() == "1d"
+        return {
+            "source": "Bybit",
+            "price": price,
+            "oiUsd": oi_usd,
+            "lsRatio": round(ratio_now, 2),
+            "longPct": round(buy_now * 100, 1),
+            "shortPct": round(sell_now * 100, 1),
+            "changePct": round(change_pct, 1),
+            "hist": {
+                "labels": [fmt_ts(int(x["timestamp"]), is_daily) for x in rows],
+                "ls": [round(float(x["buyRatio"]) / max(0.001, float(x["sellRatio"])), 2) for x in rows],
+                "price": closes,
+            },
+        }
+    except Exception:
+        return None
+
+
+def merge_period_list(items: List[Tuple[str, Dict[str, Any], float]]) -> Optional[Dict[str, Any]]:
+    """items: [(venue_name, period_dict, oi_usd), ...]"""
+    valid = [(name, d, oi) for name, d, oi in items if d is not None]
+    if not valid:
+        return None
+    if len(valid) == 1:
+        return valid[0][1]
+
+    total_oi = sum(oi for _, _, oi in valid)
+    weights = [(oi / total_oi if total_oi > 0 else 1.0 / len(valid)) for _, _, oi in valid]
+
+    long_pct = round(sum(w * d["longPct"] for w, (_, d, _) in zip(weights, valid)), 1)
+    short_pct = round(100.0 - long_pct, 1)
+    ls_ratio = round(long_pct_to_ratio(long_pct), 2)
+    chg_pct = round(sum(w * d["changePct"] for w, (_, d, _) in zip(weights, valid)), 1)
+
+    p_valid = [(w, d["price"]) for w, (_, d, _) in zip(weights, valid) if d["price"] > 0]
+    p_w_sum = sum(w for w, _ in p_valid)
+    price = round(sum((w / p_w_sum) * p for w, p in p_valid), 4) if p_w_sum > 0 else 0.0
+
+    base_hist = valid[0][1]["hist"]
+    n_pts = len(base_hist["ls"])
+    if n_pts > 0 and all(len(d["hist"]["ls"]) == n_pts for _, d, _ in valid):
+        blended_ls = []
+        for idx in range(n_pts):
+            lp_i = sum(w * ratio_to_long_pct(d["hist"]["ls"][idx]) for w, (_, d, _) in zip(weights, valid))
+            blended_ls.append(round(long_pct_to_ratio(lp_i), 2))
+    else:
+        blended_ls = base_hist["ls"]
+
+    return {
+        "source": "+".join(name for name, _, _ in valid),
+        "price": price,
+        "oiUsd": round(total_oi, 2),
+        "lsRatio": ls_ratio,
+        "longPct": long_pct,
+        "shortPct": short_pct,
+        "changePct": chg_pct,
+        "hist": {
+            "labels": base_hist["labels"],
+            "ls": blended_ls,
+            "price": base_hist["price"],
+        },
+    }
+
+
 def ratio_to_long_pct(ratio: float) -> float:
     r = max(0.01, float(ratio))
     return (r / (1.0 + r)) * 100.0
@@ -447,6 +622,7 @@ def process_single_ticker(
     ticker: str,
     info: Dict[str, Any],
     okx_oi_map: Dict[str, float],
+    bybit_tickers_map: Dict[str, Tuple[float, float]],
     bn_prices: Dict[str, float],
     bn_vols: Dict[str, float],
     meta_map: Dict[str, Dict[str, str]],
@@ -454,16 +630,19 @@ def process_single_ticker(
 ) -> Optional[Dict[str, Any]]:
     b_sym = info.get("binance_symbol")
     o_id = info.get("okx_id")
-    o_oi = okx_oi_map.get(o_id, 0.0) if o_id else 0.0
+    by_sym = info.get("bybit_symbol")
 
-    # 对非股票且 24h 成交额极低 (< $1M) 且 OKX 无高 OI 的小币种快速跳过，避免无效请求
-    if b_sym and info.get("assetClass") == "CRYPTO" and bn_vols and bn_vols.get(b_sym, 0.0) < 1_000_000 and o_oi < 2_000_000:
+    o_oi = okx_oi_map.get(o_id, 0.0) if o_id else 0.0
+    by_price, by_oi = bybit_tickers_map.get(by_sym, (0.0, 0.0)) if by_sym else (0.0, 0.0)
+
+    # 对非股票且 24h 成交额极低 (< $2M) 且 OKX/Bybit 无高 OI 的小币种快速跳过
+    if b_sym and info.get("assetClass") == "CRYPTO" and bn_vols and bn_vols.get(b_sym, 0.0) < 2_000_000 and (o_oi + by_oi) < 5_000_000:
         b_price, b_oi = 0.0, 0.0
     else:
         b_price, b_oi = fetch_binance_price_oi(b_sym, bn_prices.get(b_sym, 0.0)) if b_sym else (0.0, 0.0)
 
-    # 严格预筛：合计持仓量 < $10M 一律直接跳过，节省大量请求
-    if (b_oi + o_oi) < min_oi_usd:
+    # 严格预筛：三家合计持仓量 < $50M 一律直接跳过
+    if (b_oi + o_oi + by_oi) < min_oi_usd:
         return None
 
     o_price = fetch_okx_price(o_id) if (o_id and o_oi > 0) else 0.0
@@ -478,25 +657,23 @@ def process_single_ticker(
         o4h = fetch_okx_period(o_id, ["4H", "1H"], o_price, o_oi)
         o1d = fetch_okx_period(o_id, ["1D", "4H"], o_price, o_oi)
 
-    if not b4h and not o4h and not b1d and not o1d:
+    by4h, by1d = None, None
+    if by_sym and by_oi > 0:
+        by4h = fetch_bybit_period(by_sym, "4h", by_price, by_oi)
+        by1d = fetch_bybit_period(by_sym, "1d", by_price, by_oi)
+
+    if not any([b4h, b1d, o4h, o1d, by4h, by1d]):
         return None
 
     eff_b_oi = b_oi if (b4h or b1d) else 0.0
     eff_o_oi = o_oi if (o4h or o1d) else 0.0
-    total_oi = eff_b_oi + eff_o_oi
+    eff_by_oi = by_oi if (by4h or by1d) else 0.0
+    total_oi = eff_b_oi + eff_o_oi + eff_by_oi
     if total_oi < min_oi_usd:
         return None
 
-    if eff_b_oi > 0 and eff_o_oi > 0:
-        w_b = eff_b_oi / total_oi
-        w_o = 1.0 - w_b
-    elif eff_b_oi > 0:
-        w_b, w_o = 1.0, 0.0
-    else:
-        w_b, w_o = 0.0, 1.0
-
-    d4h = merge_period_data(b4h, o4h, w_b, w_o)
-    d1d = merge_period_data(b1d, o1d, w_b, w_o)
+    d4h = merge_period_list([("Binance", b4h, eff_b_oi), ("OKX", o4h, eff_o_oi), ("Bybit", by4h, eff_by_oi)])
+    d1d = merge_period_list([("Binance", b1d, eff_b_oi), ("OKX", o1d, eff_o_oi), ("Bybit", by1d, eff_by_oi)])
     if not d4h and not d1d:
         return None
     d4h = d4h or d1d
@@ -521,6 +698,15 @@ def process_single_ticker(
             "oiUsd": eff_o_oi,
             "price": o_price,
         }
+    if by4h or by1d:
+        venues["bybit"] = {
+            "lsRatio4h": (by4h or by1d)["lsRatio"],
+            "lsRatio1d": (by1d or by4h)["lsRatio"],
+            "longPct": (by1d or by4h)["longPct"],
+            "shortPct": (by1d or by4h)["shortPct"],
+            "oiUsd": eff_by_oi,
+            "price": by_price,
+        }
 
     meta = meta_map.get(ticker, {})
     asset_class = meta.get("assetClass") or info.get("assetClass") or "US_STOCK"
@@ -530,6 +716,7 @@ def process_single_ticker(
         "name": meta.get("name", ticker),
         "assetClass": asset_class,
         "isNdx": bool(meta.get("isNdx") or (ticker in NDX_TICKERS_SET)),
+        "sectors": meta.get("sectors") or infer_sectors(ticker, asset_class),
         "marketCap": meta.get("marketCap", "Crypto" if asset_class == "CRYPTO" else "US Equity"),
         "source": d1d["source"],
         "price": d1d["price"],
@@ -673,21 +860,27 @@ def main() -> None:
     BINANCE_PROXY_URL = (os.getenv("BINANCE_PROXY_URL") or cfg.get("binance_proxy_url") or "").strip().rstrip("/")
     if BINANCE_PROXY_URL:
         print(f"[Config] 已启用币安非美中转节点: {BINANCE_PROXY_URL}")
+    global BYBIT_PROXY_URL
+    BYBIT_PROXY_URL = (os.getenv("BYBIT_PROXY_URL") or cfg.get("bybit_proxy_url") or "").strip().rstrip("/")
+    if not BYBIT_PROXY_URL and BINANCE_PROXY_URL.endswith("/api/binance"):
+        BYBIT_PROXY_URL = BINANCE_PROXY_URL[:-len("/api/binance")] + "/api/bybit"
+    if BYBIT_PROXY_URL:
+        print(f"[Config] 已启用 Bybit 非美中转节点: {BYBIT_PROXY_URL}")
 
     state = load_json(STATE_PATH, {})
     meta_map = cfg.get("ticker_metadata", {}) or cfg.get("candidate_universe", {})
-    min_oi = float(cfg.get("thresholds", {}).get("minOiUsd", 10_000_000))
+    min_oi = float(cfg.get("thresholds", {}).get("minOiUsd", 50_000_000))
     mode = (os.getenv("RUN_MODE") or "alert").strip()
     now_utc = datetime.now(timezone.utc)
     now_ts = time.time()
 
-    targets, okx_oi_map = discover_all_targets(cfg)
+    targets, okx_oi_map, bybit_tickers_map = discover_all_targets(cfg)
     bn_prices, bn_vols = fetch_binance_all_prices_and_vol()
     records: List[Dict[str, Any]] = []
 
     with ThreadPoolExecutor(max_workers=12) as pool:
         futures = {
-            pool.submit(process_single_ticker, ticker, info, okx_oi_map, bn_prices, bn_vols, meta_map, min_oi): ticker
+            pool.submit(process_single_ticker, ticker, info, okx_oi_map, bybit_tickers_map, bn_prices, bn_vols, meta_map, min_oi): ticker
             for ticker, info in targets.items()
         }
         for fut in as_completed(futures):
@@ -737,13 +930,14 @@ def main() -> None:
         "minOiUsd": min_oi,
         "binanceCount": sum(1 for r in records if "Binance" in r["source"]),
         "okxCount": sum(1 for r in records if "OKX" in r["source"]),
-        "bothCount": sum(1 for r in records if r["source"] == "Binance+OKX"),
+        "bybitCount": sum(1 for r in records if "Bybit" in r["source"]),
+        "multiCount": sum(1 for r in records if "+" in r["source"]),
         "assets": records,
     }
     save_json(PUBLIC_DATA_PATH, snapshot)
     print(
         f"已写入真实快照 {PUBLIC_DATA_PATH}（共 {len(records)} 只：美股/ETF={stock_count}, 主流币={crypto_count} | "
-        f"Binance={snapshot['binanceCount']}, OKX={snapshot['okxCount']}, 双源合并={snapshot['bothCount']}）"
+        f"Binance={snapshot['binanceCount']}, OKX={snapshot['okxCount']}, Bybit={snapshot['bybitCount']}, 多源合并={snapshot['multiCount']}）"
     )
 
     if mode == "digest":

@@ -10,142 +10,703 @@
     "longMax": 2.5,
     "shortMin": 0.6,
     "spikePct": 30.0,
-    "minOiUsd": 10000000,
+    "minOiUsd": 50000000,
     "cooldownHours": 2
   },
   "exclude_non_equity_tradfi": [
-    "XAU", "XAG", "GOLD", "SILVER", "WTI", "BRENT", "OIL", "CL", "NG",
-    "COPPER", "PLATINUM", "PALLADIUM", "EUR", "GBP", "JPY", "AUD", "CAD", "CHF", "DXY", "USOIL", "UKOIL"
+    "XAU",
+    "XAG",
+    "GOLD",
+    "SILVER",
+    "WTI",
+    "BRENT",
+    "OIL",
+    "CL",
+    "NG",
+    "COPPER",
+    "PLATINUM",
+    "PALLADIUM",
+    "EUR",
+    "GBP",
+    "JPY",
+    "AUD",
+    "CAD",
+    "CHF",
+    "DXY",
+    "USOIL",
+    "UKOIL"
   ],
   "major_crypto_candidates": [
-    "BTC", "ETH", "SOL", "XRP", "BNB", "DOGE", "ADA", "TRX", "SUI", "LINK",
-    "AVAX", "TON", "HYPE", "LTC", "BCH", "DOT", "UNI", "AAVE", "NEAR", "APT",
-    "ARB", "OP", "PEPE", "1000PEPE", "SHIB", "1000SHIB", "WIF", "BONK", "1000BONK",
-    "FIL", "ATOM", "ICP", "ETC", "XLM", "HBAR", "VET", "ALGO", "INJ", "SEI",
-    "TIA", "TAO", "FET", "RENDER", "WLD", "ENA", "PENDLE", "ONDO", "JUP", "PYTH",
-    "STRK", "MNT", "CRV", "LDO", "MKR", "SNX", "RUNE", "STX", "ORDI", "ZEC",
-    "XMR", "KAS", "TRUMP", "PENGU", "VIRTUAL", "FARTCOIN", "ASTER", "WLFI", "PI"
+    "BTC",
+    "ETH",
+    "SOL",
+    "XRP",
+    "BNB",
+    "DOGE",
+    "ADA",
+    "TRX",
+    "SUI",
+    "LINK",
+    "AVAX",
+    "TON",
+    "HYPE",
+    "LTC",
+    "BCH",
+    "DOT",
+    "UNI",
+    "AAVE",
+    "NEAR",
+    "APT",
+    "ARB",
+    "OP",
+    "PEPE",
+    "1000PEPE",
+    "SHIB",
+    "1000SHIB",
+    "WIF",
+    "BONK",
+    "1000BONK",
+    "FIL",
+    "ATOM",
+    "ICP",
+    "ETC",
+    "XLM",
+    "HBAR",
+    "VET",
+    "ALGO",
+    "INJ",
+    "SEI",
+    "TIA",
+    "TAO",
+    "FET",
+    "RENDER",
+    "WLD",
+    "ENA",
+    "PENDLE",
+    "ONDO",
+    "JUP",
+    "PYTH",
+    "STRK",
+    "MNT",
+    "CRV",
+    "LDO",
+    "MKR",
+    "SNX",
+    "RUNE",
+    "STX",
+    "ORDI",
+    "ZEC",
+    "XMR",
+    "KAS",
+    "TRUMP",
+    "PENGU",
+    "VIRTUAL",
+    "FARTCOIN",
+    "ASTER",
+    "WLFI",
+    "PI"
   ],
   "ticker_metadata": {
-    "AAPL": { "name": "Apple", "assetClass": "US_STOCK", "marketCap": "$5.10T" },
-    "GOOGL": { "name": "Alphabet", "assetClass": "US_STOCK", "marketCap": "$3.51T" },
-    "GOOG": { "name": "Alphabet C", "assetClass": "US_STOCK", "marketCap": "$3.51T" },
-    "NVDA": { "name": "NVIDIA", "assetClass": "US_STOCK", "marketCap": "$3.35T" },
-    "MSFT": { "name": "Microsoft", "assetClass": "US_STOCK", "marketCap": "$3.34T" },
-    "AMZN": { "name": "Amazon", "assetClass": "US_STOCK", "marketCap": "$2.75T" },
-    "TSM": { "name": "TSMC", "assetClass": "US_STOCK", "marketCap": "$1.92T" },
-    "SPCX": { "name": "SpaceX", "assetClass": "US_STOCK", "marketCap": "$1.81T" },
-    "META": { "name": "Meta Platforms", "assetClass": "US_STOCK", "marketCap": "$1.65T" },
-    "TSLA": { "name": "Tesla", "assetClass": "US_STOCK", "marketCap": "$1.62T" },
-    "AVGO": { "name": "Broadcom", "assetClass": "US_STOCK", "marketCap": "$1.51T" },
-    "ANT": { "name": "Anthropic", "assetClass": "US_STOCK", "marketCap": "$1.49T" },
-    "LLY": { "name": "Eli Lilly", "assetClass": "US_STOCK", "marketCap": "$1.26T" },
-    "WMT": { "name": "Walmart", "assetClass": "US_STOCK", "marketCap": "$1.00T" },
-    "JPM": { "name": "JPMorgan Chase", "assetClass": "US_STOCK", "marketCap": "$863B" },
-    "MU": { "name": "Micron", "assetClass": "US_STOCK", "marketCap": "$825B" },
-    "AMD": { "name": "AMD", "assetClass": "US_STOCK", "marketCap": "$747B" },
-    "ORCL": { "name": "Oracle", "assetClass": "US_STOCK", "marketCap": "$610B" },
-    "V": { "name": "Visa", "assetClass": "US_STOCK", "marketCap": "$590B" },
-    "MA": { "name": "Mastercard", "assetClass": "US_STOCK", "marketCap": "$510B" },
-    "ASML": { "name": "ASML", "assetClass": "US_STOCK", "marketCap": "$501B" },
-    "COST": { "name": "Costco", "assetClass": "US_STOCK", "marketCap": "$490B" },
-    "UNH": { "name": "UnitedHealth", "assetClass": "US_STOCK", "marketCap": "$480B" },
-    "XOM": { "name": "Exxon Mobil", "assetClass": "US_STOCK", "marketCap": "$465B" },
-    "CSCO": { "name": "Cisco", "assetClass": "US_STOCK", "marketCap": "$432B" },
-    "PLTR": { "name": "Palantir", "assetClass": "US_STOCK", "marketCap": "$429B" },
-    "JNJ": { "name": "Johnson & Johnson", "assetClass": "US_STOCK", "marketCap": "$390B" },
-    "HD": { "name": "Home Depot", "assetClass": "US_STOCK", "marketCap": "$385B" },
-    "PANW": { "name": "Palo Alto", "assetClass": "US_STOCK", "marketCap": "$383B" },
-    "PG": { "name": "Procter & Gamble", "assetClass": "US_STOCK", "marketCap": "$375B" },
-    "INTC": { "name": "Intel", "assetClass": "US_STOCK", "marketCap": "$311B" },
-    "CRM": { "name": "Salesforce", "assetClass": "US_STOCK", "marketCap": "$305B" },
-    "CRWD": { "name": "CrowdStrike", "assetClass": "US_STOCK", "marketCap": "$275B" },
-    "AMGN": { "name": "Amgen", "assetClass": "US_STOCK", "marketCap": "$263B" },
-    "TXN": { "name": "Texas Instruments", "assetClass": "US_STOCK", "marketCap": "$258B" },
-    "AMAT": { "name": "Applied Materials", "assetClass": "US_STOCK", "marketCap": "$255B" },
-    "LRCX": { "name": "Lam Research", "assetClass": "US_STOCK", "marketCap": "$245B" },
-    "LIN": { "name": "Linde", "assetClass": "US_STOCK", "marketCap": "$243B" },
-    "NFLX": { "name": "Netflix", "assetClass": "US_STOCK", "marketCap": "$238B" },
-    "BABA": { "name": "Alibaba", "assetClass": "US_STOCK", "marketCap": "$230B" },
-    "GILD": { "name": "Gilead", "assetClass": "US_STOCK", "marketCap": "$217B" },
-    "IBM": { "name": "IBM", "assetClass": "US_STOCK", "marketCap": "$210B" },
-    "DIS": { "name": "Disney", "assetClass": "US_STOCK", "marketCap": "$195B" },
-    "PEP": { "name": "PepsiCo", "assetClass": "US_STOCK", "marketCap": "$190B" },
-    "KLAC": { "name": "KLA", "assetClass": "US_STOCK", "marketCap": "$190B" },
-    "GS": { "name": "Goldman Sachs", "assetClass": "US_STOCK", "marketCap": "$185B" },
-    "SHOP": { "name": "Shopify", "assetClass": "US_STOCK", "marketCap": "$182B" },
-    "TMUS": { "name": "T-Mobile", "assetClass": "US_STOCK", "marketCap": "$178B" },
-    "UBER": { "name": "Uber", "assetClass": "US_STOCK", "marketCap": "$175B" },
-    "QCOM": { "name": "Qualcomm", "assetClass": "US_STOCK", "marketCap": "$173B" },
-    "ARM": { "name": "Arm Holdings", "assetClass": "US_STOCK", "marketCap": "$173B" },
-    "ADI": { "name": "Analog Devices", "assetClass": "US_STOCK", "marketCap": "$169B" },
-    "ISRG": { "name": "Intuitive Surgical", "assetClass": "US_STOCK", "marketCap": "$146B" },
-    "VRTX": { "name": "Vertex Pharma", "assetClass": "US_STOCK", "marketCap": "$139B" },
-    "MRVL": { "name": "Marvell Tech", "assetClass": "US_STOCK", "marketCap": "$133B" },
-    "FTNT": { "name": "Fortinet", "assetClass": "US_STOCK", "marketCap": "$131B" },
-    "APP": { "name": "AppLovin", "assetClass": "US_STOCK", "marketCap": "$128B" },
-    "ADP": { "name": "ADP", "assetClass": "US_STOCK", "marketCap": "$126B" },
-    "SBUX": { "name": "Starbucks", "assetClass": "US_STOCK", "marketCap": "$125B" },
-    "STX": { "name": "Seagate", "assetClass": "US_STOCK", "marketCap": "$125B" },
-    "PDD": { "name": "PDD Holdings", "assetClass": "US_STOCK", "marketCap": "$119B" },
-    "WDC": { "name": "Western Digital", "assetClass": "US_STOCK", "marketCap": "$118B" },
-    "SNDK": { "name": "SanDisk", "assetClass": "US_STOCK", "marketCap": "$117B" },
-    "BKNG": { "name": "Booking", "assetClass": "US_STOCK", "marketCap": "$112B" },
-    "MAR": { "name": "Marriott", "assetClass": "US_STOCK", "marketCap": "$109B" },
-    "ABNB": { "name": "Airbnb", "assetClass": "US_STOCK", "marketCap": "$106B" },
-    "MRNA": { "name": "Moderna", "assetClass": "US_STOCK", "marketCap": "$103B" },
-    "REGN": { "name": "Regeneron", "assetClass": "US_STOCK", "marketCap": "$102B" },
-    "COIN": { "name": "Coinbase", "assetClass": "US_STOCK", "marketCap": "$92B" },
-    "MSTR": { "name": "Strategy", "assetClass": "US_STOCK", "marketCap": "$88B" },
-    "HOOD": { "name": "Robinhood", "assetClass": "US_STOCK", "marketCap": "$68B" },
-    "SNOW": { "name": "Snowflake", "assetClass": "US_STOCK", "marketCap": "$65B" },
-    "NET": { "name": "Cloudflare", "assetClass": "US_STOCK", "marketCap": "$58B" },
-    "CRCL": { "name": "Circle", "assetClass": "US_STOCK", "marketCap": "$42B" },
-    "BA": { "name": "Boeing", "assetClass": "US_STOCK", "marketCap": "$140B" },
-    "CAT": { "name": "Caterpillar", "assetClass": "US_STOCK", "marketCap": "$185B" },
-    "GE": { "name": "GE Aerospace", "assetClass": "US_STOCK", "marketCap": "$215B" },
-    "NKE": { "name": "Nike", "assetClass": "US_STOCK", "marketCap": "$115B" },
-    "KO": { "name": "Coca-Cola", "assetClass": "US_STOCK", "marketCap": "$285B" },
-    "MCD": { "name": "McDonald's", "assetClass": "US_STOCK", "marketCap": "$220B" },
-    "BAC": { "name": "Bank of America", "assetClass": "US_STOCK", "marketCap": "$340B" },
-    "WFC": { "name": "Wells Fargo", "assetClass": "US_STOCK", "marketCap": "$240B" },
-    "C": { "name": "Citigroup", "assetClass": "US_STOCK", "marketCap": "$145B" },
-    "MS": { "name": "Morgan Stanley", "assetClass": "US_STOCK", "marketCap": "$210B" },
-    "BLK": { "name": "BlackRock", "assetClass": "US_STOCK", "marketCap": "$165B" },
-    "CVX": { "name": "Chevron", "assetClass": "US_STOCK", "marketCap": "$280B" },
-    "PFE": { "name": "Pfizer", "assetClass": "US_STOCK", "marketCap": "$155B" },
-    "MRK": { "name": "Merck", "assetClass": "US_STOCK", "marketCap": "$260B" },
-    "ABBV": { "name": "AbbVie", "assetClass": "US_STOCK", "marketCap": "$330B" },
-    "TMO": { "name": "Thermo Fisher", "assetClass": "US_STOCK", "marketCap": "$215B" },
-    "NOW": { "name": "ServiceNow", "assetClass": "US_STOCK", "marketCap": "$210B" },
-    "ACN": { "name": "Accenture", "assetClass": "US_STOCK", "marketCap": "$225B" },
-    "SPOT": { "name": "Spotify", "assetClass": "US_STOCK", "marketCap": "$110B" },
-    "SOFI": { "name": "SoFi", "assetClass": "US_STOCK", "marketCap": "$25B" },
-    "RKLB": { "name": "Rocket Lab", "assetClass": "US_STOCK", "marketCap": "$22B" },
-    "SMCI": { "name": "Super Micro", "assetClass": "US_STOCK", "marketCap": "$35B" },
-    "QQQ": { "name": "Invesco QQQ", "assetClass": "ETF", "marketCap": "Index ETF" },
-    "SPY": { "name": "SPDR S&P 500", "assetClass": "ETF", "marketCap": "Index ETF" },
-    "IWM": { "name": "Russell 2000", "assetClass": "ETF", "marketCap": "Index ETF" },
-    "SOXL": { "name": "Semiconductor 3x", "assetClass": "ETF", "marketCap": "Sector ETF" },
-    "BTC": { "name": "Bitcoin", "assetClass": "CRYPTO", "marketCap": "Crypto" },
-    "ETH": { "name": "Ethereum", "assetClass": "CRYPTO", "marketCap": "Crypto" },
-    "SOL": { "name": "Solana", "assetClass": "CRYPTO", "marketCap": "Crypto" },
-    "XRP": { "name": "XRP", "assetClass": "CRYPTO", "marketCap": "Crypto" },
-    "BNB": { "name": "BNB", "assetClass": "CRYPTO", "marketCap": "Crypto" },
-    "DOGE": { "name": "Dogecoin", "assetClass": "CRYPTO", "marketCap": "Crypto" },
-    "ADA": { "name": "Cardano", "assetClass": "CRYPTO", "marketCap": "Crypto" },
-    "SUI": { "name": "Sui", "assetClass": "CRYPTO", "marketCap": "Crypto" },
-    "LINK": { "name": "Chainlink", "assetClass": "CRYPTO", "marketCap": "Crypto" },
-    "AVAX": { "name": "Avalanche", "assetClass": "CRYPTO", "marketCap": "Crypto" },
-    "HYPE": { "name": "Hyperliquid", "assetClass": "CRYPTO", "marketCap": "Crypto" },
-    "TON": { "name": "Toncoin", "assetClass": "CRYPTO", "marketCap": "Crypto" },
-    "LTC": { "name": "Litecoin", "assetClass": "CRYPTO", "marketCap": "Crypto" },
-    "BCH": { "name": "Bitcoin Cash", "assetClass": "CRYPTO", "marketCap": "Crypto" },
-    "AAVE": { "name": "Aave", "assetClass": "CRYPTO", "marketCap": "Crypto" },
-    "UNI": { "name": "Uniswap", "assetClass": "CRYPTO", "marketCap": "Crypto" },
-    "TRX": { "name": "TRON", "assetClass": "CRYPTO", "marketCap": "Crypto" },
-    "DOT": { "name": "Polkadot", "assetClass": "CRYPTO", "marketCap": "Crypto" },
-    "NEAR": { "name": "NEAR Protocol", "assetClass": "CRYPTO", "marketCap": "Crypto" },
-    "TAO": { "name": "Bittensor", "assetClass": "CRYPTO", "marketCap": "Crypto" }
-  }
+    "AAPL": {
+      "name": "Apple",
+      "assetClass": "US_STOCK",
+      "marketCap": "$5.10T"
+    },
+    "GOOGL": {
+      "name": "Alphabet",
+      "assetClass": "US_STOCK",
+      "marketCap": "$3.51T"
+    },
+    "GOOG": {
+      "name": "Alphabet C",
+      "assetClass": "US_STOCK",
+      "marketCap": "$3.51T"
+    },
+    "NVDA": {
+      "name": "NVIDIA",
+      "assetClass": "US_STOCK",
+      "marketCap": "$3.35T"
+    },
+    "MSFT": {
+      "name": "Microsoft",
+      "assetClass": "US_STOCK",
+      "marketCap": "$3.34T"
+    },
+    "AMZN": {
+      "name": "Amazon",
+      "assetClass": "US_STOCK",
+      "marketCap": "$2.75T"
+    },
+    "TSM": {
+      "name": "TSMC",
+      "assetClass": "US_STOCK",
+      "marketCap": "$1.92T"
+    },
+    "SPCX": {
+      "name": "SpaceX",
+      "assetClass": "US_STOCK",
+      "marketCap": "$1.81T"
+    },
+    "META": {
+      "name": "Meta Platforms",
+      "assetClass": "US_STOCK",
+      "marketCap": "$1.65T"
+    },
+    "TSLA": {
+      "name": "Tesla",
+      "assetClass": "US_STOCK",
+      "marketCap": "$1.62T"
+    },
+    "AVGO": {
+      "name": "Broadcom",
+      "assetClass": "US_STOCK",
+      "marketCap": "$1.51T"
+    },
+    "ANT": {
+      "name": "Anthropic",
+      "assetClass": "US_STOCK",
+      "marketCap": "$1.49T"
+    },
+    "LLY": {
+      "name": "Eli Lilly",
+      "assetClass": "US_STOCK",
+      "marketCap": "$1.26T"
+    },
+    "WMT": {
+      "name": "Walmart",
+      "assetClass": "US_STOCK",
+      "marketCap": "$1.00T"
+    },
+    "JPM": {
+      "name": "JPMorgan Chase",
+      "assetClass": "US_STOCK",
+      "marketCap": "$863B"
+    },
+    "MU": {
+      "name": "Micron",
+      "assetClass": "US_STOCK",
+      "marketCap": "$825B"
+    },
+    "AMD": {
+      "name": "AMD",
+      "assetClass": "US_STOCK",
+      "marketCap": "$747B"
+    },
+    "ORCL": {
+      "name": "Oracle",
+      "assetClass": "US_STOCK",
+      "marketCap": "$610B"
+    },
+    "V": {
+      "name": "Visa",
+      "assetClass": "US_STOCK",
+      "marketCap": "$590B"
+    },
+    "MA": {
+      "name": "Mastercard",
+      "assetClass": "US_STOCK",
+      "marketCap": "$510B"
+    },
+    "ASML": {
+      "name": "ASML",
+      "assetClass": "US_STOCK",
+      "marketCap": "$501B"
+    },
+    "COST": {
+      "name": "Costco",
+      "assetClass": "US_STOCK",
+      "marketCap": "$490B"
+    },
+    "UNH": {
+      "name": "UnitedHealth",
+      "assetClass": "US_STOCK",
+      "marketCap": "$480B"
+    },
+    "XOM": {
+      "name": "Exxon Mobil",
+      "assetClass": "US_STOCK",
+      "marketCap": "$465B"
+    },
+    "CSCO": {
+      "name": "Cisco",
+      "assetClass": "US_STOCK",
+      "marketCap": "$432B"
+    },
+    "PLTR": {
+      "name": "Palantir",
+      "assetClass": "US_STOCK",
+      "marketCap": "$429B"
+    },
+    "JNJ": {
+      "name": "Johnson & Johnson",
+      "assetClass": "US_STOCK",
+      "marketCap": "$390B"
+    },
+    "HD": {
+      "name": "Home Depot",
+      "assetClass": "US_STOCK",
+      "marketCap": "$385B"
+    },
+    "PANW": {
+      "name": "Palo Alto",
+      "assetClass": "US_STOCK",
+      "marketCap": "$383B"
+    },
+    "PG": {
+      "name": "Procter & Gamble",
+      "assetClass": "US_STOCK",
+      "marketCap": "$375B"
+    },
+    "INTC": {
+      "name": "Intel",
+      "assetClass": "US_STOCK",
+      "marketCap": "$311B"
+    },
+    "CRM": {
+      "name": "Salesforce",
+      "assetClass": "US_STOCK",
+      "marketCap": "$305B"
+    },
+    "CRWD": {
+      "name": "CrowdStrike",
+      "assetClass": "US_STOCK",
+      "marketCap": "$275B"
+    },
+    "AMGN": {
+      "name": "Amgen",
+      "assetClass": "US_STOCK",
+      "marketCap": "$263B"
+    },
+    "TXN": {
+      "name": "Texas Instruments",
+      "assetClass": "US_STOCK",
+      "marketCap": "$258B"
+    },
+    "AMAT": {
+      "name": "Applied Materials",
+      "assetClass": "US_STOCK",
+      "marketCap": "$255B"
+    },
+    "LRCX": {
+      "name": "Lam Research",
+      "assetClass": "US_STOCK",
+      "marketCap": "$245B"
+    },
+    "LIN": {
+      "name": "Linde",
+      "assetClass": "US_STOCK",
+      "marketCap": "$243B"
+    },
+    "NFLX": {
+      "name": "Netflix",
+      "assetClass": "US_STOCK",
+      "marketCap": "$238B"
+    },
+    "BABA": {
+      "name": "Alibaba",
+      "assetClass": "US_STOCK",
+      "marketCap": "$230B"
+    },
+    "GILD": {
+      "name": "Gilead",
+      "assetClass": "US_STOCK",
+      "marketCap": "$217B"
+    },
+    "IBM": {
+      "name": "IBM",
+      "assetClass": "US_STOCK",
+      "marketCap": "$210B"
+    },
+    "DIS": {
+      "name": "Disney",
+      "assetClass": "US_STOCK",
+      "marketCap": "$195B"
+    },
+    "PEP": {
+      "name": "PepsiCo",
+      "assetClass": "US_STOCK",
+      "marketCap": "$190B"
+    },
+    "KLAC": {
+      "name": "KLA",
+      "assetClass": "US_STOCK",
+      "marketCap": "$190B"
+    },
+    "GS": {
+      "name": "Goldman Sachs",
+      "assetClass": "US_STOCK",
+      "marketCap": "$185B"
+    },
+    "SHOP": {
+      "name": "Shopify",
+      "assetClass": "US_STOCK",
+      "marketCap": "$182B"
+    },
+    "TMUS": {
+      "name": "T-Mobile",
+      "assetClass": "US_STOCK",
+      "marketCap": "$178B"
+    },
+    "UBER": {
+      "name": "Uber",
+      "assetClass": "US_STOCK",
+      "marketCap": "$175B"
+    },
+    "QCOM": {
+      "name": "Qualcomm",
+      "assetClass": "US_STOCK",
+      "marketCap": "$173B"
+    },
+    "ARM": {
+      "name": "Arm Holdings",
+      "assetClass": "US_STOCK",
+      "marketCap": "$173B"
+    },
+    "ADI": {
+      "name": "Analog Devices",
+      "assetClass": "US_STOCK",
+      "marketCap": "$169B"
+    },
+    "ISRG": {
+      "name": "Intuitive Surgical",
+      "assetClass": "US_STOCK",
+      "marketCap": "$146B"
+    },
+    "VRTX": {
+      "name": "Vertex Pharma",
+      "assetClass": "US_STOCK",
+      "marketCap": "$139B"
+    },
+    "MRVL": {
+      "name": "Marvell Tech",
+      "assetClass": "US_STOCK",
+      "marketCap": "$133B"
+    },
+    "FTNT": {
+      "name": "Fortinet",
+      "assetClass": "US_STOCK",
+      "marketCap": "$131B"
+    },
+    "APP": {
+      "name": "AppLovin",
+      "assetClass": "US_STOCK",
+      "marketCap": "$128B"
+    },
+    "ADP": {
+      "name": "ADP",
+      "assetClass": "US_STOCK",
+      "marketCap": "$126B"
+    },
+    "SBUX": {
+      "name": "Starbucks",
+      "assetClass": "US_STOCK",
+      "marketCap": "$125B"
+    },
+    "STX": {
+      "name": "Seagate",
+      "assetClass": "US_STOCK",
+      "marketCap": "$125B"
+    },
+    "PDD": {
+      "name": "PDD Holdings",
+      "assetClass": "US_STOCK",
+      "marketCap": "$119B"
+    },
+    "WDC": {
+      "name": "Western Digital",
+      "assetClass": "US_STOCK",
+      "marketCap": "$118B"
+    },
+    "SNDK": {
+      "name": "SanDisk",
+      "assetClass": "US_STOCK",
+      "marketCap": "$117B"
+    },
+    "BKNG": {
+      "name": "Booking",
+      "assetClass": "US_STOCK",
+      "marketCap": "$112B"
+    },
+    "MAR": {
+      "name": "Marriott",
+      "assetClass": "US_STOCK",
+      "marketCap": "$109B"
+    },
+    "ABNB": {
+      "name": "Airbnb",
+      "assetClass": "US_STOCK",
+      "marketCap": "$106B"
+    },
+    "MRNA": {
+      "name": "Moderna",
+      "assetClass": "US_STOCK",
+      "marketCap": "$103B"
+    },
+    "REGN": {
+      "name": "Regeneron",
+      "assetClass": "US_STOCK",
+      "marketCap": "$102B"
+    },
+    "COIN": {
+      "name": "Coinbase",
+      "assetClass": "US_STOCK",
+      "marketCap": "$92B"
+    },
+    "MSTR": {
+      "name": "Strategy",
+      "assetClass": "US_STOCK",
+      "marketCap": "$88B"
+    },
+    "HOOD": {
+      "name": "Robinhood",
+      "assetClass": "US_STOCK",
+      "marketCap": "$68B"
+    },
+    "SNOW": {
+      "name": "Snowflake",
+      "assetClass": "US_STOCK",
+      "marketCap": "$65B"
+    },
+    "NET": {
+      "name": "Cloudflare",
+      "assetClass": "US_STOCK",
+      "marketCap": "$58B"
+    },
+    "CRCL": {
+      "name": "Circle",
+      "assetClass": "US_STOCK",
+      "marketCap": "$42B"
+    },
+    "BA": {
+      "name": "Boeing",
+      "assetClass": "US_STOCK",
+      "marketCap": "$140B"
+    },
+    "CAT": {
+      "name": "Caterpillar",
+      "assetClass": "US_STOCK",
+      "marketCap": "$185B"
+    },
+    "GE": {
+      "name": "GE Aerospace",
+      "assetClass": "US_STOCK",
+      "marketCap": "$215B"
+    },
+    "NKE": {
+      "name": "Nike",
+      "assetClass": "US_STOCK",
+      "marketCap": "$115B"
+    },
+    "KO": {
+      "name": "Coca-Cola",
+      "assetClass": "US_STOCK",
+      "marketCap": "$285B"
+    },
+    "MCD": {
+      "name": "McDonald's",
+      "assetClass": "US_STOCK",
+      "marketCap": "$220B"
+    },
+    "BAC": {
+      "name": "Bank of America",
+      "assetClass": "US_STOCK",
+      "marketCap": "$340B"
+    },
+    "WFC": {
+      "name": "Wells Fargo",
+      "assetClass": "US_STOCK",
+      "marketCap": "$240B"
+    },
+    "C": {
+      "name": "Citigroup",
+      "assetClass": "US_STOCK",
+      "marketCap": "$145B"
+    },
+    "MS": {
+      "name": "Morgan Stanley",
+      "assetClass": "US_STOCK",
+      "marketCap": "$210B"
+    },
+    "BLK": {
+      "name": "BlackRock",
+      "assetClass": "US_STOCK",
+      "marketCap": "$165B"
+    },
+    "CVX": {
+      "name": "Chevron",
+      "assetClass": "US_STOCK",
+      "marketCap": "$280B"
+    },
+    "PFE": {
+      "name": "Pfizer",
+      "assetClass": "US_STOCK",
+      "marketCap": "$155B"
+    },
+    "MRK": {
+      "name": "Merck",
+      "assetClass": "US_STOCK",
+      "marketCap": "$260B"
+    },
+    "ABBV": {
+      "name": "AbbVie",
+      "assetClass": "US_STOCK",
+      "marketCap": "$330B"
+    },
+    "TMO": {
+      "name": "Thermo Fisher",
+      "assetClass": "US_STOCK",
+      "marketCap": "$215B"
+    },
+    "NOW": {
+      "name": "ServiceNow",
+      "assetClass": "US_STOCK",
+      "marketCap": "$210B"
+    },
+    "ACN": {
+      "name": "Accenture",
+      "assetClass": "US_STOCK",
+      "marketCap": "$225B"
+    },
+    "SPOT": {
+      "name": "Spotify",
+      "assetClass": "US_STOCK",
+      "marketCap": "$110B"
+    },
+    "SOFI": {
+      "name": "SoFi",
+      "assetClass": "US_STOCK",
+      "marketCap": "$25B"
+    },
+    "RKLB": {
+      "name": "Rocket Lab",
+      "assetClass": "US_STOCK",
+      "marketCap": "$22B"
+    },
+    "SMCI": {
+      "name": "Super Micro",
+      "assetClass": "US_STOCK",
+      "marketCap": "$35B"
+    },
+    "QQQ": {
+      "name": "Invesco QQQ",
+      "assetClass": "ETF",
+      "marketCap": "Index ETF"
+    },
+    "SPY": {
+      "name": "SPDR S&P 500",
+      "assetClass": "ETF",
+      "marketCap": "Index ETF"
+    },
+    "IWM": {
+      "name": "Russell 2000",
+      "assetClass": "ETF",
+      "marketCap": "Index ETF"
+    },
+    "SOXL": {
+      "name": "Semiconductor 3x",
+      "assetClass": "ETF",
+      "marketCap": "Sector ETF"
+    },
+    "BTC": {
+      "name": "Bitcoin",
+      "assetClass": "CRYPTO",
+      "marketCap": "Crypto"
+    },
+    "ETH": {
+      "name": "Ethereum",
+      "assetClass": "CRYPTO",
+      "marketCap": "Crypto"
+    },
+    "SOL": {
+      "name": "Solana",
+      "assetClass": "CRYPTO",
+      "marketCap": "Crypto"
+    },
+    "XRP": {
+      "name": "XRP",
+      "assetClass": "CRYPTO",
+      "marketCap": "Crypto"
+    },
+    "BNB": {
+      "name": "BNB",
+      "assetClass": "CRYPTO",
+      "marketCap": "Crypto"
+    },
+    "DOGE": {
+      "name": "Dogecoin",
+      "assetClass": "CRYPTO",
+      "marketCap": "Crypto"
+    },
+    "ADA": {
+      "name": "Cardano",
+      "assetClass": "CRYPTO",
+      "marketCap": "Crypto"
+    },
+    "SUI": {
+      "name": "Sui",
+      "assetClass": "CRYPTO",
+      "marketCap": "Crypto"
+    },
+    "LINK": {
+      "name": "Chainlink",
+      "assetClass": "CRYPTO",
+      "marketCap": "Crypto"
+    },
+    "AVAX": {
+      "name": "Avalanche",
+      "assetClass": "CRYPTO",
+      "marketCap": "Crypto"
+    },
+    "HYPE": {
+      "name": "Hyperliquid",
+      "assetClass": "CRYPTO",
+      "marketCap": "Crypto"
+    },
+    "TON": {
+      "name": "Toncoin",
+      "assetClass": "CRYPTO",
+      "marketCap": "Crypto"
+    },
+    "LTC": {
+      "name": "Litecoin",
+      "assetClass": "CRYPTO",
+      "marketCap": "Crypto"
+    },
+    "BCH": {
+      "name": "Bitcoin Cash",
+      "assetClass": "CRYPTO",
+      "marketCap": "Crypto"
+    },
+    "AAVE": {
+      "name": "Aave",
+      "assetClass": "CRYPTO",
+      "marketCap": "Crypto"
+    },
+    "UNI": {
+      "name": "Uniswap",
+      "assetClass": "CRYPTO",
+      "marketCap": "Crypto"
+    },
+    "TRX": {
+      "name": "TRON",
+      "assetClass": "CRYPTO",
+      "marketCap": "Crypto"
+    },
+    "DOT": {
+      "name": "Polkadot",
+      "assetClass": "CRYPTO",
+      "marketCap": "Crypto"
+    },
+    "NEAR": {
+      "name": "NEAR Protocol",
+      "assetClass": "CRYPTO",
+      "marketCap": "Crypto"
+    },
+    "TAO": {
+      "name": "Bittensor",
+      "assetClass": "CRYPTO",
+      "marketCap": "Crypto"
+    }
+  },
+  "bybit_proxy_url": "https://longshort-olive.vercel.app/api/bybit"
 }
