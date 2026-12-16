@@ -61,9 +61,15 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
-        <div class="inline-flex rounded-lg bg-slate-900 p-1 ring-1 ring-slate-800">
-          <button id="tf1dBtn" class="rounded-md px-3 py-1 text-xs font-semibold transition bg-cyan-500 text-slate-950">1D 日线</button>
-          <button id="tf4hBtn" class="rounded-md px-3 py-1 text-xs font-semibold transition text-slate-400 hover:text-white">4H 趋势</button>
+        <div class="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-2.5 py-1.5 ring-1 ring-slate-800">
+          <span class="text-[11px] text-slate-400">周期</span>
+          <select id="timeframeSelect" class="bg-transparent text-xs font-semibold text-cyan-300 focus:outline-none cursor-pointer">
+            <option value="1d" class="bg-slate-900 text-slate-100" selected>1D 日线</option>
+            <option value="4h" class="bg-slate-900 text-slate-100">4H 趋势</option>
+            <option value="1h" class="bg-slate-900 text-slate-100">1H 小时</option>
+            <option value="15m" class="bg-slate-900 text-slate-100">15m 分钟</option>
+            <option value="5m" class="bg-slate-900 text-slate-100">5m 分钟</option>
+          </select>
         </div>
 
         <button id="oiFilterBtn" class="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-2.5 py-1.5 text-xs font-medium ring-1 ring-cyan-500/50 text-cyan-300 transition hover:bg-slate-800">
@@ -81,30 +87,16 @@
 
   <main class="mx-auto max-w-7xl px-4 pb-10 space-y-5">
 
-    <!-- Filter & Search Bar (Primary Category + Sector Tags + Search) -->
-    <section class="rounded-xl border border-slate-800/90 bg-slate-900/60 px-3.5 py-2.5 space-y-2">
-      <div class="flex flex-wrap items-center justify-between gap-2.5">
-        <div class="flex flex-wrap items-center gap-1.5" id="categoryTabs">
-          <button data-cat="all" class="cat-tab rounded-lg px-3 py-1.5 text-xs font-semibold transition bg-cyan-500 text-slate-950">全部</button>
-          <button data-cat="us_stock" class="cat-tab rounded-lg px-3 py-1.5 text-xs font-medium transition bg-slate-800/80 text-slate-300 hover:text-white">只看股票</button>
-          <button data-cat="crypto" class="cat-tab rounded-lg px-3 py-1.5 text-xs font-medium transition bg-slate-800/80 text-slate-300 hover:text-white">只看加密</button>
-        </div>
-        <div class="relative w-full sm:w-64">
-          <i data-lucide="search" class="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-500"></i>
-          <input id="searchInput" type="text" placeholder="搜索代码或名称 (如 NVDA、BTC)..." class="w-full rounded-lg border border-slate-700 bg-slate-950 pl-8 pr-3 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:border-cyan-500 focus:outline-none" />
-        </div>
+    <!-- Filter & Search Bar -->
+    <section class="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-slate-800/90 bg-slate-900/60 px-3.5 py-2.5">
+      <div class="flex flex-wrap items-center gap-1.5" id="categoryTabs">
+        <button data-cat="all" class="cat-tab rounded-lg px-3 py-1.5 text-xs font-semibold transition bg-cyan-500 text-slate-950">全部</button>
+        <button data-cat="us_stock" class="cat-tab rounded-lg px-3 py-1.5 text-xs font-medium transition bg-slate-800/80 text-slate-300 hover:text-white">只看股票</button>
+        <button data-cat="crypto" class="cat-tab rounded-lg px-3 py-1.5 text-xs font-medium transition bg-slate-800/80 text-slate-300 hover:text-white">只看加密</button>
       </div>
-      <div class="flex flex-wrap items-center gap-1.5 border-t border-slate-800/70 pt-2" id="sectorTabs">
-        <span class="text-[11px] text-slate-500 mr-1">赛道:</span>
-        <button data-sector="all" class="sector-tab rounded-md px-2 py-1 text-[11px] font-semibold transition bg-slate-700 text-white">全部赛道</button>
-        <button data-sector="ai_hw" class="sector-tab rounded-md px-2 py-1 text-[11px] font-medium transition bg-slate-800/60 text-slate-400 hover:text-slate-200">AI 算力/硬件</button>
-        <button data-sector="ai_app" class="sector-tab rounded-md px-2 py-1 text-[11px] font-medium transition bg-slate-800/60 text-slate-400 hover:text-slate-200">AI 应用/大模型</button>
-        <button data-sector="mag7" class="sector-tab rounded-md px-2 py-1 text-[11px] font-medium transition bg-slate-800/60 text-slate-400 hover:text-slate-200">科技七巨头</button>
-        <button data-sector="crypto_stock" class="sector-tab rounded-md px-2 py-1 text-[11px] font-medium transition bg-slate-800/60 text-slate-400 hover:text-slate-200">加密概念股</button>
-        <button data-sector="major_crypto" class="sector-tab rounded-md px-2 py-1 text-[11px] font-medium transition bg-slate-800/60 text-slate-400 hover:text-slate-200">主流币</button>
-        <button data-sector="meme" class="sector-tab rounded-md px-2 py-1 text-[11px] font-medium transition bg-slate-800/60 text-slate-400 hover:text-slate-200">Meme</button>
-        <button data-sector="l1_defi" class="sector-tab rounded-md px-2 py-1 text-[11px] font-medium transition bg-slate-800/60 text-slate-400 hover:text-slate-200">公链/DeFi</button>
-        <button data-sector="etf" class="sector-tab rounded-md px-2 py-1 text-[11px] font-medium transition bg-slate-800/60 text-slate-400 hover:text-slate-200">指数 ETF</button>
+      <div class="relative w-full sm:w-64">
+        <i data-lucide="search" class="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-500"></i>
+        <input id="searchInput" type="text" placeholder="搜索代码或名称 (如 NVDA、BTC)..." class="w-full rounded-lg border border-slate-700 bg-slate-950 pl-8 pr-3 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:border-cyan-500 focus:outline-none" />
       </div>
     </section>
 
@@ -197,7 +189,19 @@
             <span>周期: <strong id="detailTfLabel" class="font-mono-num text-slate-200">1D 日线</strong></span>
           </div>
         </div>
-        <div id="detailBadgeContainer"></div>
+        <div class="flex items-center gap-2">
+          <div class="inline-flex items-center gap-1.5 rounded-lg bg-slate-950/90 px-2.5 py-1 ring-1 ring-slate-800">
+            <span class="text-[11px] text-slate-400">周期</span>
+            <select id="detailTimeframeSelect" class="bg-transparent text-xs font-semibold text-cyan-300 focus:outline-none cursor-pointer">
+              <option value="1d" class="bg-slate-900 text-slate-100" selected>1D 日线</option>
+              <option value="4h" class="bg-slate-900 text-slate-100">4H 趋势</option>
+              <option value="1h" class="bg-slate-900 text-slate-100">1H 小时</option>
+              <option value="15m" class="bg-slate-900 text-slate-100">15m 分钟</option>
+              <option value="5m" class="bg-slate-900 text-slate-100">5m 分钟</option>
+            </select>
+          </div>
+          <div id="detailBadgeContainer"></div>
+        </div>
       </div>
 
       <div class="mt-3 h-64 w-full">
@@ -380,7 +384,6 @@
       oiFilterEnabled: true,
       quietMode: true,
       categoryMode: 'all',
-      sectorTag: 'all',
       searchQuery: '',
       sortBy: 'oiUsd',
       sortDir: 'desc',
@@ -425,10 +428,15 @@
       return '$' + n.toFixed(4);
     }
 
+    const TF_LABELS = { '1d': '1D 日线', '4h': '4H 趋势', '1h': '1H 小时', '15m': '15m 分钟', '5m': '5m 分钟' };
+    const TF_CHG_LABELS = { '1d': '1D 变化', '4h': '4H 变化', '1h': '1H 变化', '15m': '15m 变化', '5m': '5m 变化' };
+
     function getMetric(asset, tf) {
-      return tf === '1d'
-        ? { lsRatio: Number(asset.lsRatio1d ?? asset.lsRatio4h) || 1, change: Number(asset.change1d ?? asset.change4h) || 0, hist: asset.hist1d || asset.hist4h }
-        : { lsRatio: Number(asset.lsRatio4h ?? asset.lsRatio1d) || 1, change: Number(asset.change4h ?? asset.change1d) || 0, hist: asset.hist4h || asset.hist1d };
+      const k = ['1d', '4h', '1h', '15m', '5m'].includes(tf) ? tf : '1d';
+      const ls = asset[`lsRatio${k}`] ?? asset.lsRatio1d ?? asset.lsRatio4h;
+      const chg = asset[`change${k}`] ?? asset.change1d ?? asset.change4h;
+      const hist = asset[`hist${k}`] || asset.hist1d || asset.hist4h;
+      return { lsRatio: Number(ls) || 1, change: Number(chg) || 0, hist };
     }
 
     function evaluateSignal(asset) {
@@ -598,7 +606,7 @@
     }
 
     function renderAll() {
-      const chgTitle = state.timeframe === '1d' ? '1D 变化' : '4H 变化';
+      const chgTitle = TF_CHG_LABELS[state.timeframe] || '1D 变化';
       const lChgEl = document.getElementById('longChgHeader');
       const sChgEl = document.getElementById('shortChgHeader');
       if (lChgEl) lChgEl.textContent = chgTitle;
@@ -711,7 +719,7 @@
       document.getElementById('detailName').textContent = `${asset.name} · OI ${formatOi(asset.oiUsd)}`;
       document.getElementById('detailPrice').textContent = formatPrice(asset.price);
       document.getElementById('detailLongShortPct').textContent = `${pct.longPct}% / ${pct.shortPct}%`;
-      document.getElementById('detailTfLabel').textContent = state.timeframe === '1d' ? '1D 日线' : '4H 趋势';
+      document.getElementById('detailTfLabel').textContent = TF_LABELS[state.timeframe] || '1D 日线';
       document.getElementById('detailBadgeContainer').innerHTML = `
         <span class="inline-flex items-center whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${sig.badgeClass}">${sig.label}</span>
       `;
@@ -727,7 +735,7 @@
 
       if (asset.venues && Object.keys(asset.venues).length > 1) {
         const parts = [];
-        const pickR = (v) => state.timeframe === '1d' ? (v.lsRatio1d ?? v.lsRatio4h) : (v.lsRatio4h ?? v.lsRatio30m);
+        const pickR = (v) => v[`lsRatio${state.timeframe}`] ?? v.lsRatio1d ?? v.lsRatio4h;
         if (asset.venues.binance) parts.push(`<span class="inline-flex items-center gap-1">${venueIconHtml('binance', 13)}<span>${Number(pickR(asset.venues.binance)).toFixed(2)} (${formatOi(asset.venues.binance.oiUsd)})</span></span>`);
         if (asset.venues.okx) parts.push(`<span class="inline-flex items-center gap-1">${venueIconHtml('okx', 13)}<span>${Number(pickR(asset.venues.okx)).toFixed(2)} (${formatOi(asset.venues.okx.oiUsd)})</span></span>`);
         if (asset.venues.bybit) parts.push(`<span class="inline-flex items-center gap-1">${venueIconHtml('bybit', 13)}<span>${Number(pickR(asset.venues.bybit)).toFixed(2)} (${formatOi(asset.venues.bybit.oiUsd)})</span></span>`);
@@ -923,18 +931,16 @@
     document.getElementById('clearLongNewBtn').addEventListener('click', () => acknowledgeSide('long'));
     document.getElementById('clearShortNewBtn').addEventListener('click', () => acknowledgeSide('short'));
 
-    document.getElementById('tf1dBtn').addEventListener('click', () => {
-      state.timeframe = '1d';
-      document.getElementById('tf1dBtn').className = 'rounded-md px-3 py-1 text-xs font-semibold transition bg-cyan-500 text-slate-950';
-      document.getElementById('tf4hBtn').className = 'rounded-md px-3 py-1 text-xs font-semibold transition text-slate-400 hover:text-white';
+    function setTimeframe(tf) {
+      state.timeframe = tf || '1d';
+      const topSel = document.getElementById('timeframeSelect');
+      const detSel = document.getElementById('detailTimeframeSelect');
+      if (topSel) topSel.value = state.timeframe;
+      if (detSel) detSel.value = state.timeframe;
       renderAll();
-    });
-    document.getElementById('tf4hBtn').addEventListener('click', () => {
-      state.timeframe = '4h';
-      document.getElementById('tf4hBtn').className = 'rounded-md px-3 py-1 text-xs font-semibold transition bg-cyan-500 text-slate-950';
-      document.getElementById('tf1dBtn').className = 'rounded-md px-3 py-1 text-xs font-semibold transition text-slate-400 hover:text-white';
-      renderAll();
-    });
+    }
+    document.getElementById('timeframeSelect').addEventListener('change', (e) => setTimeframe(e.target.value));
+    document.getElementById('detailTimeframeSelect').addEventListener('change', (e) => setTimeframe(e.target.value));
 
     document.getElementById('oiFilterBtn').addEventListener('click', () => {
       state.oiFilterEnabled = !state.oiFilterEnabled;
@@ -957,7 +963,6 @@
             ? 'cat-tab rounded-lg px-3 py-1.5 text-xs font-semibold transition bg-cyan-500 text-slate-950'
             : 'cat-tab rounded-lg px-3 py-1.5 text-xs font-medium transition bg-slate-800/80 text-slate-300 hover:text-white';
         });
-        renderSectorTabs();
         renderAll();
       });
     });
@@ -993,8 +998,7 @@
         btn.addEventListener('click', () => {
           const clicked = btn.dataset.sector;
           state.sectorTag = (clicked !== 'all' && state.sectorTag === clicked) ? 'all' : clicked;
-          renderSectorTabs();
-          renderAll();
+            renderAll();
         });
       });
     }
