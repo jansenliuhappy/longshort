@@ -514,15 +514,9 @@
 
     function assetClassBadgeHtml(asset) {
       const cls = asset.assetClass || (asset.universe === 'ETF' ? 'ETF' : 'US_STOCK');
-      let baseBadge = '<span class="rounded bg-indigo-500/15 px-1 py-0.5 text-[10px] text-indigo-300">美股</span>';
-      if (cls === 'CRYPTO') baseBadge = '<span class="rounded bg-violet-500/15 px-1 py-0.5 text-[10px] text-violet-300">加密</span>';
-      else if (cls === 'ETF') baseBadge = '<span class="rounded bg-sky-500/15 px-1 py-0.5 text-[10px] text-sky-300">ETF</span>';
-      const secs = getAssetSectors(asset);
-      const secKey = (state.sectorTag !== 'all' && secs.includes(state.sectorTag)) ? state.sectorTag : secs[0];
-      const secBadge = (secKey && SECTOR_LABELS[secKey] && !(cls === 'ETF' && secKey === 'etf'))
-        ? `<span class="rounded bg-slate-800/90 px-1 py-0.5 text-[10px] text-slate-400 ring-1 ring-inset ring-slate-700/60">${SECTOR_LABELS[secKey]}</span>`
-        : '';
-      return baseBadge + secBadge;
+      if (cls === 'CRYPTO') return '<span class="rounded bg-violet-500/15 px-1 py-0.5 text-[10px] text-violet-300">加密</span>';
+      if (cls === 'ETF') return '<span class="rounded bg-sky-500/15 px-1 py-0.5 text-[10px] text-sky-300">ETF</span>';
+      return '<span class="rounded bg-indigo-500/15 px-1 py-0.5 text-[10px] text-indigo-300">美股</span>';
     }
 
     function getSeenTop5Store() {
