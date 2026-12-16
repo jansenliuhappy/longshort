@@ -86,9 +86,8 @@
       <div class="flex flex-wrap items-center justify-between gap-2.5">
         <div class="flex flex-wrap items-center gap-1.5" id="categoryTabs">
           <button data-cat="all" class="cat-tab rounded-lg px-3 py-1.5 text-xs font-semibold transition bg-cyan-500 text-slate-950">全部</button>
-          <button data-cat="crypto" class="cat-tab rounded-lg px-3 py-1.5 text-xs font-medium transition bg-slate-800/80 text-slate-300 hover:text-white">加密</button>
-          <button data-cat="ndx" class="cat-tab rounded-lg px-3 py-1.5 text-xs font-medium transition bg-slate-800/80 text-slate-300 hover:text-white">纳斯达克</button>
-          <button data-cat="us_stock" class="cat-tab rounded-lg px-3 py-1.5 text-xs font-medium transition bg-slate-800/80 text-slate-300 hover:text-white">所有股票</button>
+          <button data-cat="us_stock" class="cat-tab rounded-lg px-3 py-1.5 text-xs font-medium transition bg-slate-800/80 text-slate-300 hover:text-white">只看股票</button>
+          <button data-cat="crypto" class="cat-tab rounded-lg px-3 py-1.5 text-xs font-medium transition bg-slate-800/80 text-slate-300 hover:text-white">只看加密</button>
         </div>
         <div class="relative w-full sm:w-64">
           <i data-lucide="search" class="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-500"></i>
@@ -1059,27 +1058,48 @@
             ? 'cat-tab rounded-lg px-3 py-1.5 text-xs font-semibold transition bg-cyan-500 text-slate-950'
             : 'cat-tab rounded-lg px-3 py-1.5 text-xs font-medium transition bg-slate-800/80 text-slate-300 hover:text-white';
         });
+        renderSectorTabs();
         renderAll();
       });
     });
 
-    function syncSectorTabs() {
-      document.querySelectorAll('.sector-tab').forEach(b => {
-        const active = b.dataset.sector === state.sectorTag;
-        b.className = active
+    const SECTOR_DEFS = [
+      { key: 'all', label: '全部赛道', scopes: ['all', 'us_stock', 'crypto'] },
+      { key: 'ai_hw', label: 'AI 算力/硬件', scopes: ['all', 'us_stock'] },
+      { key: 'ai_app', label: 'AI 应用/大模型', scopes: ['all', 'us_stock', 'crypto'] },
+      { key: 'mag7', label: '科技七巨头', scopes: ['all', 'us_stock'] },
+      { key: 'crypto_stock', label: '加密概念股', scopes: ['all', 'us_stock'] },
+      { key: 'major_crypto', label: '主流币', scopes: ['all', 'crypto'] },
+      { key: 'meme', label: 'Meme', scopes: ['all', 'crypto'] },
+      { key: 'l1_defi', label: '公链/DeFi', scopes: ['all', 'crypto'] },
+      { key: 'etf', label: '指数 ETF', scopes: ['all', 'us_stock'] },
+    ];
+
+    function renderSectorTabs() {
+      const container = document.getElementById('sectorTabs');
+      if (!container) return;
+      const mode = state.categoryMode || 'all';
+      const visible = SECTOR_DEFS.filter(d => d.scopes.includes(mode));
+      if (!visible.some(d => d.key === state.sectorTag)) {
+        state.sectorTag = 'all';
+      }
+      container.innerHTML = '<span class="text-[11px] text-slate-500 mr-1">赛道:</span>' + visible.map(d => {
+        const active = d.key === state.sectorTag;
+        const cls = active
           ? 'sector-tab rounded-md px-2 py-1 text-[11px] font-semibold transition bg-slate-700 text-white ring-1 ring-cyan-500/40'
           : 'sector-tab rounded-md px-2 py-1 text-[11px] font-medium transition bg-slate-800/60 text-slate-400 hover:text-slate-200';
+        return `<button data-sector="${d.key}" class="${cls}">${d.label}</button>`;
+      }).join('');
+      container.querySelectorAll('.sector-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const clicked = btn.dataset.sector;
+          state.sectorTag = (clicked !== 'all' && state.sectorTag === clicked) ? 'all' : clicked;
+          renderSectorTabs();
+          renderAll();
+        });
       });
     }
-
-    document.querySelectorAll('.sector-tab').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const clicked = btn.dataset.sector;
-        state.sectorTag = (clicked !== 'all' && state.sectorTag === clicked) ? 'all' : clicked;
-        syncSectorTabs();
-        renderAll();
-      });
-    });
+    renderSectorTabs();
 
     document.getElementById('searchInput').addEventListener('input', (e) => {
       state.searchQuery = e.target.value;
