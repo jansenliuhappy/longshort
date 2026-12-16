@@ -154,10 +154,9 @@
         <div class="border-b border-slate-800 p-3.5 flex flex-col gap-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex flex-wrap items-center gap-1.5" id="filterTabs">
-              <button data-filter="all" class="filter-tab rounded-md px-2.5 py-1 text-xs font-medium bg-slate-800 text-white">全部</button>
-              <button data-filter="over_long" class="filter-tab rounded-md px-2.5 py-1 text-xs font-medium text-slate-400 hover:text-white">极度拥挤做多</button>
+              <button data-filter="over_long" class="filter-tab rounded-md px-2.5 py-1 text-xs font-medium bg-slate-800 text-white">极度拥挤做多</button>
               <button data-filter="over_short" class="filter-tab rounded-md px-2.5 py-1 text-xs font-medium text-slate-400 hover:text-white">极度拥挤做空</button>
-              <button data-filter="spike" class="filter-tab rounded-md px-2.5 py-1 text-xs font-medium text-slate-400 hover:text-white">单周期异动</button>
+              <button data-filter="all" class="filter-tab rounded-md px-2.5 py-1 text-xs font-medium text-slate-400 hover:text-white">全部</button>
             </div>
             <div class="relative">
               <i data-lucide="search" class="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-500"></i>
@@ -530,7 +529,7 @@
       assets: JSON.parse(JSON.stringify(DEFAULT_ASSETS)),
       timeframe: '4h',
       selectedSymbol: 'NVDAUSDT',
-      filterMode: 'all',
+      filterMode: 'over_long',
       universeMode: 'all',
       oiFilterEnabled: true,
       quietMode: true,
@@ -603,7 +602,8 @@
           const data = await res.json();
           (data.data || []).forEach(inst => {
             if (inst.state === 'live' && String(inst.instCategory) === '3' && inst.settleCcy === 'USDT') {
-              const ticker = (inst.instId || '').split('-')[0];
+              const rawTicker = (inst.instId || '').split('-')[0];
+              const ticker = ({ ANTHROPIC: 'ANT', SPACEX: 'SPCX' })[rawTicker] || rawTicker;
               if (CANDIDATE_UNIVERSE[ticker]) okxMap.set(ticker, inst.instId);
             }
           });
