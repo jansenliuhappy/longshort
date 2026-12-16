@@ -81,6 +81,20 @@
 
   <main class="mx-auto max-w-7xl px-4 pb-10 space-y-5">
 
+    <!-- Filter & Search Bar (Below Title, Above Long/Short Panels) -->
+    <section class="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-slate-800/90 bg-slate-900/60 px-3.5 py-2.5">
+      <div class="flex flex-wrap items-center gap-1.5" id="categoryTabs">
+        <button data-cat="all" class="cat-tab rounded-lg px-3 py-1.5 text-xs font-semibold transition bg-cyan-500 text-slate-950">全部</button>
+        <button data-cat="crypto" class="cat-tab rounded-lg px-3 py-1.5 text-xs font-medium transition bg-slate-800/80 text-slate-300 hover:text-white">数字货币</button>
+        <button data-cat="ndx" class="cat-tab rounded-lg px-3 py-1.5 text-xs font-medium transition bg-slate-800/80 text-slate-300 hover:text-white">纳斯达克</button>
+        <button data-cat="us_stock" class="cat-tab rounded-lg px-3 py-1.5 text-xs font-medium transition bg-slate-800/80 text-slate-300 hover:text-white">全美股</button>
+      </div>
+      <div class="relative w-full sm:w-64">
+        <i data-lucide="search" class="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-500"></i>
+        <input id="searchInput" type="text" placeholder="搜索代码或名称 (如 NVDA、BTC)..." class="w-full rounded-lg border border-slate-700 bg-slate-950 pl-8 pr-3 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:border-cyan-500 focus:outline-none" />
+      </div>
+    </section>
+
     <!-- ABOVE THE FOLD: Dual Side-by-Side Crowded Long & Crowded Short Panels -->
     <section class="grid grid-cols-1 gap-4 lg:grid-cols-2">
 
@@ -294,15 +308,12 @@
 
     <!-- Full Watchlist Table (No Universe Filter Bar) -->
     <section class="rounded-xl border border-slate-800 bg-slate-900/50 overflow-hidden">
-      <div class="border-b border-slate-800 px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+      <div class="border-b border-slate-800 px-4 py-2.5 flex items-center justify-between gap-2">
         <div class="flex items-center gap-2">
           <h2 class="text-sm font-semibold text-white">全部纳管标的</h2>
           <span id="allTableCount" class="rounded bg-slate-800 px-2 py-0.5 text-[11px] font-mono-num text-slate-300">0 只</span>
         </div>
-        <div class="relative">
-          <i data-lucide="search" class="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-500"></i>
-          <input id="searchInput" type="text" placeholder="搜索股票或币种 (如 NVDA、BTC)..." class="w-56 sm:w-64 rounded-lg border border-slate-700 bg-slate-950 pl-8 pr-3 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:border-cyan-500 focus:outline-none" />
-        </div>
+        <span class="text-[11px] text-slate-500">同步上方筛选与搜索结果</span>
       </div>
 
       <div class="overflow-x-auto max-h-[480px] overflow-y-auto">
@@ -392,6 +403,7 @@
       selectedSymbol: '',
       oiFilterEnabled: true,
       quietMode: true,
+      categoryMode: 'all',
       searchQuery: '',
       sortBy: 'oiUsd',
       sortDir: 'desc',
@@ -412,6 +424,8 @@
     } catch (e) {}
 
     let trendChartInstance = null;
+
+    const NDX_TICKERS = new Set(["AAPL", "GOOGL", "GOOG", "NVDA", "MSFT", "AMZN", "SPCX", "META", "TSLA", "AVGO", "ANT", "WMT", "MU", "AMD", "ASML", "COST", "CSCO", "PLTR", "PANW", "INTC", "CRWD", "AMGN", "TXN", "AMAT", "LRCX", "LIN", "NFLX", "GILD", "PEP", "KLAC", "SHOP", "TMUS", "QCOM", "ARM", "ADI", "ISRG", "VRTX", "MRVL", "FTNT", "APP", "ADP", "SBUX", "STX", "PDD", "WDC", "SNDK", "BKNG", "MAR", "ABNB", "MRNA", "REGN", "MSTR", "QQQ"]);
 
     function ratioToPercentages(ratio) {
       const r = Math.max(0.01, Number(ratio) || 1);
@@ -535,8 +549,22 @@
       `;
     }
 
+    function matchesCategoryAndSearch(a) {
+      const q = state.searchQuery.trim().toLowerCase();
+      if (q && !a.symbol.toLowerCase().includes(q) && !(a.name || '').toLowerCase().includes(q)) return false;
+      const cls = a.assetClass || (a.universe === 'ETF' ? 'ETF' : 'US_STOCK');
+      const ticker = a.symbol.replace('USDT', '');
+      const isNdx = Boolean(a.isNdx) || a.universe === 'NDX100' || NDX_TICKERS.has(ticker);
+      if (state.categoryMode === 'crypto') return cls === 'CRYPTO';
+      if (state.categoryMode === 'ndx') return isNdx;
+      if (state.categoryMode === 'us_stock') return cls !== 'CRYPTO';
+      return true;
+    }
+
     function renderAll() {
-      const validPool = state.assets.filter(a => !state.oiFilterEnabled || (Number(a.oiUsd) || 0) >= state.thresholds.minOiUsd);
+      const validPool = state.assets
+        .filter(a => !state.oiFilterEnabled || (Number(a.oiUsd) || 0) >= state.thresholds.minOiUsd)
+        .filter(matchesCategoryAndSearch);
 
       // 1. Crowded Long (Descending: largest ratio first)
       const crowdedLong = validPool
@@ -586,9 +614,8 @@
         shortExpandWrap.classList.add('hidden');
       }
 
-      // 3. Full Table (Search + Sort, no universe filter bar)
-      const q = state.searchQuery.trim().toLowerCase();
-      const allFiltered = validPool.filter(a => !q || a.symbol.toLowerCase().includes(q) || (a.name || '').toLowerCase().includes(q));
+      // 3. Full Table (inherits top category & search filter)
+      const allFiltered = [...validPool];
       allFiltered.sort((a, b) => {
         const ma = getMetric(a, state.timeframe);
         const mb = getMetric(b, state.timeframe);
@@ -883,6 +910,18 @@
     document.getElementById('quietModeBtn').addEventListener('click', () => {
       state.quietMode = !state.quietMode;
       document.getElementById('quietModeText').textContent = state.quietMode ? '休市静默: 开启' : '休市静默: 关闭';
+    });
+
+    document.querySelectorAll('.cat-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.categoryMode = btn.dataset.cat;
+        document.querySelectorAll('.cat-tab').forEach(b => {
+          b.className = b === btn
+            ? 'cat-tab rounded-lg px-3 py-1.5 text-xs font-semibold transition bg-cyan-500 text-slate-950'
+            : 'cat-tab rounded-lg px-3 py-1.5 text-xs font-medium transition bg-slate-800/80 text-slate-300 hover:text-white';
+        });
+        renderAll();
+      });
     });
 
     document.getElementById('searchInput').addEventListener('input', (e) => {
