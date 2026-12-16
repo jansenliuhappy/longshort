@@ -137,7 +137,8 @@ def discover_listed_contracts(candidate_tickers: set) -> Tuple[Dict[str, str], D
                             and inst.get("settleCcy") == "USDT"
                         ):
                             total_equity += 1
-                            ticker = inst.get("instId", "").split("-")[0]
+                            raw_ticker = inst.get("instId", "").split("-")[0]
+                            ticker = {"ANTHROPIC": "ANT", "SPACEX": "SPCX"}.get(raw_ticker, raw_ticker)
                             if ticker in candidate_tickers:
                                 okx_map[ticker] = inst["instId"]
                     print(f"[Discovery] OKX 节点 {domain} 可用，全站美股永续={total_equity} 只，命中候选池={len(okx_map)} 只")
