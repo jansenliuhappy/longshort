@@ -43,6 +43,8 @@ OKX_TICKER_ALIASES = {
     "SPACEX": "SPCX",
 }
 
+NDX_TICKERS_SET = {'LIN', 'ARM', 'MU', 'APP', 'STX', 'SPCX', 'INTC', 'PLTR', 'REGN', 'LRCX', 'QCOM', 'GILD', 'CSCO', 'PANW', 'ISRG', 'GOOGL', 'TSLA', 'BKNG', 'MAR', 'ASML', 'MRVL', 'ADP', 'MRNA', 'FTNT', 'PDD', 'MSTR', 'WDC', 'TXN', 'VRTX', 'MSFT', 'AAPL', 'GOOG', 'ADI', 'ABNB', 'TMUS', 'NVDA', 'SNDK', 'QQQ', 'AMAT', 'ANT', 'PEP', 'SBUX', 'AVGO', 'AMGN', 'META', 'NFLX', 'AMD', 'KLAC', 'AMZN', 'WMT', 'COST', 'SHOP', 'CRWD'}
+
 DEFAULT_EXCLUDED_TRADFI = {
     "XAU", "XAG", "GOLD", "SILVER", "WTI", "BRENT", "OIL", "CL", "NG",
     "COPPER", "PLATINUM", "PALLADIUM", "EUR", "GBP", "JPY", "AUD", "CAD", "CHF", "DXY", "USOIL", "UKOIL",
@@ -508,6 +510,7 @@ def process_single_ticker(
         "okxId": o_id or f"{ticker}-USDT-SWAP",
         "name": meta.get("name", ticker),
         "assetClass": asset_class,
+        "isNdx": bool(meta.get("isNdx") or (ticker in NDX_TICKERS_SET)),
         "marketCap": meta.get("marketCap", "Crypto" if asset_class == "CRYPTO" else "US Equity"),
         "source": d1d["source"],
         "price": d1d["price"],
