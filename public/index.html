@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>多空情绪雷达 | 美股 Top300 &amp; 主流币全账户多空人数比监控</title>
+  <title>多空情绪雷达 | 美股 &amp; 加密货币全账户多空人数比监控 (OI ≥ $10M)</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
@@ -55,7 +55,7 @@
           <i data-lucide="radar" class="h-4 w-4"></i>
         </div>
         <div>
-          <h1 class="text-base font-bold tracking-tight text-white sm:text-lg">美股 Top300 &amp; 主流币 · 全账户多空人数比雷达</h1>
+          <h1 class="text-base font-bold tracking-tight text-white sm:text-lg">美股 &amp; 加密货币 · 全账户多空人数比雷达</h1>
           <p class="text-[11px] text-slate-400">全账户多空人数比 · Binance + OKX 按持仓量加权合并 · 统一过滤 OI ≥ $10M</p>
         </div>
       </div>
@@ -85,9 +85,9 @@
     <section class="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-slate-800/90 bg-slate-900/60 px-3.5 py-2.5">
       <div class="flex flex-wrap items-center gap-1.5" id="categoryTabs">
         <button data-cat="all" class="cat-tab rounded-lg px-3 py-1.5 text-xs font-semibold transition bg-cyan-500 text-slate-950">全部</button>
-        <button data-cat="crypto" class="cat-tab rounded-lg px-3 py-1.5 text-xs font-medium transition bg-slate-800/80 text-slate-300 hover:text-white">数字货币</button>
+        <button data-cat="crypto" class="cat-tab rounded-lg px-3 py-1.5 text-xs font-medium transition bg-slate-800/80 text-slate-300 hover:text-white">加密</button>
         <button data-cat="ndx" class="cat-tab rounded-lg px-3 py-1.5 text-xs font-medium transition bg-slate-800/80 text-slate-300 hover:text-white">纳斯达克</button>
-        <button data-cat="us_stock" class="cat-tab rounded-lg px-3 py-1.5 text-xs font-medium transition bg-slate-800/80 text-slate-300 hover:text-white">全美股</button>
+        <button data-cat="us_stock" class="cat-tab rounded-lg px-3 py-1.5 text-xs font-medium transition bg-slate-800/80 text-slate-300 hover:text-white">所有股票</button>
       </div>
       <div class="relative w-full sm:w-64">
         <i data-lucide="search" class="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-500"></i>
@@ -103,7 +103,7 @@
         <div class="flex items-center justify-between border-b border-rose-500/20 bg-rose-500/10 px-4 py-2.5">
           <div class="flex items-center gap-2">
             <span class="h-2 w-2 rounded-full bg-rose-400"></span>
-            <h2 class="text-sm font-bold text-rose-300">极度拥挤做多</h2>
+            <h2 class="text-sm font-bold text-rose-300">散户拥挤做多</h2>
             <span class="text-[11px] text-rose-300/70 font-mono-num" id="longRuleHint">&ge; 2.50 · 从大到小</span>
           </div>
           <div class="flex items-center gap-2">
@@ -119,16 +119,17 @@
                 <th class="px-3.5 py-2 font-medium">标的 / 来源</th>
                 <th class="px-2 py-2 font-medium">多空比 ↓</th>
                 <th class="px-2 py-2 font-medium hidden sm:table-cell">多 / 空占比</th>
-                <th class="px-2 py-2 font-medium">变化</th>
+                <th id="longChgHeader" class="px-2 py-2 font-medium">1D 变化</th>
                 <th class="px-3.5 py-2 font-medium text-right">持仓量(OI)</th>
               </tr>
             </thead>
             <tbody id="longTableBody" class="divide-y divide-slate-800/60"></tbody>
           </table>
         </div>
-        <div id="longEmptyState" class="hidden py-8 text-center text-xs text-slate-500">当前无触发极度拥挤做多的标的</div>
-        <div id="longExpandWrap" class="hidden border-t border-slate-800/70 bg-slate-950/40 px-4 py-2 text-center">
+        <div id="longEmptyState" class="hidden py-8 text-center text-xs text-slate-500">当前无触发散户拥挤做多的标的</div>
+        <div id="longExpandWrap" class="hidden border-t border-slate-800/70 bg-slate-950/40 px-4 py-2 flex items-center justify-center gap-4">
           <button id="longExpandBtn" class="text-xs font-medium text-rose-300 hover:text-rose-200 transition"></button>
+          <button id="longCollapseBtn" class="hidden text-xs font-medium text-slate-400 hover:text-slate-200 transition">收起至前 5 ↑</button>
         </div>
       </div>
 
@@ -137,7 +138,7 @@
         <div class="flex items-center justify-between border-b border-emerald-500/20 bg-emerald-500/10 px-4 py-2.5">
           <div class="flex items-center gap-2">
             <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
-            <h2 class="text-sm font-bold text-emerald-300">极度拥挤做空</h2>
+            <h2 class="text-sm font-bold text-emerald-300">散户拥挤做空</h2>
             <span class="text-[11px] text-emerald-300/70 font-mono-num" id="shortRuleHint">&le; 0.60 · 从小到大</span>
           </div>
           <div class="flex items-center gap-2">
@@ -153,16 +154,17 @@
                 <th class="px-3.5 py-2 font-medium">标的 / 来源</th>
                 <th class="px-2 py-2 font-medium">多空比 ↑</th>
                 <th class="px-2 py-2 font-medium hidden sm:table-cell">多 / 空占比</th>
-                <th class="px-2 py-2 font-medium">变化</th>
+                <th id="shortChgHeader" class="px-2 py-2 font-medium">1D 变化</th>
                 <th class="px-3.5 py-2 font-medium text-right">持仓量(OI)</th>
               </tr>
             </thead>
             <tbody id="shortTableBody" class="divide-y divide-slate-800/60"></tbody>
           </table>
         </div>
-        <div id="shortEmptyState" class="hidden py-8 text-center text-xs text-slate-500">当前无触发极度拥挤做空的标的</div>
-        <div id="shortExpandWrap" class="hidden border-t border-slate-800/70 bg-slate-950/40 px-4 py-2 text-center">
+        <div id="shortEmptyState" class="hidden py-8 text-center text-xs text-slate-500">当前无触发散户拥挤做空的标的</div>
+        <div id="shortExpandWrap" class="hidden border-t border-slate-800/70 bg-slate-950/40 px-4 py-2 flex items-center justify-center gap-4">
           <button id="shortExpandBtn" class="text-xs font-medium text-emerald-300 hover:text-emerald-200 transition"></button>
+          <button id="shortCollapseBtn" class="hidden text-xs font-medium text-slate-400 hover:text-slate-200 transition">收起至前 5 ↑</button>
         </div>
       </div>
     </section>
@@ -211,7 +213,7 @@
           <div class="space-y-3.5 text-xs">
             <div>
               <div class="flex justify-between mb-1">
-                <span class="text-slate-300">极度拥挤做多阈值 (全账户人数比 &ge;)</span>
+                <span class="text-slate-300">散户拥挤做多阈值 (全账户人数比 &ge;)</span>
                 <span id="valLongMax" class="font-mono-num font-semibold text-rose-400">2.50</span>
               </div>
               <input id="inputLongMax" type="range" min="1.5" max="5.0" step="0.1" value="2.5" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
@@ -219,7 +221,7 @@
 
             <div>
               <div class="flex justify-between mb-1">
-                <span class="text-slate-300">极度拥挤做空阈值 (全账户人数比 &le;)</span>
+                <span class="text-slate-300">散户拥挤做空阈值 (全账户人数比 &le;)</span>
                 <span id="valShortMin" class="font-mono-num font-semibold text-emerald-400">0.60</span>
               </div>
               <input id="inputShortMin" type="range" min="0.2" max="1.0" step="0.05" value="0.6" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
@@ -326,7 +328,7 @@
               </th>
               <th class="px-2.5 py-2.5 font-medium hidden sm:table-cell">多 / 空人数占比</th>
               <th class="px-2.5 py-2.5 font-medium cursor-pointer hover:text-white select-none" data-sort="change">
-                周期变化 <span class="sort-ind text-cyan-400"></span>
+                <span id="allChgLabel">1D 变化</span> <span class="sort-ind text-cyan-400"></span>
               </th>
               <th class="px-2.5 py-2.5 font-medium cursor-pointer hover:text-white select-none" data-sort="oiUsd">
                 持仓量(OI) <span class="sort-ind text-cyan-400"></span>
@@ -362,7 +364,7 @@
         </div>
         <div class="mt-1.5 flex items-baseline gap-2">
           <span id="kpiL2Count" class="font-mono-num text-2xl font-bold text-rose-400">0</span>
-          <span class="text-[11px] text-rose-300/70">极度做多 + 极度做空</span>
+          <span class="text-[11px] text-rose-300/70">散户做多 + 散户做空</span>
         </div>
       </div>
 
@@ -407,8 +409,8 @@
       searchQuery: '',
       sortBy: 'oiUsd',
       sortDir: 'desc',
-      expandLong: false,
-      expandShort: false,
+      longLimit: 5,
+      shortLimit: 5,
       acknowledgedNew: { long: new Set(), short: new Set() },
       thresholds: {
         longMax: 2.5,
@@ -461,10 +463,10 @@
       const isOverShort = m.lsRatio <= t.shortMin;
       const isSpike = Math.abs(m.change) >= t.spikePct;
 
-      if (isOverLong && isSpike) return { level: 'L2', type: 'over_long', spike: true, label: '极度做多+异动', badgeClass: 'bg-rose-500/15 text-rose-400 ring-rose-500/30' };
-      if (isOverLong) return { level: 'L2', type: 'over_long', spike: false, label: '极度拥挤做多', badgeClass: 'bg-rose-500/15 text-rose-400 ring-rose-500/30' };
-      if (isOverShort && isSpike) return { level: 'L2', type: 'over_short', spike: true, label: '极度做空+异动', badgeClass: 'bg-emerald-500/15 text-emerald-400 ring-emerald-500/30' };
-      if (isOverShort) return { level: 'L2', type: 'over_short', spike: false, label: '极度拥挤做空', badgeClass: 'bg-emerald-500/15 text-emerald-400 ring-emerald-500/30' };
+      if (isOverLong && isSpike) return { level: 'L2', type: 'over_long', spike: true, label: '散户做多+异动', badgeClass: 'bg-rose-500/15 text-rose-400 ring-rose-500/30' };
+      if (isOverLong) return { level: 'L2', type: 'over_long', spike: false, label: '散户拥挤做多', badgeClass: 'bg-rose-500/15 text-rose-400 ring-rose-500/30' };
+      if (isOverShort && isSpike) return { level: 'L2', type: 'over_short', spike: true, label: '散户做空+异动', badgeClass: 'bg-emerald-500/15 text-emerald-400 ring-emerald-500/30' };
+      if (isOverShort) return { level: 'L2', type: 'over_short', spike: false, label: '散户拥挤做空', badgeClass: 'bg-emerald-500/15 text-emerald-400 ring-emerald-500/30' };
       if (isSpike) return { level: 'L1', type: 'spike', spike: true, label: '单周期异动', badgeClass: 'bg-amber-500/15 text-amber-300 ring-amber-500/30' };
       return { level: 'NONE', type: 'normal', spike: false, label: '正常区间', badgeClass: 'bg-slate-800 text-slate-400 ring-slate-700' };
     }
@@ -562,18 +564,23 @@
     }
 
     function renderAll() {
+      const chgTitle = state.timeframe === '1d' ? '1D 变化' : '4H 变化';
+      const lChgEl = document.getElementById('longChgHeader');
+      const sChgEl = document.getElementById('shortChgHeader');
+      const aChgEl = document.getElementById('allChgLabel');
+      if (lChgEl) lChgEl.textContent = chgTitle;
+      if (sChgEl) sChgEl.textContent = chgTitle;
+      if (aChgEl) aChgEl.textContent = chgTitle;
       const validPool = state.assets
         .filter(a => !state.oiFilterEnabled || (Number(a.oiUsd) || 0) >= state.thresholds.minOiUsd)
         .filter(matchesCategoryAndSearch);
 
-      // 1. Crowded Long (Descending: largest ratio first)
-      const crowdedLong = validPool
-        .filter(a => getMetric(a, state.timeframe).lsRatio >= state.thresholds.longMax)
+      // 1. Long Ranking (ALL validPool sorted Descending, no 2.50 gate)
+      const crowdedLong = [...validPool]
         .sort((a, b) => getMetric(b, state.timeframe).lsRatio - getMetric(a, state.timeframe).lsRatio);
 
-      // 2. Crowded Short (Ascending: smallest ratio first — e.g., 0.21 before 0.57)
-      const crowdedShort = validPool
-        .filter(a => getMetric(a, state.timeframe).lsRatio <= state.thresholds.shortMin)
+      // 2. Short Ranking (ALL validPool sorted Ascending, no 0.60 gate)
+      const crowdedShort = [...validPool]
         .sort((a, b) => getMetric(a, state.timeframe).lsRatio - getMetric(b, state.timeframe).lsRatio);
 
       const longTop5 = crowdedLong.slice(0, 5);
@@ -584,32 +591,50 @@
       const newLongSet = computeNewSet(longTop5, 'long');
       const newShortSet = computeNewSet(shortTop5, 'short');
 
-      // Render Long Panel (<= 5 show all; > 5 show top 5 with expand toggle)
-      document.getElementById('longRuleHint').textContent = `≥ ${state.thresholds.longMax.toFixed(2)} · 从大到小`;
+      // Render Long Panel (default 5, +5 per click)
+      document.getElementById('longRuleHint').textContent = `全量从大到小 · 警戒 ≥ ${state.thresholds.longMax.toFixed(2)}`;
       document.getElementById('longCountBadge').textContent = `${crowdedLong.length} 只`;
       document.getElementById('clearLongNewBtn').classList.toggle('hidden', newLongSet.size === 0);
-      const longVisible = (crowdedLong.length > 5 && !state.expandLong) ? longTop5 : crowdedLong;
+      const longVisible = crowdedLong.slice(0, state.longLimit);
       document.getElementById('longTableBody').innerHTML = longVisible.map(a => buildCompactRow(a, true, newLongSet.has(a.symbol))).join('');
       document.getElementById('longEmptyState').classList.toggle('hidden', crowdedLong.length > 0);
       const longExpandWrap = document.getElementById('longExpandWrap');
       if (crowdedLong.length > 5) {
         longExpandWrap.classList.remove('hidden');
-        document.getElementById('longExpandBtn').textContent = state.expandLong ? '收起只看前 5 ↑' : `展开全部 (共 ${crowdedLong.length} 只) ↓`;
+        const remLong = crowdedLong.length - longVisible.length;
+        const expBtn = document.getElementById('longExpandBtn');
+        const colBtn = document.getElementById('longCollapseBtn');
+        if (remLong > 0) {
+          expBtn.classList.remove('hidden');
+          expBtn.textContent = `再展开 ${Math.min(5, remLong)} 只 (剩余 ${remLong} 只) ↓`;
+        } else {
+          expBtn.classList.add('hidden');
+        }
+        colBtn.classList.toggle('hidden', state.longLimit <= 5);
       } else {
         longExpandWrap.classList.add('hidden');
       }
 
-      // Render Short Panel (<= 5 show all; > 5 show top 5 with expand toggle)
-      document.getElementById('shortRuleHint').textContent = `≤ ${state.thresholds.shortMin.toFixed(2)} · 从小到大`;
+      // Render Short Panel (default 5, +5 per click)
+      document.getElementById('shortRuleHint').textContent = `全量从小到大 · 警戒 ≤ ${state.thresholds.shortMin.toFixed(2)}`;
       document.getElementById('shortCountBadge').textContent = `${crowdedShort.length} 只`;
       document.getElementById('clearShortNewBtn').classList.toggle('hidden', newShortSet.size === 0);
-      const shortVisible = (crowdedShort.length > 5 && !state.expandShort) ? shortTop5 : crowdedShort;
+      const shortVisible = crowdedShort.slice(0, state.shortLimit);
       document.getElementById('shortTableBody').innerHTML = shortVisible.map(a => buildCompactRow(a, false, newShortSet.has(a.symbol))).join('');
       document.getElementById('shortEmptyState').classList.toggle('hidden', crowdedShort.length > 0);
       const shortExpandWrap = document.getElementById('shortExpandWrap');
       if (crowdedShort.length > 5) {
         shortExpandWrap.classList.remove('hidden');
-        document.getElementById('shortExpandBtn').textContent = state.expandShort ? '收起只看前 5 ↑' : `展开全部 (共 ${crowdedShort.length} 只) ↓`;
+        const remShort = crowdedShort.length - shortVisible.length;
+        const expBtn = document.getElementById('shortExpandBtn');
+        const colBtn = document.getElementById('shortCollapseBtn');
+        if (remShort > 0) {
+          expBtn.classList.remove('hidden');
+          expBtn.textContent = `再展开 ${Math.min(5, remShort)} 只 (剩余 ${remShort} 只) ↓`;
+        } else {
+          expBtn.classList.add('hidden');
+        }
+        colBtn.classList.toggle('hidden', state.shortLimit <= 5);
       } else {
         shortExpandWrap.classList.add('hidden');
       }
@@ -858,27 +883,58 @@
     });
 
     document.getElementById('longExpandBtn').addEventListener('click', () => {
-      state.expandLong = !state.expandLong;
+      state.longLimit += 5;
+      renderAll();
+    });
+    document.getElementById('longCollapseBtn').addEventListener('click', () => {
+      state.longLimit = 5;
       renderAll();
     });
     document.getElementById('shortExpandBtn').addEventListener('click', () => {
-      state.expandShort = !state.expandShort;
+      state.shortLimit += 5;
+      renderAll();
+    });
+    document.getElementById('shortCollapseBtn').addEventListener('click', () => {
+      state.shortLimit = 5;
       renderAll();
     });
 
+    function loadAckFromStorage() {
+      try {
+        const raw = localStorage.getItem('ndx_perp_ack_new_v1');
+        if (raw) {
+          const obj = JSON.parse(raw);
+          if (Array.isArray(obj.long)) state.acknowledgedNew.long = new Set(obj.long);
+          if (Array.isArray(obj.short)) state.acknowledgedNew.short = new Set(obj.short);
+        }
+      } catch (e) {}
+    }
+    loadAckFromStorage();
+
+    function saveAckToStorage() {
+      try {
+        localStorage.setItem('ndx_perp_ack_new_v1', JSON.stringify({
+          long: Array.from(state.acknowledgedNew.long),
+          short: Array.from(state.acknowledgedNew.short)
+        }));
+      } catch (e) {}
+    }
+
     function acknowledgeSide(side) {
-      const validPool = state.assets.filter(a => !state.oiFilterEnabled || (Number(a.oiUsd) || 0) >= state.thresholds.minOiUsd);
-      const longTop5 = validPool
-        .filter(a => getMetric(a, state.timeframe).lsRatio >= state.thresholds.longMax)
+      const validPool = state.assets
+        .filter(a => !state.oiFilterEnabled || (Number(a.oiUsd) || 0) >= state.thresholds.minOiUsd)
+        .filter(matchesCategoryAndSearch);
+      const longTop5 = [...validPool]
         .sort((a, b) => getMetric(b, state.timeframe).lsRatio - getMetric(a, state.timeframe).lsRatio)
         .slice(0, 5).map(a => a.symbol);
-      const shortTop5 = validPool
-        .filter(a => getMetric(a, state.timeframe).lsRatio <= state.thresholds.shortMin)
+      const shortTop5 = [...validPool]
         .sort((a, b) => getMetric(a, state.timeframe).lsRatio - getMetric(b, state.timeframe).lsRatio)
         .slice(0, 5).map(a => a.symbol);
       (side === 'long' ? longTop5 : shortTop5).forEach(s => state.acknowledgedNew[side].add(s));
-      const store = getSeenTop5Store() || { long: longTop5, short: shortTop5 };
-      store[side] = side === 'long' ? longTop5 : shortTop5;
+      saveAckToStorage();
+      const store = getSeenTop5Store() || { long: [], short: [] };
+      const merged = new Set([...(store[side] || []), ...(side === 'long' ? longTop5 : shortTop5)]);
+      store[side] = Array.from(merged);
       saveSeenTop5Store(store.long, store.short);
       renderAll();
       showToast('已清除当前 NEW 标记');
@@ -1076,7 +1132,7 @@
       const fmtList = (arr) => arr.length
         ? arr.map(a => `- **${a.symbol.replace('USDT','')}** (${a.name})：多空比 **${getMetric(a, state.timeframe).lsRatio.toFixed(2)}** · OI ${formatOi(a.oiUsd)}`).join('\n')
         : '- 暂无触发标的';
-      const md = `**【极度拥挤做多 Top 5】**\n${fmtList(longs)}\n\n**【极度拥挤做空 Top 5】**\n${fmtList(shorts)}`;
+      const md = `**【散户拥挤做多 Top 5】**\n${fmtList(longs)}\n\n**【散户拥挤做空 Top 5】**\n${fmtList(shorts)}`;
 
       const endpoint = location.hostname.endsWith('.vercel.app') ? '/api/lark' : 'https://longshort-olive.vercel.app/api/lark';
       try {
