@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-16T15:38:49.881614+00:00",
+  "updatedAt": "2026-12-16T15:43:52.728864+00:00",
   "totalMatched": 53,
   "stockCount": 20,
   "cryptoCount": 33,
@@ -20,8 +20,8 @@
       ],
       "marketCap": "Crypto",
       "source": "Binance+OKX+Bybit",
-      "price": 42848.0847,
-      "oiUsd": 9412938077.7,
+      "price": 42851.0088,
+      "oiUsd": 9446756415.48,
       "lsRatio4h": 2.65,
       "longPct4h": 72.6,
       "shortPct4h": 27.4,
@@ -29,7 +29,7 @@
       "lsRatio1d": 2.4,
       "longPct1d": 70.6,
       "shortPct1d": 29.4,
-      "change1d": 2.4,
+      "change1d": 2.2,
       "hist4h": {
         "labels": [
           "12-14 08:00",
@@ -58,7 +58,7 @@
           2.39,
           2.31,
           2.36,
-          2.39,
+          2.38,
           2.51,
           2.6,
           2.65
@@ -77,7 +77,7 @@
           44807.0,
           44552.9,
           43955.6,
-          42856.8
+          42858.7
         ]
       },
       "hist1d": {
@@ -110,7 +110,7 @@
           2.22,
           2.08,
           2.11,
-          2.36,
+          2.35,
           2.4
         ],
         "price": [
@@ -127,7 +127,7 @@
           47575.1,
           45716.6,
           44281.3,
-          42851.1
+          42839.9
         ]
       },
       "venues": {
@@ -136,24 +136,24 @@
           "lsRatio1d": 2.51,
           "longPct": 71.5,
           "shortPct": 28.4,
-          "oiUsd": 4932828080.43,
-          "price": 42847.8
+          "oiUsd": 4934876135.69,
+          "price": 42839.9
         },
         "okx": {
-          "lsRatio4h": 2.58,
-          "lsRatio1d": 2.58,
-          "longPct": 72.0,
-          "shortPct": 28.0,
-          "oiUsd": 1375499944.400955,
-          "price": 42850.2
+          "lsRatio4h": 2.56,
+          "lsRatio1d": 2.56,
+          "longPct": 71.9,
+          "shortPct": 28.1,
+          "oiUsd": 1377356496.3437448,
+          "price": 42868.3
         },
         "bybit": {
           "lsRatio4h": 2.31,
           "lsRatio1d": 2.18,
           "longPct": 68.5,
           "shortPct": 31.5,
-          "oiUsd": 3104610052.87,
-          "price": 42847.6
+          "oiUsd": 3134523783.45,
+          "price": 42860.9
         }
       },
       "isNewTop5Long": false,
@@ -170,16 +170,16 @@
       ],
       "marketCap": "Crypto",
       "source": "Binance+OKX+Bybit",
-      "price": 1314.9682,
-      "oiUsd": 5530463425.97,
+      "price": 1317.0006,
+      "oiUsd": 5547651814.12,
       "lsRatio4h": 2.61,
       "longPct4h": 72.3,
       "shortPct4h": 27.7,
-      "change4h": 6.2,
+      "change4h": 6.3,
       "lsRatio1d": 2.52,
       "longPct1d": 71.6,
       "shortPct1d": 28.4,
-      "change1d": -1.3,
+      "change1d": -1.4,
       "hist4h": {
         "labels": [
           "12-14 08:00",
@@ -227,7 +227,7 @@
           1402.24,
           1394.93,
           1375.25,
-          1315.09
+          1316.64
         ]
       },
       "hist1d": {
@@ -277,7 +277,7 @@
           1469.21,
           1383.75,
           1380.61,
-          1315.01
+          1316.9
         ]
       },
       "venues": {
@@ -286,24 +286,24 @@
           "lsRatio1d": 2.21,
           "longPct": 68.8,
           "shortPct": 31.2,
-          "oiUsd": 3601023437.6,
-          "price": 1315.1
+          "oiUsd": 3612338931.19,
+          "price": 1316.64
         },
         "okx": {
-          "lsRatio4h": 3.66,
-          "lsRatio1d": 3.67,
-          "longPct": 78.6,
-          "shortPct": 21.4,
-          "oiUsd": 922516692.5620812,
-          "price": 1314.79
+          "lsRatio4h": 3.68,
+          "lsRatio1d": 3.65,
+          "longPct": 78.5,
+          "shortPct": 21.5,
+          "oiUsd": 925944340.9004909,
+          "price": 1318.07
         },
         "bybit": {
           "lsRatio4h": 3.02,
           "lsRatio1d": 3.01,
           "longPct": 75.1,
           "shortPct": 24.9,
-          "oiUsd": 1006923295.81,
-          "price": 1314.66
+          "oiUsd": 1009368542.03,
+          "price": 1317.31
         }
       },
       "isNewTop5Long": false,
@@ -320,16 +320,16 @@
       ],
       "marketCap": "Crypto",
       "source": "Binance+OKX+Bybit",
-      "price": 54.0262,
-      "oiUsd": 946690600.67,
+      "price": 53.9286,
+      "oiUsd": 943001062.21,
       "lsRatio4h": 3.24,
       "longPct4h": 76.4,
       "shortPct4h": 23.6,
-      "change4h": -1.4,
+      "change4h": -1.3,
       "lsRatio1d": 3.29,
       "longPct1d": 76.7,
       "shortPct1d": 23.3,
-      "change1d": 0.3,
+      "change1d": 0.4,
       "hist4h": {
         "labels": [
           "12-14 08:00",
@@ -377,7 +377,7 @@
           55.82,
           55.7,
           55.31,
-          54.02
+          53.91
         ]
       },
       "hist1d": {
@@ -411,7 +411,7 @@
           3.22,
           3.24,
           3.28,
-          3.29
+          3.3
         ],
         "price": [
           68.74,
@@ -427,7 +427,7 @@
           57.43,
           55.85,
           54.87,
-          54.02
+          53.94
         ]
       },
       "venues": {
@@ -436,24 +436,24 @@
           "lsRatio1d": 3.19,
           "longPct": 76.1,
           "shortPct": 23.8,
-          "oiUsd": 512586945.17,
-          "price": 54.04
+          "oiUsd": 509907668.41,
+          "price": 53.93
         },
         "okx": {
-          "lsRatio4h": 3.4,
-          "lsRatio1d": 3.39,
-          "longPct": 77.2,
-          "shortPct": 22.8,
-          "oiUsd": 152835226.76850003,
-          "price": 54.01
+          "lsRatio4h": 3.41,
+          "lsRatio1d": 3.42,
+          "longPct": 77.4,
+          "shortPct": 22.6,
+          "oiUsd": 152184187.30900007,
+          "price": 53.94
         },
         "bybit": {
           "lsRatio4h": 3.37,
           "lsRatio1d": 3.43,
           "longPct": 77.4,
           "shortPct": 22.6,
-          "oiUsd": 281268428.73,
-          "price": 54.01
+          "oiUsd": 280909206.49,
+          "price": 53.92
         }
       },
       "isNewTop5Long": false,
@@ -470,16 +470,16 @@
       ],
       "marketCap": "$1.49T",
       "source": "Binance+OKX+Bybit",
-      "price": 131.1032,
-      "oiUsd": 906090235.82,
+      "price": 130.1417,
+      "oiUsd": 899416997.73,
       "lsRatio4h": 0.28,
       "longPct4h": 22.0,
       "shortPct4h": 78.0,
-      "change4h": 4.9,
+      "change4h": 4.7,
       "lsRatio1d": 0.25,
-      "longPct1d": 20.2,
-      "shortPct1d": 79.8,
-      "change1d": 11.0,
+      "longPct1d": 20.1,
+      "shortPct1d": 79.9,
+      "change1d": 10.9,
       "hist4h": {
         "labels": [
           "12-14 08:00",
@@ -527,7 +527,7 @@
           133.34,
           134.03,
           134.37,
-          131.13
+          130.07
         ]
       },
       "hist1d": {
@@ -577,7 +577,7 @@
           120.34,
           125.27,
           130.8,
-          131.13
+          130.06
         ]
       },
       "venues": {
@@ -586,24 +586,24 @@
           "lsRatio1d": 0.2,
           "longPct": 16.8,
           "shortPct": 83.2,
-          "oiUsd": 678806998.77,
-          "price": 131.09
+          "oiUsd": 673656037.83,
+          "price": 130.17
         },
         "okx": {
-          "lsRatio4h": 0.36,
+          "lsRatio4h": 0.35,
           "lsRatio1d": 0.36,
-          "longPct": 26.5,
-          "shortPct": 73.5,
-          "oiUsd": 82343353.61385001,
-          "price": 131.2
+          "longPct": 26.3,
+          "shortPct": 73.7,
+          "oiUsd": 81833039.35692,
+          "price": 130.0
         },
         "bybit": {
           "lsRatio4h": 0.5,
           "lsRatio1d": 0.48,
           "longPct": 32.3,
           "shortPct": 67.7,
-          "oiUsd": 144939883.44,
-          "price": 131.11
+          "oiUsd": 143927920.54,
+          "price": 130.09
         }
       },
       "isNewTop5Long": false,
@@ -620,16 +620,16 @@
       ],
       "marketCap": "Crypto",
       "source": "Binance+OKX+Bybit",
-      "price": 61.8554,
-      "oiUsd": 555468807.37,
+      "price": 61.9126,
+      "oiUsd": 554197754.48,
       "lsRatio4h": 2.11,
       "longPct4h": 67.8,
       "shortPct4h": 32.2,
-      "change4h": 1.3,
+      "change4h": 1.4,
       "lsRatio1d": 2.12,
       "longPct1d": 68.0,
       "shortPct1d": 32.0,
-      "change1d": 3.3,
+      "change1d": 3.2,
       "hist4h": {
         "labels": [
           "12-14 08:00",
@@ -657,8 +657,8 @@
           2.18,
           2.08,
           2.09,
-          1.94,
-          2.13,
+          1.95,
+          2.14,
           2.18,
           2.07,
           2.1
@@ -677,7 +677,7 @@
           63.279,
           63.965,
           63.893,
-          61.872
+          61.903
         ]
       },
       "hist1d": {
@@ -727,7 +727,7 @@
           61.449,
           60.934,
           62.08,
-          61.879
+          61.903
         ]
       },
       "venues": {
@@ -736,24 +736,24 @@
           "lsRatio1d": 1.75,
           "longPct": 63.6,
           "shortPct": 36.4,
-          "oiUsd": 288539341.41,
-          "price": 61.873
+          "oiUsd": 287622439.6,
+          "price": 61.908
         },
         "okx": {
-          "lsRatio4h": 2.54,
+          "lsRatio4h": 2.56,
           "lsRatio1d": 2.55,
-          "longPct": 71.9,
-          "shortPct": 28.1,
-          "oiUsd": 89147307.2,
-          "price": 61.835
+          "longPct": 71.8,
+          "shortPct": 28.2,
+          "oiUsd": 89130394.8925,
+          "price": 61.915
         },
         "bybit": {
           "lsRatio4h": 2.52,
           "lsRatio1d": 2.71,
           "longPct": 73.1,
           "shortPct": 26.9,
-          "oiUsd": 177782158.76,
-          "price": 61.837
+          "oiUsd": 177444919.99,
+          "price": 61.919
         }
       },
       "isNewTop5Long": false,
@@ -771,16 +771,16 @@
       ],
       "marketCap": "$3.35T",
       "source": "Binance+OKX+Bybit",
-      "price": 120.1707,
-      "oiUsd": 521616941.47,
+      "price": 119.9914,
+      "oiUsd": 520932033.48,
       "lsRatio4h": 6.81,
       "longPct4h": 87.2,
       "shortPct4h": 12.8,
-      "change4h": -0.4,
+      "change4h": -0.5,
       "lsRatio1d": 6.94,
       "longPct1d": 87.4,
       "shortPct1d": 12.6,
-      "change1d": -0.3,
+      "change1d": -0.5,
       "hist4h": {
         "labels": [
           "12-14 08:00",
@@ -806,13 +806,13 @@
           7.04,
           7.08,
           7.07,
-          6.96,
+          6.95,
           7.05,
           7.2,
-          7.16,
+          7.15,
           7.1,
-          6.9,
-          6.86
+          6.89,
+          6.85
         ],
         "price": [
           128.01,
@@ -828,7 +828,7 @@
           120.24,
           121.18,
           121.05,
-          120.14
+          120.01
         ]
       },
       "hist1d": {
@@ -862,7 +862,7 @@
           6.31,
           6.02,
           7.01,
-          6.94
+          6.93
         ],
         "price": [
           150.13,
@@ -878,7 +878,7 @@
           127.91,
           123.91,
           118.58,
-          120.17
+          119.92
         ]
       },
       "venues": {
@@ -887,24 +887,24 @@
           "lsRatio1d": 7.65,
           "longPct": 88.4,
           "shortPct": 11.6,
-          "oiUsd": 322218462.8,
-          "price": 120.17
+          "oiUsd": 321685558.8,
+          "price": 120.0
         },
         "okx": {
-          "lsRatio4h": 6.21,
-          "lsRatio1d": 6.2,
-          "longPct": 86.1,
-          "shortPct": 13.9,
-          "oiUsd": 120708490.466,
-          "price": 120.16
+          "lsRatio4h": 6.16,
+          "lsRatio1d": 6.16,
+          "longPct": 86.0,
+          "shortPct": 14.0,
+          "oiUsd": 120185581.2,
+          "price": 119.93
         },
         "bybit": {
           "lsRatio4h": 5.72,
           "lsRatio1d": 5.74,
           "longPct": 85.2,
           "shortPct": 14.8,
-          "oiUsd": 78689988.2,
-          "price": 120.19
+          "oiUsd": 79060893.48,
+          "price": 120.05
         }
       },
       "isNewTop5Long": false,
@@ -919,15 +919,15 @@
       "sectors": [],
       "marketCap": "Crypto",
       "source": "Binance+OKX+Bybit",
-      "price": 613.5683,
-      "oiUsd": 456551628.99,
-      "lsRatio4h": 1.42,
-      "longPct4h": 58.6,
-      "shortPct4h": 41.4,
-      "change4h": -2.2,
-      "lsRatio1d": 1.4,
-      "longPct1d": 58.3,
-      "shortPct1d": 41.7,
+      "price": 613.9042,
+      "oiUsd": 453720180.45,
+      "lsRatio4h": 1.41,
+      "longPct4h": 58.5,
+      "shortPct4h": 41.5,
+      "change4h": -2.3,
+      "lsRatio1d": 1.39,
+      "longPct1d": 58.2,
+      "shortPct1d": 41.8,
       "change1d": -4.2,
       "hist4h": {
         "labels": [
@@ -947,20 +947,20 @@
           "12-16 12:00"
         ],
         "ls": [
-          1.48,
-          1.45,
+          1.47,
+          1.44,
           1.5,
-          1.51,
+          1.5,
           1.42,
           1.42,
           1.48,
-          1.59,
+          1.58,
           1.52,
-          1.44,
+          1.43,
           1.42,
           1.44,
           1.44,
-          1.41
+          1.4
         ],
         "price": [
           710.53,
@@ -976,7 +976,7 @@
           627.91,
           617.86,
           615.99,
-          613.6
+          613.34
         ]
       },
       "hist1d": {
@@ -1001,16 +1001,16 @@
           0.78,
           0.93,
           1.07,
-          1.33,
+          1.32,
           1.54,
           1.26,
           1.27,
-          1.45,
+          1.44,
           1.47,
           1.4,
           1.48,
           1.45,
-          1.4
+          1.39
         ],
         "price": [
           943.92,
@@ -1026,7 +1026,7 @@
           721.76,
           633.06,
           617.82,
-          613.6
+          613.95
         ]
       },
       "venues": {
@@ -1035,24 +1035,24 @@
           "lsRatio1d": 1.13,
           "longPct": 53.0,
           "shortPct": 46.9,
-          "oiUsd": 287042553.88,
-          "price": 613.54
+          "oiUsd": 286827793.21,
+          "price": 613.98
         },
         "okx": {
           "lsRatio4h": 2.04,
-          "lsRatio1d": 2.05,
-          "longPct": 67.2,
-          "shortPct": 32.8,
-          "oiUsd": 104471607.9048,
-          "price": 613.62
+          "lsRatio1d": 2.04,
+          "longPct": 67.1,
+          "shortPct": 32.9,
+          "oiUsd": 102017485.3652,
+          "price": 613.98
         },
         "bybit": {
           "lsRatio4h": 2.07,
           "lsRatio1d": 2.05,
           "longPct": 67.2,
           "shortPct": 32.8,
-          "oiUsd": 65037467.21,
-          "price": 613.61
+          "oiUsd": 64874901.87,
+          "price": 613.45
         }
       },
       "isNewTop5Long": false,
@@ -1069,12 +1069,12 @@
       ],
       "marketCap": "Crypto",
       "source": "Binance+OKX+Bybit",
-      "price": 0.722,
-      "oiUsd": 359647695.16,
+      "price": 0.7238,
+      "oiUsd": 361951708.53,
       "lsRatio4h": 2.53,
       "longPct4h": 71.7,
       "shortPct4h": 28.3,
-      "change4h": -1.4,
+      "change4h": -1.5,
       "lsRatio1d": 2.58,
       "longPct1d": 72.1,
       "shortPct1d": 27.9,
@@ -1099,7 +1099,7 @@
         "ls": [
           2.51,
           2.5,
-          2.5,
+          2.49,
           2.55,
           2.55,
           2.5,
@@ -1126,7 +1126,7 @@
           0.7445,
           0.7442,
           0.7364,
-          0.7221
+          0.7237
         ]
       },
       "hist1d": {
@@ -1153,14 +1153,14 @@
           2.58,
           2.67,
           2.7,
-          2.54,
+          2.53,
           2.6,
           2.57,
-          2.51,
+          2.5,
           2.48,
           2.48,
           2.57,
-          2.59
+          2.58
         ],
         "price": [
           0.8502,
@@ -1176,7 +1176,7 @@
           0.7854,
           0.7454,
           0.7411,
-          0.7221
+          0.7242
         ]
       },
       "venues": {
@@ -1185,24 +1185,24 @@
           "lsRatio1d": 2.19,
           "longPct": 68.7,
           "shortPct": 31.3,
-          "oiUsd": 176655385.75,
-          "price": 0.7221
+          "oiUsd": 178473562.72,
+          "price": 0.7237
         },
         "okx": {
-          "lsRatio4h": 2.51,
-          "lsRatio1d": 2.51,
+          "lsRatio4h": 2.49,
+          "lsRatio1d": 2.5,
           "longPct": 71.5,
           "shortPct": 28.5,
-          "oiUsd": 55592026.03459996,
-          "price": 0.722
+          "oiUsd": 55746601.608799964,
+          "price": 0.7241
         },
         "bybit": {
           "lsRatio4h": 3.32,
           "lsRatio1d": 3.38,
           "longPct": 77.2,
           "shortPct": 22.8,
-          "oiUsd": 127400283.38,
-          "price": 0.722
+          "oiUsd": 127731544.2,
+          "price": 0.7239
         }
       },
       "isNewTop5Long": false,
@@ -1219,12 +1219,12 @@
       ],
       "marketCap": "Sector ETF",
       "source": "Binance+OKX+Bybit",
-      "price": 34.3359,
-      "oiUsd": 353244274.45,
+      "price": 34.0862,
+      "oiUsd": 348881212.34,
       "lsRatio4h": 2.62,
       "longPct4h": 72.4,
       "shortPct4h": 27.6,
-      "change4h": -8.8,
+      "change4h": -8.9,
       "lsRatio1d": 3.88,
       "longPct1d": 79.5,
       "shortPct1d": 20.5,
@@ -1251,16 +1251,16 @@
           2.35,
           2.45,
           3.68,
-          4.37,
-          4.45,
-          3.99,
-          4.23,
+          4.36,
+          4.44,
+          3.98,
+          4.22,
           3.89,
           3.77,
           4.51,
           3.32,
           2.94,
-          2.63
+          2.62
         ],
         "price": [
           34.07,
@@ -1276,7 +1276,7 @@
           31.99,
           32.21,
           32.77,
-          34.31
+          34.06
         ]
       },
       "hist1d": {
@@ -1302,15 +1302,15 @@
           3.01,
           2.98,
           3.52,
-          3.56,
+          3.55,
           3.88,
           2.0,
           5.0,
+          2.38,
           2.39,
-          2.39,
-          2.64,
-          4.37,
-          3.87
+          2.63,
+          4.36,
+          3.86
         ],
         "price": [
           47.65,
@@ -1326,7 +1326,7 @@
           34.56,
           31.56,
           29.87,
-          34.33
+          34.07
         ]
       },
       "venues": {
@@ -1335,24 +1335,24 @@
           "lsRatio1d": 5.53,
           "longPct": 84.7,
           "shortPct": 15.3,
-          "oiUsd": 229524569.05,
-          "price": 34.31
+          "oiUsd": 226418185.84,
+          "price": 34.06
         },
         "okx": {
-          "lsRatio4h": 1.73,
-          "lsRatio1d": 1.73,
-          "longPct": 63.3,
-          "shortPct": 36.7,
-          "oiUsd": 48901976.92940003,
-          "price": 34.39
+          "lsRatio4h": 1.72,
+          "lsRatio1d": 1.72,
+          "longPct": 63.2,
+          "shortPct": 36.8,
+          "oiUsd": 48250006.25980003,
+          "price": 34.08
         },
         "bybit": {
           "lsRatio4h": 2.24,
           "lsRatio1d": 2.84,
           "longPct": 74.0,
           "shortPct": 26.1,
-          "oiUsd": 74817728.47,
-          "price": 34.38
+          "oiUsd": 74213020.24,
+          "price": 34.17
         }
       },
       "isNewTop5Long": false,
@@ -1369,8 +1369,8 @@
       ],
       "marketCap": "Crypto",
       "source": "Binance+OKX+Bybit",
-      "price": 419.2026,
-      "oiUsd": 316034925.75,
+      "price": 419.4157,
+      "oiUsd": 316437254.81,
       "lsRatio4h": 2.31,
       "longPct4h": 69.8,
       "shortPct4h": 30.2,
@@ -1378,7 +1378,7 @@
       "lsRatio1d": 2.29,
       "longPct1d": 69.6,
       "shortPct1d": 30.4,
-      "change1d": -5.7,
+      "change1d": -5.6,
       "hist4h": {
         "labels": [
           "12-14 08:00",
@@ -1426,7 +1426,7 @@
           434.95,
           431.73,
           427.51,
-          419.34
+          419.62
         ]
       },
       "hist1d": {
@@ -1476,7 +1476,7 @@
           449.42,
           435.36,
           431.06,
-          419.42
+          419.53
         ]
       },
       "venues": {
@@ -1485,24 +1485,24 @@
           "lsRatio1d": 2.29,
           "longPct": 69.6,
           "shortPct": 30.4,
-          "oiUsd": 222452107.84,
-          "price": 419.36
+          "oiUsd": 222860566.86,
+          "price": 419.59
         },
         "okx": {
-          "lsRatio4h": 2.51,
-          "lsRatio1d": 2.51,
-          "longPct": 71.5,
-          "shortPct": 28.5,
-          "oiUsd": 23823269.8368,
-          "price": 418.97
+          "lsRatio4h": 2.53,
+          "lsRatio1d": 2.53,
+          "longPct": 71.7,
+          "shortPct": 28.3,
+          "oiUsd": 23797640.8508,
+          "price": 419.12
         },
         "bybit": {
           "lsRatio4h": 2.29,
           "lsRatio1d": 2.21,
           "longPct": 68.8,
           "shortPct": 31.2,
-          "oiUsd": 69759548.07,
-          "price": 418.78
+          "oiUsd": 69779047.1,
+          "price": 418.96
         }
       },
       "isNewTop5Long": false,
@@ -1517,16 +1517,16 @@
       "sectors": [],
       "marketCap": "$1.81T",
       "source": "Binance+OKX+Bybit",
-      "price": 149.6951,
-      "oiUsd": 244221425.27,
-      "lsRatio4h": 1.31,
-      "longPct4h": 56.8,
-      "shortPct4h": 43.2,
+      "price": 148.9458,
+      "oiUsd": 243231546.09,
+      "lsRatio4h": 1.32,
+      "longPct4h": 56.9,
+      "shortPct4h": 43.1,
       "change4h": 0.5,
       "lsRatio1d": 1.6,
       "longPct1d": 61.6,
       "shortPct1d": 38.4,
-      "change1d": -5.5,
+      "change1d": -5.4,
       "hist4h": {
         "labels": [
           "12-14 08:00",
@@ -1574,7 +1574,7 @@
           150.13,
           150.11,
           150.58,
-          149.69
+          148.92
         ]
       },
       "hist1d": {
@@ -1602,7 +1602,7 @@
           2.91,
           3.18,
           2.75,
-          2.45,
+          2.44,
           2.17,
           1.93,
           1.87,
@@ -1624,7 +1624,7 @@
           143.87,
           146.28,
           148.48,
-          149.72
+          148.92
         ]
       },
       "venues": {
@@ -1633,24 +1633,24 @@
           "lsRatio1d": 1.66,
           "longPct": 62.4,
           "shortPct": 37.6,
-          "oiUsd": 165321556.38,
-          "price": 149.69
+          "oiUsd": 164638020.23,
+          "price": 148.95
         },
         "okx": {
-          "lsRatio4h": 1.4,
-          "lsRatio1d": 1.4,
-          "longPct": 58.3,
-          "shortPct": 41.7,
-          "oiUsd": 45162442.87559999,
-          "price": 149.74
+          "lsRatio4h": 1.41,
+          "lsRatio1d": 1.41,
+          "longPct": 58.5,
+          "shortPct": 41.5,
+          "oiUsd": 44982739.62779999,
+          "price": 148.92
         },
         "bybit": {
           "lsRatio4h": 1.63,
           "lsRatio1d": 1.64,
           "longPct": 62.1,
           "shortPct": 37.9,
-          "oiUsd": 33737426.01,
-          "price": 149.66
+          "oiUsd": 33610786.23,
+          "price": 148.96
         }
       },
       "isNewTop5Long": false,
@@ -1667,16 +1667,16 @@
       ],
       "marketCap": "Crypto",
       "source": "Binance+OKX+Bybit",
-      "price": 2.1699,
-      "oiUsd": 210882024.45,
+      "price": 2.1704,
+      "oiUsd": 210723204.64,
       "lsRatio4h": 1.45,
       "longPct4h": 59.2,
       "shortPct4h": 40.8,
-      "change4h": 0.5,
+      "change4h": 0.4,
       "lsRatio1d": 1.34,
       "longPct1d": 57.3,
       "shortPct1d": 42.7,
-      "change1d": -12.1,
+      "change1d": -12.2,
       "hist4h": {
         "labels": [
           "12-14 08:00",
@@ -1724,7 +1724,7 @@
           2.352,
           2.292,
           2.222,
-          2.17
+          2.171
         ]
       },
       "hist1d": {
@@ -1774,7 +1774,7 @@
           2.506,
           2.296,
           2.335,
-          2.17
+          2.169
         ]
       },
       "venues": {
@@ -1783,15 +1783,15 @@
           "lsRatio1d": 1.04,
           "longPct": 51.0,
           "shortPct": 49.0,
-          "oiUsd": 115964941.05,
-          "price": 2.17
+          "oiUsd": 116049778.12,
+          "price": 2.171
         },
         "okx": {
-          "lsRatio4h": 1.53,
-          "lsRatio1d": 1.53,
-          "longPct": 60.5,
-          "shortPct": 39.5,
-          "oiUsd": 29448314.571000006,
+          "lsRatio4h": 1.52,
+          "lsRatio1d": 1.52,
+          "longPct": 60.3,
+          "shortPct": 39.7,
+          "oiUsd": 29387616.643000003,
           "price": 2.169
         },
         "bybit": {
@@ -1799,7 +1799,7 @@
           "lsRatio1d": 2.04,
           "longPct": 67.1,
           "shortPct": 32.9,
-          "oiUsd": 65468768.83,
+          "oiUsd": 65285809.88,
           "price": 2.17
         }
       },
@@ -1817,16 +1817,16 @@
       ],
       "marketCap": "$117B",
       "source": "Binance+OKX+Bybit",
-      "price": 89.5241,
-      "oiUsd": 208603793.03,
-      "lsRatio4h": 2.41,
-      "longPct4h": 70.7,
-      "shortPct4h": 29.3,
-      "change4h": -21.8,
-      "lsRatio1d": 2.57,
-      "longPct1d": 72.0,
-      "shortPct1d": 28.0,
-      "change1d": 24.3,
+      "price": 89.1408,
+      "oiUsd": 206880777.08,
+      "lsRatio4h": 2.4,
+      "longPct4h": 70.6,
+      "shortPct4h": 29.4,
+      "change4h": -22.0,
+      "lsRatio1d": 2.55,
+      "longPct1d": 71.8,
+      "shortPct1d": 28.2,
+      "change1d": 24.0,
       "hist4h": {
         "labels": [
           "12-14 08:00",
@@ -1846,19 +1846,19 @@
         ],
         "ls": [
           3.13,
-          2.58,
+          2.57,
           1.9,
           2.39,
           2.43,
           2.51,
           2.61,
           2.82,
-          3.64,
+          3.63,
           3.74,
           3.74,
-          3.52,
+          3.51,
           3.31,
-          2.41
+          2.39
         ],
         "price": [
           85.88,
@@ -1874,7 +1874,7 @@
           84.1,
           84.5,
           85.37,
-          89.47
+          89.08
         ]
       },
       "hist1d": {
@@ -1895,7 +1895,7 @@
           "12-16"
         ],
         "ls": [
-          2.06,
+          2.05,
           1.05,
           1.32,
           1.36,
@@ -1908,7 +1908,7 @@
           3.12,
           2.36,
           2.62,
-          2.57
+          2.55
         ],
         "price": [
           106.75,
@@ -1924,7 +1924,7 @@
           86.75,
           87.0,
           81.0,
-          89.52
+          89.15
         ]
       },
       "venues": {
@@ -1933,24 +1933,24 @@
           "lsRatio1d": 3.96,
           "longPct": 79.8,
           "shortPct": 20.2,
-          "oiUsd": 136472277.22,
-          "price": 89.51
+          "oiUsd": 135079964.11,
+          "price": 89.15
         },
         "okx": {
-          "lsRatio4h": 1.1,
-          "lsRatio1d": 1.1,
-          "longPct": 52.4,
-          "shortPct": 47.6,
-          "oiUsd": 52450778.28509999,
-          "price": 89.57
+          "lsRatio4h": 1.08,
+          "lsRatio1d": 1.08,
+          "longPct": 52.0,
+          "shortPct": 48.0,
+          "oiUsd": 52279753.200219996,
+          "price": 89.08
         },
         "bybit": {
           "lsRatio4h": 2.22,
           "lsRatio1d": 2.3,
           "longPct": 69.7,
           "shortPct": 30.3,
-          "oiUsd": 19680737.52,
-          "price": 89.5
+          "oiUsd": 19521059.77,
+          "price": 89.24
         }
       },
       "isNewTop5Long": false,
@@ -1965,8 +1965,8 @@
       "sectors": [],
       "marketCap": "US Equity",
       "source": "Binance+Bybit",
-      "price": 84.0983,
-      "oiUsd": 204592945.09,
+      "price": 84.2222,
+      "oiUsd": 204378134.15,
       "lsRatio4h": 2.17,
       "longPct4h": 68.5,
       "shortPct4h": 31.5,
@@ -2022,7 +2022,7 @@
           82.66,
           82.48,
           82.91,
-          84.1
+          84.22
         ]
       },
       "hist1d": {
@@ -2072,7 +2072,7 @@
           83.26,
           83.1,
           81.9,
-          84.1
+          84.22
         ]
       },
       "venues": {
@@ -2081,16 +2081,16 @@
           "lsRatio1d": 2.21,
           "longPct": 68.9,
           "shortPct": 31.1,
-          "oiUsd": 193131204.47,
-          "price": 84.1
+          "oiUsd": 192891340.78,
+          "price": 84.22
         },
         "bybit": {
           "lsRatio4h": 1.95,
           "lsRatio1d": 1.96,
           "longPct": 66.2,
           "shortPct": 33.8,
-          "oiUsd": 11461740.62,
-          "price": 84.07
+          "oiUsd": 11486793.37,
+          "price": 84.26
         }
       },
       "isNewTop5Long": false,
@@ -2108,16 +2108,16 @@
       ],
       "marketCap": "$3.51T",
       "source": "Binance+OKX+Bybit",
-      "price": 261.1115,
-      "oiUsd": 199092645.38,
+      "price": 260.5527,
+      "oiUsd": 198108710.69,
       "lsRatio4h": 6.09,
       "longPct4h": 85.9,
       "shortPct4h": 14.1,
-      "change4h": 0.9,
+      "change4h": 1.1,
       "lsRatio1d": 6.09,
       "longPct1d": 85.9,
       "shortPct1d": 14.1,
-      "change1d": 7.7,
+      "change1d": 8.1,
       "hist4h": {
         "labels": [
           "12-14 08:00",
@@ -2138,7 +2138,7 @@
         "ls": [
           6.07,
           5.99,
-          5.83,
+          5.82,
           5.68,
           5.64,
           5.63,
@@ -2149,7 +2149,7 @@
           6.07,
           5.89,
           6.05,
-          6.09
+          6.1
         ],
         "price": [
           270.74,
@@ -2165,7 +2165,7 @@
           264.79,
           263.91,
           264.42,
-          261.1
+          260.54
         ]
       },
       "hist1d": {
@@ -2191,15 +2191,15 @@
           4.69,
           4.59,
           4.91,
-          4.16,
-          4.8,
-          4.6,
+          4.15,
+          4.79,
+          4.59,
           4.91,
           5.37,
           5.51,
-          5.6,
+          5.59,
           5.67,
-          6.09
+          6.1
         ],
         "price": [
           291.98,
@@ -2215,7 +2215,7 @@
           270.14,
           268.49,
           261.47,
-          261.11
+          260.52
         ]
       },
       "venues": {
@@ -2224,24 +2224,24 @@
           "lsRatio1d": 6.37,
           "longPct": 86.4,
           "shortPct": 13.6,
-          "oiUsd": 148468577.59,
-          "price": 261.1
+          "oiUsd": 147962825.88,
+          "price": 260.54
         },
         "okx": {
-          "lsRatio4h": 7.86,
-          "lsRatio1d": 7.79,
-          "longPct": 88.6,
-          "shortPct": 11.4,
-          "oiUsd": 25348282.2894,
-          "price": 261.17
+          "lsRatio4h": 8.02,
+          "lsRatio1d": 8.01,
+          "longPct": 88.9,
+          "shortPct": 11.1,
+          "oiUsd": 24988078.003200002,
+          "price": 260.58
         },
         "bybit": {
           "lsRatio4h": 4.03,
           "lsRatio1d": 3.99,
           "longPct": 80.0,
           "shortPct": 20.0,
-          "oiUsd": 25275785.5,
-          "price": 261.12
+          "oiUsd": 25157806.81,
+          "price": 260.6
         }
       },
       "isNewTop5Long": false,
@@ -2258,8 +2258,8 @@
       ],
       "marketCap": "Crypto",
       "source": "Binance+OKX+Bybit",
-      "price": 0.0428,
-      "oiUsd": 181254725.31,
+      "price": 0.0429,
+      "oiUsd": 181780268.02,
       "lsRatio4h": 2.29,
       "longPct4h": 69.6,
       "shortPct4h": 30.4,
@@ -2291,7 +2291,7 @@
           2.29,
           2.29,
           2.32,
-          2.3,
+          2.29,
           2.31,
           2.34,
           2.34,
@@ -2315,7 +2315,7 @@
           0.0448,
           0.0444,
           0.0436,
-          0.0428
+          0.0429
         ]
       },
       "hist1d": {
@@ -2365,7 +2365,7 @@
           0.0479,
           0.0458,
           0.0442,
-          0.0428
+          0.0429
         ]
       },
       "venues": {
@@ -2374,24 +2374,24 @@
           "lsRatio1d": 1.8,
           "longPct": 64.3,
           "shortPct": 35.7,
-          "oiUsd": 99103928.26,
-          "price": 0.0428
+          "oiUsd": 99446386.86,
+          "price": 0.0429
         },
         "okx": {
           "lsRatio4h": 3.31,
-          "lsRatio1d": 3.3,
+          "lsRatio1d": 3.31,
           "longPct": 76.8,
           "shortPct": 23.2,
-          "oiUsd": 37438334.569999985,
-          "price": 0.0428
+          "oiUsd": 37412936.98079999,
+          "price": 0.0429
         },
         "bybit": {
           "lsRatio4h": 3.22,
           "lsRatio1d": 3.26,
           "longPct": 76.5,
           "shortPct": 23.5,
-          "oiUsd": 44712462.48,
-          "price": 0.0428
+          "oiUsd": 44920944.18,
+          "price": 0.0429
         }
       },
       "isNewTop5Long": false,
@@ -2408,16 +2408,16 @@
       ],
       "marketCap": "$825B",
       "source": "Binance+OKX+Bybit",
-      "price": 787.6779,
-      "oiUsd": 177945663.81,
+      "price": 785.8503,
+      "oiUsd": 177550832.34,
       "lsRatio4h": 1.21,
       "longPct4h": 54.7,
       "shortPct4h": 45.3,
-      "change4h": -3.6,
+      "change4h": -3.7,
       "lsRatio1d": 1.23,
-      "longPct1d": 55.1,
-      "shortPct1d": 44.9,
-      "change1d": 18.6,
+      "longPct1d": 55.2,
+      "shortPct1d": 44.8,
+      "change1d": 18.8,
       "hist4h": {
         "labels": [
           "12-14 08:00",
@@ -2438,7 +2438,7 @@
         "ls": [
           1.1,
           1.0,
-          0.83,
+          0.82,
           0.98,
           1.05,
           1.18,
@@ -2465,7 +2465,7 @@
           766.35,
           766.65,
           770.87,
-          787.8
+          785.84
         ]
       },
       "hist1d": {
@@ -2493,7 +2493,7 @@
           1.74,
           2.17,
           2.0,
-          1.24,
+          1.25,
           1.28,
           1.01,
           1.0,
@@ -2515,7 +2515,7 @@
           767.11,
           754.39,
           743.16,
-          787.8
+          785.81
         ]
       },
       "venues": {
@@ -2524,24 +2524,24 @@
           "lsRatio1d": 1.26,
           "longPct": 55.8,
           "shortPct": 44.2,
-          "oiUsd": 114570720.81,
-          "price": 787.7
+          "oiUsd": 114672350.36,
+          "price": 785.84
         },
         "okx": {
-          "lsRatio4h": 0.96,
+          "lsRatio4h": 0.95,
           "lsRatio1d": 0.96,
-          "longPct": 48.9,
-          "shortPct": 51.1,
-          "oiUsd": 38052061.58220005,
-          "price": 787.53
+          "longPct": 49.0,
+          "shortPct": 51.0,
+          "oiUsd": 37614769.66100006,
+          "price": 785.62
         },
         "bybit": {
           "lsRatio4h": 1.68,
           "lsRatio1d": 1.6,
           "longPct": 61.6,
           "shortPct": 38.4,
-          "oiUsd": 25322881.42,
-          "price": 787.8
+          "oiUsd": 25263712.32,
+          "price": 786.24
         }
       },
       "isNewTop5Long": false,
@@ -2556,16 +2556,16 @@
       "sectors": [],
       "marketCap": "US Equity",
       "source": "Binance+OKX",
-      "price": 884.7665,
-      "oiUsd": 170312602.17,
+      "price": 881.9849,
+      "oiUsd": 170087218.59,
       "lsRatio4h": 2.05,
       "longPct4h": 67.2,
       "shortPct4h": 32.8,
-      "change4h": 6.1,
-      "lsRatio1d": 2.95,
-      "longPct1d": 74.7,
-      "shortPct1d": 25.3,
-      "change1d": 37.3,
+      "change4h": 6.0,
+      "lsRatio1d": 2.94,
+      "longPct1d": 74.6,
+      "shortPct1d": 25.4,
+      "change1d": 37.2,
       "hist4h": {
         "labels": [
           "12-14 08:00",
@@ -2597,7 +2597,7 @@
           3.15,
           1.98,
           1.94,
-          2.05
+          2.04
         ],
         "price": [
           904.62,
@@ -2613,7 +2613,7 @@
           878.83,
           874.81,
           871.57,
-          884.96
+          882.1
         ]
       },
       "hist1d": {
@@ -2647,7 +2647,7 @@
           2.44,
           2.42,
           2.21,
-          2.95
+          2.94
         ],
         "price": [
           1056.62,
@@ -2663,7 +2663,7 @@
           909.02,
           896.21,
           831.57,
-          884.96
+          882.05
         ]
       },
       "venues": {
@@ -2672,16 +2672,16 @@
           "lsRatio1d": 3.2,
           "longPct": 76.2,
           "shortPct": 23.8,
-          "oiUsd": 145639721.61,
-          "price": 884.71
+          "oiUsd": 145480872.65,
+          "price": 882.05
         },
         "okx": {
-          "lsRatio4h": 1.91,
-          "lsRatio1d": 1.92,
-          "longPct": 65.7,
-          "shortPct": 34.3,
-          "oiUsd": 24672880.563300017,
-          "price": 885.1
+          "lsRatio4h": 1.9,
+          "lsRatio1d": 1.89,
+          "longPct": 65.4,
+          "shortPct": 34.6,
+          "oiUsd": 24606345.942200016,
+          "price": 881.6
         }
       },
       "isNewTop5Long": false,
@@ -2698,16 +2698,16 @@
       ],
       "marketCap": "Index ETF",
       "source": "Binance+OKX+Bybit",
-      "price": 633.5496,
-      "oiUsd": 160589742.19,
+      "price": 632.5911,
+      "oiUsd": 160442738.96,
       "lsRatio4h": 1.67,
-      "longPct4h": 62.6,
-      "shortPct4h": 37.4,
-      "change4h": -0.6,
+      "longPct4h": 62.5,
+      "shortPct4h": 37.5,
+      "change4h": -0.7,
       "lsRatio1d": 1.7,
       "longPct1d": 62.9,
       "shortPct1d": 37.1,
-      "change1d": 4.5,
+      "change1d": 4.4,
       "hist4h": {
         "labels": [
           "12-14 08:00",
@@ -2755,7 +2755,7 @@
           634.22,
           633.3,
           634.51,
-          633.49
+          632.58
         ]
       },
       "hist1d": {
@@ -2805,7 +2805,7 @@
           642.26,
           636.22,
           626.26,
-          633.49
+          632.55
         ]
       },
       "venues": {
@@ -2814,24 +2814,24 @@
           "lsRatio1d": 1.64,
           "longPct": 62.1,
           "shortPct": 37.9,
-          "oiUsd": 111693837.68,
-          "price": 633.51
+          "oiUsd": 111668643.81,
+          "price": 632.55
         },
         "okx": {
-          "lsRatio4h": 1.96,
-          "lsRatio1d": 1.96,
-          "longPct": 66.2,
-          "shortPct": 33.8,
-          "oiUsd": 27374425.539600022,
-          "price": 633.64
+          "lsRatio4h": 1.95,
+          "lsRatio1d": 1.95,
+          "longPct": 66.1,
+          "shortPct": 33.9,
+          "oiUsd": 27395104.482600022,
+          "price": 632.65
         },
         "bybit": {
           "lsRatio4h": 1.55,
           "lsRatio1d": 1.72,
           "longPct": 63.2,
           "shortPct": 36.8,
-          "oiUsd": 21521478.97,
-          "price": 633.64
+          "oiUsd": 21378990.67,
+          "price": 632.73
         }
       },
       "isNewTop5Long": false,
@@ -2846,8 +2846,8 @@
       "sectors": [],
       "marketCap": "Crypto",
       "source": "Binance+Bybit",
-      "price": 3613.8697,
-      "oiUsd": 156848752.2,
+      "price": 3614.9902,
+      "oiUsd": 156912853.13,
       "lsRatio4h": 1.75,
       "longPct4h": 63.6,
       "shortPct4h": 36.4,
@@ -2903,7 +2903,7 @@
           3676.22,
           3662.91,
           3644.18,
-          3615.28
+          3614.52
         ]
       },
       "hist1d": {
@@ -2930,7 +2930,7 @@
           1.81,
           1.88,
           1.84,
-          1.74,
+          1.75,
           1.83,
           1.76,
           1.73,
@@ -2953,7 +2953,7 @@
           3716.63,
           3648.85,
           3680.24,
-          3615.27
+          3613.75
         ]
       },
       "venues": {
@@ -2962,16 +2962,16 @@
           "lsRatio1d": 0.94,
           "longPct": 48.5,
           "shortPct": 51.5,
-          "oiUsd": 41638839.17,
-          "price": 3615.28
+          "oiUsd": 41618826.67,
+          "price": 3614.52
         },
         "bybit": {
           "lsRatio4h": 2.24,
           "lsRatio1d": 2.24,
           "longPct": 69.2,
           "shortPct": 30.9,
-          "oiUsd": 115209913.03,
-          "price": 3613.36
+          "oiUsd": 115294026.46,
+          "price": 3615.16
         }
       },
       "isNewTop5Long": false,
@@ -2988,8 +2988,8 @@
       ],
       "marketCap": "Crypto",
       "source": "Binance+OKX+Bybit",
-      "price": 0.2794,
-      "oiUsd": 126068064.33,
+      "price": 0.2793,
+      "oiUsd": 126017843.1,
       "lsRatio4h": 1.58,
       "longPct4h": 61.2,
       "shortPct4h": 38.8,
@@ -3045,7 +3045,7 @@
           0.2807,
           0.2828,
           0.2825,
-          0.2794
+          0.2793
         ]
       },
       "hist1d": {
@@ -3095,7 +3095,7 @@
           0.2763,
           0.2784,
           0.2789,
-          0.2794
+          0.2793
         ]
       },
       "venues": {
@@ -3104,15 +3104,15 @@
           "lsRatio1d": 1.37,
           "longPct": 57.9,
           "shortPct": 42.1,
-          "oiUsd": 57609372.97,
-          "price": 0.2794
+          "oiUsd": 57556683.45,
+          "price": 0.2793
         },
         "okx": {
           "lsRatio4h": 0.79,
           "lsRatio1d": 0.79,
-          "longPct": 44.1,
-          "shortPct": 55.9,
-          "oiUsd": 17775123.607100002,
+          "longPct": 44.0,
+          "shortPct": 56.0,
+          "oiUsd": 17777872.5949,
           "price": 0.2794
         },
         "bybit": {
@@ -3120,7 +3120,7 @@
           "lsRatio1d": 2.62,
           "longPct": 72.4,
           "shortPct": 27.6,
-          "oiUsd": 50683567.75,
+          "oiUsd": 50683287.06,
           "price": 0.2793
         }
       },
@@ -3138,16 +3138,16 @@
       ],
       "marketCap": "Crypto",
       "source": "Binance+OKX+Bybit",
-      "price": 3.7286,
-      "oiUsd": 104843789.96,
-      "lsRatio4h": 1.46,
-      "longPct4h": 59.3,
-      "shortPct4h": 40.7,
-      "change4h": -1.2,
+      "price": 3.7332,
+      "oiUsd": 104959711.54,
+      "lsRatio4h": 1.45,
+      "longPct4h": 59.2,
+      "shortPct4h": 40.8,
+      "change4h": -1.4,
       "lsRatio1d": 1.56,
       "longPct1d": 60.9,
       "shortPct1d": 39.1,
-      "change1d": 2.1,
+      "change1d": 1.9,
       "hist4h": {
         "labels": [
           "12-14 08:00",
@@ -3195,7 +3195,7 @@
           3.865,
           3.824,
           3.787,
-          3.728
+          3.733
         ]
       },
       "hist1d": {
@@ -3245,7 +3245,7 @@
           3.959,
           3.795,
           3.799,
-          3.729
+          3.733
         ]
       },
       "venues": {
@@ -3254,24 +3254,24 @@
           "lsRatio1d": 1.43,
           "longPct": 58.8,
           "shortPct": 41.2,
-          "oiUsd": 65584660.09,
-          "price": 3.729
+          "oiUsd": 65685113.93,
+          "price": 3.733
         },
         "okx": {
-          "lsRatio4h": 1.74,
-          "lsRatio1d": 1.74,
-          "longPct": 63.5,
-          "shortPct": 36.5,
-          "oiUsd": 18926841.549,
-          "price": 3.728
+          "lsRatio4h": 1.73,
+          "lsRatio1d": 1.73,
+          "longPct": 63.3,
+          "shortPct": 36.7,
+          "oiUsd": 18894857.264,
+          "price": 3.733
         },
         "bybit": {
           "lsRatio4h": 1.81,
           "lsRatio1d": 1.88,
           "longPct": 65.2,
           "shortPct": 34.8,
-          "oiUsd": 20332288.32,
-          "price": 3.728
+          "oiUsd": 20379740.35,
+          "price": 3.734
         }
       },
       "isNewTop5Long": false,
@@ -3286,8 +3286,8 @@
       "sectors": [],
       "marketCap": "Crypto",
       "source": "Binance+Bybit",
-      "price": 0.0035,
-      "oiUsd": 101712027.7,
+      "price": 0.0036,
+      "oiUsd": 101926766.87,
       "lsRatio4h": 1.72,
       "longPct4h": 63.3,
       "shortPct4h": 36.7,
@@ -3343,7 +3343,7 @@
           0.0035,
           0.0035,
           0.0036,
-          0.0035
+          0.0036
         ]
       },
       "hist1d": {
@@ -3373,7 +3373,7 @@
           2.3,
           2.34,
           2.32,
-          1.98,
+          1.97,
           2.05,
           2.1,
           2.1,
@@ -3393,7 +3393,7 @@
           0.0036,
           0.0035,
           0.0035,
-          0.0035
+          0.0036
         ]
       },
       "venues": {
@@ -3402,16 +3402,16 @@
           "lsRatio1d": 1.47,
           "longPct": 59.5,
           "shortPct": 40.5,
-          "oiUsd": 66642000.93,
-          "price": 0.0035
+          "oiUsd": 66791005.69,
+          "price": 0.0036
         },
         "bybit": {
           "lsRatio4h": 2.8,
           "lsRatio1d": 2.9,
           "longPct": 74.4,
           "shortPct": 25.6,
-          "oiUsd": 35070026.77,
-          "price": 0.0035
+          "oiUsd": 35135761.18,
+          "price": 0.0036
         }
       },
       "isNewTop5Long": false,
@@ -3428,8 +3428,8 @@
       ],
       "marketCap": "Crypto",
       "source": "Binance+OKX+Bybit",
-      "price": 40.3876,
-      "oiUsd": 100021033.19,
+      "price": 40.4644,
+      "oiUsd": 100117341.02,
       "lsRatio4h": 2.01,
       "longPct4h": 66.8,
       "shortPct4h": 33.2,
@@ -3460,7 +3460,7 @@
           1.94,
           1.84,
           1.82,
-          1.83,
+          1.84,
           1.88,
           1.94,
           1.98,
@@ -3485,7 +3485,7 @@
           41.85,
           42.23,
           41.07,
-          40.4
+          40.48
         ]
       },
       "hist1d": {
@@ -3535,7 +3535,7 @@
           40.0,
           39.6,
           40.64,
-          40.4
+          40.47
         ]
       },
       "venues": {
@@ -3544,24 +3544,24 @@
           "lsRatio1d": 1.7,
           "longPct": 62.9,
           "shortPct": 37.0,
-          "oiUsd": 42555554.0,
-          "price": 40.4
+          "oiUsd": 42561437.03,
+          "price": 40.48
         },
         "okx": {
           "lsRatio4h": 1.61,
           "lsRatio1d": 1.61,
           "longPct": 61.7,
           "shortPct": 38.3,
-          "oiUsd": 16118295.079999998,
-          "price": 40.4
+          "oiUsd": 16125828.795999998,
+          "price": 40.46
         },
         "bybit": {
           "lsRatio4h": 2.2,
           "lsRatio1d": 2.01,
           "longPct": 66.8,
           "shortPct": 33.2,
-          "oiUsd": 41347184.11,
-          "price": 40.37
+          "oiUsd": 41430075.19,
+          "price": 40.45
         }
       },
       "isNewTop5Long": false,
@@ -3578,16 +3578,16 @@
       ],
       "marketCap": "$42B",
       "source": "Binance+OKX+Bybit",
-      "price": 39.6442,
-      "oiUsd": 98431971.69,
+      "price": 39.591,
+      "oiUsd": 98383801.08,
       "lsRatio4h": 3.88,
       "longPct4h": 79.5,
       "shortPct4h": 20.5,
-      "change4h": 0.0,
-      "lsRatio1d": 3.76,
-      "longPct1d": 79.0,
-      "shortPct1d": 21.0,
-      "change1d": 3.3,
+      "change4h": -0.0,
+      "lsRatio1d": 3.74,
+      "longPct1d": 78.9,
+      "shortPct1d": 21.1,
+      "change1d": 2.8,
       "hist4h": {
         "labels": [
           "12-14 08:00",
@@ -3606,18 +3606,18 @@
           "12-16 12:00"
         ],
         "ls": [
-          3.62,
+          3.61,
           3.74,
           3.67,
           3.65,
           3.66,
           3.57,
-          3.7,
+          3.69,
           3.56,
           3.77,
           3.84,
           3.75,
-          3.89,
+          3.88,
           3.88,
           3.88
         ],
@@ -3635,7 +3635,7 @@
           40.95,
           40.82,
           40.45,
-          39.66
+          39.6
         ]
       },
       "hist1d": {
@@ -3656,7 +3656,7 @@
           "12-16"
         ],
         "ls": [
-          3.64,
+          3.63,
           3.92,
           3.57,
           3.5,
@@ -3669,7 +3669,7 @@
           3.6,
           3.62,
           3.64,
-          3.76
+          3.74
         ],
         "price": [
           46.14,
@@ -3685,7 +3685,7 @@
           45.37,
           43.06,
           40.28,
-          39.65
+          39.58
         ]
       },
       "venues": {
@@ -3694,24 +3694,24 @@
           "lsRatio1d": 3.94,
           "longPct": 79.7,
           "shortPct": 20.3,
-          "oiUsd": 67960799.98,
-          "price": 39.64
+          "oiUsd": 67721357.82,
+          "price": 39.59
         },
         "okx": {
-          "lsRatio4h": 3.98,
-          "lsRatio1d": 4.01,
-          "longPct": 80.1,
-          "shortPct": 19.9,
-          "oiUsd": 20435670.28,
-          "price": 39.66
+          "lsRatio4h": 3.97,
+          "lsRatio1d": 3.92,
+          "longPct": 79.7,
+          "shortPct": 20.3,
+          "oiUsd": 20581687.076000005,
+          "price": 39.58
         },
         "bybit": {
           "lsRatio4h": 2.46,
           "lsRatio1d": 2.54,
           "longPct": 71.8,
           "shortPct": 28.2,
-          "oiUsd": 10035501.43,
-          "price": 39.64
+          "oiUsd": 10080756.18,
+          "price": 39.62
         }
       },
       "isNewTop5Long": false,
@@ -3728,16 +3728,16 @@
       ],
       "marketCap": "Crypto",
       "source": "Binance+OKX+Bybit",
-      "price": 0.5176,
-      "oiUsd": 97152041.3,
+      "price": 0.5181,
+      "oiUsd": 97050939.68,
       "lsRatio4h": 2.13,
       "longPct4h": 68.1,
       "shortPct4h": 31.9,
-      "change4h": 0.0,
+      "change4h": 0.1,
       "lsRatio1d": 2.13,
       "longPct1d": 68.1,
       "shortPct1d": 31.9,
-      "change1d": 1.4,
+      "change1d": 1.3,
       "hist4h": {
         "labels": [
           "12-14 08:00",
@@ -3758,7 +3758,7 @@
         "ls": [
           2.05,
           2.06,
-          2.05,
+          2.04,
           2.11,
           2.1,
           2.1,
@@ -3785,7 +3785,7 @@
           0.5356,
           0.5328,
           0.5216,
-          0.5178
+          0.5182
         ]
       },
       "hist1d": {
@@ -3835,7 +3835,7 @@
           0.5772,
           0.5527,
           0.5303,
-          0.5178
+          0.518
         ]
       },
       "venues": {
@@ -3844,24 +3844,24 @@
           "lsRatio1d": 1.61,
           "longPct": 61.6,
           "shortPct": 38.4,
-          "oiUsd": 46251403.16,
-          "price": 0.5178
+          "oiUsd": 46277669.5,
+          "price": 0.518
         },
         "okx": {
-          "lsRatio4h": 2.4,
-          "lsRatio1d": 2.42,
-          "longPct": 70.8,
-          "shortPct": 29.2,
-          "oiUsd": 14776151.8606,
-          "price": 0.5178
+          "lsRatio4h": 2.41,
+          "lsRatio1d": 2.41,
+          "longPct": 70.7,
+          "shortPct": 29.3,
+          "oiUsd": 14695409.344,
+          "price": 0.5181
         },
         "bybit": {
           "lsRatio4h": 3.07,
           "lsRatio1d": 3.07,
           "longPct": 75.4,
           "shortPct": 24.6,
-          "oiUsd": 36124486.28,
-          "price": 0.5173
+          "oiUsd": 36077860.84,
+          "price": 0.5182
         }
       },
       "isNewTop5Long": false,
@@ -3876,12 +3876,12 @@
       "sectors": [],
       "marketCap": "Crypto",
       "source": "Binance+OKX+Bybit",
-      "price": 4.5211,
-      "oiUsd": 95421669.34,
+      "price": 4.5189,
+      "oiUsd": 95393991.47,
       "lsRatio4h": 0.55,
       "longPct4h": 35.3,
       "shortPct4h": 64.7,
-      "change4h": 1.1,
+      "change4h": 1.3,
       "lsRatio1d": 0.54,
       "longPct1d": 34.9,
       "shortPct1d": 65.1,
@@ -3933,7 +3933,7 @@
           4.3986,
           4.3485,
           4.6784,
-          4.5251
+          4.5181
         ]
       },
       "hist1d": {
@@ -3983,7 +3983,7 @@
           4.8882,
           4.9157,
           4.4123,
-          4.5245
+          4.518
         ]
       },
       "venues": {
@@ -3992,24 +3992,24 @@
           "lsRatio1d": 0.56,
           "longPct": 35.9,
           "shortPct": 64.1,
-          "oiUsd": 50595507.45,
-          "price": 4.5219
+          "oiUsd": 50619292.2,
+          "price": 4.5242
         },
         "okx": {
           "lsRatio4h": 0.48,
           "lsRatio1d": 0.48,
           "longPct": 32.3,
           "shortPct": 67.7,
-          "oiUsd": 21063070.231500007,
-          "price": 4.5227
+          "oiUsd": 21050660.698400006,
+          "price": 4.52
         },
         "bybit": {
           "lsRatio4h": 0.52,
           "lsRatio1d": 0.54,
           "longPct": 35.2,
           "shortPct": 64.8,
-          "oiUsd": 23763091.66,
-          "price": 4.5179
+          "oiUsd": 23724038.57,
+          "price": 4.5068
         }
       },
       "isNewTop5Long": false,
@@ -4026,16 +4026,16 @@
       ],
       "marketCap": "Crypto",
       "source": "Binance+OKX+Bybit",
-      "price": 6.7644,
-      "oiUsd": 94440424.99,
-      "lsRatio4h": 1.83,
-      "longPct4h": 64.7,
-      "shortPct4h": 35.3,
-      "change4h": 0.5,
-      "lsRatio1d": 1.88,
-      "longPct1d": 65.3,
-      "shortPct1d": 34.7,
-      "change1d": -3.0,
+      "price": 6.7847,
+      "oiUsd": 94356212.39,
+      "lsRatio4h": 1.82,
+      "longPct4h": 64.6,
+      "shortPct4h": 35.4,
+      "change4h": 0.1,
+      "lsRatio1d": 1.87,
+      "longPct1d": 65.2,
+      "shortPct1d": 34.8,
+      "change1d": -3.4,
       "hist4h": {
         "labels": [
           "12-14 08:00",
@@ -4062,7 +4062,7 @@
           1.92,
           1.89,
           1.88,
-          1.8,
+          1.79,
           1.79,
           1.87,
           1.83,
@@ -4083,7 +4083,7 @@
           7.037,
           7.028,
           6.948,
-          6.768
+          6.784
         ]
       },
       "hist1d": {
@@ -4117,7 +4117,7 @@
           1.96,
           1.92,
           1.94,
-          1.88
+          1.87
         ],
         "price": [
           8.594,
@@ -4133,7 +4133,7 @@
           7.206,
           6.889,
           6.928,
-          6.764
+          6.785
         ]
       },
       "venues": {
@@ -4142,24 +4142,24 @@
           "lsRatio1d": 1.42,
           "longPct": 58.8,
           "shortPct": 41.2,
-          "oiUsd": 48259191.81,
-          "price": 6.767
+          "oiUsd": 48361620.98,
+          "price": 6.785
         },
         "okx": {
-          "lsRatio4h": 2.23,
-          "lsRatio1d": 2.24,
-          "longPct": 69.1,
-          "shortPct": 30.9,
-          "oiUsd": 14361776.6352,
-          "price": 6.763
+          "lsRatio4h": 2.19,
+          "lsRatio1d": 2.18,
+          "longPct": 68.5,
+          "shortPct": 31.5,
+          "oiUsd": 14092983.052499998,
+          "price": 6.783
         },
         "bybit": {
           "lsRatio4h": 2.65,
           "lsRatio1d": 2.77,
           "longPct": 73.4,
           "shortPct": 26.6,
-          "oiUsd": 31819456.54,
-          "price": 6.761
+          "oiUsd": 31901608.36,
+          "price": 6.785
         }
       },
       "isNewTop5Long": false,
@@ -4176,8 +4176,8 @@
       ],
       "marketCap": "Crypto",
       "source": "Binance+OKX+Bybit",
-      "price": 0.1179,
-      "oiUsd": 93658980.8,
+      "price": 0.1181,
+      "oiUsd": 93815067.72,
       "lsRatio4h": 2.1,
       "longPct4h": 67.7,
       "shortPct4h": 32.3,
@@ -4233,7 +4233,7 @@
           0.1219,
           0.1209,
           0.1197,
-          0.1179
+          0.1182
         ]
       },
       "hist1d": {
@@ -4283,7 +4283,7 @@
           0.1236,
           0.1177,
           0.1196,
-          0.1179
+          0.1182
         ]
       },
       "venues": {
@@ -4292,24 +4292,24 @@
           "lsRatio1d": 1.77,
           "longPct": 63.9,
           "shortPct": 36.1,
-          "oiUsd": 46727066.37,
-          "price": 0.1179
+          "oiUsd": 46819784.18,
+          "price": 0.118
         },
         "okx": {
           "lsRatio4h": 2.47,
           "lsRatio1d": 2.47,
           "longPct": 71.2,
           "shortPct": 28.8,
-          "oiUsd": 17250502.419999998,
-          "price": 0.1179
+          "oiUsd": 17289076.8,
+          "price": 0.1181
         },
         "bybit": {
           "lsRatio4h": 2.58,
           "lsRatio1d": 2.54,
           "longPct": 71.7,
           "shortPct": 28.3,
-          "oiUsd": 29681412.01,
-          "price": 0.1179
+          "oiUsd": 29706206.74,
+          "price": 0.1181
         }
       },
       "isNewTop5Long": false,
@@ -4326,15 +4326,15 @@
       ],
       "marketCap": "Crypto",
       "source": "Binance+OKX+Bybit",
-      "price": 0.099,
-      "oiUsd": 93098169.65,
+      "price": 0.0993,
+      "oiUsd": 93182042.74,
       "lsRatio4h": 1.83,
       "longPct4h": 64.7,
       "shortPct4h": 35.3,
-      "change4h": 0.2,
-      "lsRatio1d": 1.98,
-      "longPct1d": 66.4,
-      "shortPct1d": 33.6,
+      "change4h": 0.1,
+      "lsRatio1d": 1.99,
+      "longPct1d": 66.5,
+      "shortPct1d": 33.5,
       "change1d": 1.0,
       "hist4h": {
         "labels": [
@@ -4354,16 +4354,16 @@
           "12-16 12:00"
         ],
         "ls": [
-          2.02,
+          2.03,
           2.02,
           2.03,
           2.04,
-          1.94,
+          1.95,
           1.95,
           1.97,
-          1.98,
-          2.12,
-          2.04,
+          1.99,
+          2.13,
+          2.05,
           2.02,
           1.92,
           1.83,
@@ -4383,7 +4383,7 @@
           0.0973,
           0.0967,
           0.099,
-          0.0991
+          0.0993
         ]
       },
       "hist1d": {
@@ -4404,18 +4404,18 @@
           "12-16"
         ],
         "ls": [
-          1.81,
+          1.82,
           1.93,
           1.69,
-          1.65,
+          1.66,
           1.72,
           1.65,
           1.46,
           1.91,
-          1.98,
-          1.86,
+          1.99,
+          1.87,
           2.1,
-          2.0,
+          2.01,
           1.97,
           1.98
         ],
@@ -4433,7 +4433,7 @@
           0.1009,
           0.0992,
           0.0966,
-          0.0991
+          0.0993
         ]
       },
       "venues": {
@@ -4442,24 +4442,24 @@
           "lsRatio1d": 1.73,
           "longPct": 63.3,
           "shortPct": 36.7,
-          "oiUsd": 47469528.96,
-          "price": 0.099
+          "oiUsd": 47375163.28,
+          "price": 0.0993
         },
         "okx": {
-          "lsRatio4h": 1.31,
+          "lsRatio4h": 1.3,
           "lsRatio1d": 1.3,
-          "longPct": 56.4,
-          "shortPct": 43.6,
-          "oiUsd": 10275586.0368,
-          "price": 0.099
+          "longPct": 56.5,
+          "shortPct": 43.5,
+          "oiUsd": 10195503.1838,
+          "price": 0.0993
         },
         "bybit": {
           "lsRatio4h": 2.68,
           "lsRatio1d": 2.77,
           "longPct": 73.5,
           "shortPct": 26.5,
-          "oiUsd": 35353054.65,
-          "price": 0.099
+          "oiUsd": 35611376.28,
+          "price": 0.0992
         }
       },
       "isNewTop5Long": false,
@@ -4474,16 +4474,16 @@
       "sectors": [],
       "marketCap": "US Equity",
       "source": "Binance+OKX+Bybit",
-      "price": 125.5449,
-      "oiUsd": 88361131.01,
+      "price": 125.3115,
+      "oiUsd": 88416505.12,
       "lsRatio4h": 1.26,
       "longPct4h": 55.7,
       "shortPct4h": 44.3,
       "change4h": 3.2,
-      "lsRatio1d": 1.3,
-      "longPct1d": 56.5,
-      "shortPct1d": 43.5,
-      "change1d": 9.1,
+      "lsRatio1d": 1.29,
+      "longPct1d": 56.4,
+      "shortPct1d": 43.6,
+      "change1d": 8.8,
       "hist4h": {
         "labels": [
           "12-14 08:00",
@@ -4531,7 +4531,7 @@
           121.87,
           122.42,
           122.26,
-          125.57
+          125.26
         ]
       },
       "hist1d": {
@@ -4557,7 +4557,7 @@
           1.0,
           1.03,
           1.07,
-          1.04,
+          1.03,
           1.2,
           1.18,
           1.21,
@@ -4581,7 +4581,7 @@
           128.29,
           126.04,
           116.5,
-          125.64
+          125.31
         ]
       },
       "venues": {
@@ -4590,24 +4590,24 @@
           "lsRatio1d": 1.24,
           "longPct": 55.5,
           "shortPct": 44.5,
-          "oiUsd": 65630225.67,
-          "price": 125.52
+          "oiUsd": 65728992.14,
+          "price": 125.31
         },
         "okx": {
-          "lsRatio4h": 1.68,
-          "lsRatio1d": 1.71,
-          "longPct": 63.2,
-          "shortPct": 36.8,
-          "oiUsd": 15271168.052000001,
-          "price": 125.63
+          "lsRatio4h": 1.69,
+          "lsRatio1d": 1.69,
+          "longPct": 62.8,
+          "shortPct": 37.2,
+          "oiUsd": 15215180.151600001,
+          "price": 125.25
         },
         "bybit": {
           "lsRatio4h": 1.16,
           "lsRatio1d": 1.04,
           "longPct": 51.0,
           "shortPct": 49.0,
-          "oiUsd": 7459737.29,
-          "price": 125.59
+          "oiUsd": 7472332.83,
+          "price": 125.45
         }
       },
       "isNewTop5Long": false,
@@ -4622,8 +4622,8 @@
       "sectors": [],
       "marketCap": "Crypto",
       "source": "Binance+Bybit",
-      "price": 3613.7499,
-      "oiUsd": 87027791.96,
+      "price": 3613.6637,
+      "oiUsd": 87055680.52,
       "lsRatio4h": 2.05,
       "longPct4h": 67.2,
       "shortPct4h": 32.8,
@@ -4679,7 +4679,7 @@
           3673.41,
           3661.23,
           3642.31,
-          3613.92
+          3613.9
         ]
       },
       "hist1d": {
@@ -4729,7 +4729,7 @@
           3714.51,
           3644.75,
           3678.51,
-          3613.92
+          3613.9
         ]
       },
       "venues": {
@@ -4738,16 +4738,16 @@
           "lsRatio1d": 2.02,
           "longPct": 66.9,
           "shortPct": 33.1,
-          "oiUsd": 64673769.44,
-          "price": 3614.41
+          "oiUsd": 64691701.12,
+          "price": 3613.9
         },
         "bybit": {
           "lsRatio4h": 1.78,
           "lsRatio1d": 1.74,
           "longPct": 63.6,
           "shortPct": 36.4,
-          "oiUsd": 22354022.52,
-          "price": 3611.84
+          "oiUsd": 22363979.4,
+          "price": 3612.98
         }
       },
       "isNewTop5Long": false,
@@ -4762,8 +4762,8 @@
       "sectors": [],
       "marketCap": "US Equity",
       "source": "Binance+OKX+Bybit",
-      "price": 87.2507,
-      "oiUsd": 86694975.78,
+      "price": 86.7343,
+      "oiUsd": 86090267.57,
       "lsRatio4h": 1.58,
       "longPct4h": 61.2,
       "shortPct4h": 38.8,
@@ -4800,7 +4800,7 @@
           1.53,
           1.52,
           1.59,
-          1.55,
+          1.56,
           1.59,
           1.68,
           1.58
@@ -4819,7 +4819,7 @@
           87.59,
           86.59,
           87.32,
-          87.19
+          86.77
         ]
       },
       "hist1d": {
@@ -4869,7 +4869,7 @@
           85.96,
           85.94,
           84.88,
-          87.18
+          86.77
         ]
       },
       "venues": {
@@ -4878,24 +4878,24 @@
           "lsRatio1d": 1.44,
           "longPct": 59.0,
           "shortPct": 41.0,
-          "oiUsd": 69915314.97,
-          "price": 87.26
+          "oiUsd": 69353924.64,
+          "price": 86.73
         },
         "okx": {
           "lsRatio4h": 3.01,
-          "lsRatio1d": 3.02,
-          "longPct": 75.1,
-          "shortPct": 24.9,
-          "oiUsd": 3355116.6395,
-          "price": 87.18
+          "lsRatio1d": 3.04,
+          "longPct": 75.2,
+          "shortPct": 24.8,
+          "oiUsd": 3343265.3664,
+          "price": 86.68
         },
         "bybit": {
           "lsRatio4h": 2.26,
           "lsRatio1d": 2.04,
           "longPct": 67.1,
           "shortPct": 32.9,
-          "oiUsd": 13424544.17,
-          "price": 87.22
+          "oiUsd": 13393077.56,
+          "price": 86.77
         }
       },
       "isNewTop5Long": false,
@@ -4910,8 +4910,8 @@
       "sectors": [],
       "marketCap": "Crypto",
       "source": "Binance+Bybit",
-      "price": 0.0421,
-      "oiUsd": 83328404.49,
+      "price": 0.042,
+      "oiUsd": 83197208.18,
       "lsRatio4h": 0.37,
       "longPct4h": 26.9,
       "shortPct4h": 73.1,
@@ -4967,7 +4967,7 @@
           0.0417,
           0.0404,
           0.0426,
-          0.0421
+          0.042
         ]
       },
       "hist1d": {
@@ -5017,7 +5017,7 @@
           0.0378,
           0.0413,
           0.0416,
-          0.0421
+          0.042
         ]
       },
       "venues": {
@@ -5026,15 +5026,15 @@
           "lsRatio1d": 0.38,
           "longPct": 27.5,
           "shortPct": 72.5,
-          "oiUsd": 65757139.33,
-          "price": 0.0421
+          "oiUsd": 65646826.17,
+          "price": 0.042
         },
         "bybit": {
           "lsRatio4h": 0.37,
           "lsRatio1d": 0.4,
           "longPct": 28.4,
           "shortPct": 71.6,
-          "oiUsd": 17571265.16,
+          "oiUsd": 17550382.01,
           "price": 0.042
         }
       },
@@ -5052,16 +5052,16 @@
       ],
       "marketCap": "$311B",
       "source": "Binance+OKX+Bybit",
-      "price": 52.2145,
-      "oiUsd": 82573428.16,
+      "price": 52.1975,
+      "oiUsd": 82451923.8,
       "lsRatio4h": 4.92,
       "longPct4h": 83.1,
       "shortPct4h": 16.9,
-      "change4h": 1.8,
-      "lsRatio1d": 4.95,
-      "longPct1d": 83.2,
-      "shortPct1d": 16.8,
-      "change1d": 3.5,
+      "change4h": 1.6,
+      "lsRatio1d": 4.92,
+      "longPct1d": 83.1,
+      "shortPct1d": 16.9,
+      "change1d": 3.3,
       "hist4h": {
         "labels": [
           "12-14 08:00",
@@ -5093,7 +5093,7 @@
           4.88,
           4.9,
           4.83,
-          4.9
+          4.89
         ],
         "price": [
           54.68,
@@ -5109,7 +5109,7 @@
           52.49,
           52.56,
           52.89,
-          52.22
+          52.21
         ]
       },
       "hist1d": {
@@ -5143,7 +5143,7 @@
           4.58,
           4.58,
           4.77,
-          4.93
+          4.92
         ],
         "price": [
           62.92,
@@ -5159,7 +5159,7 @@
           54.9,
           52.34,
           51.17,
-          52.22
+          52.21
         ]
       },
       "venues": {
@@ -5168,24 +5168,24 @@
           "lsRatio1d": 4.67,
           "longPct": 82.4,
           "shortPct": 17.6,
-          "oiUsd": 49971981.74,
+          "oiUsd": 49926866.8,
           "price": 52.22
         },
         "okx": {
-          "lsRatio4h": 6.66,
-          "lsRatio1d": 6.66,
-          "longPct": 87.0,
-          "shortPct": 13.0,
-          "oiUsd": 17490532.735,
-          "price": 52.22
+          "lsRatio4h": 6.62,
+          "lsRatio1d": 6.62,
+          "longPct": 86.9,
+          "shortPct": 13.1,
+          "oiUsd": 17439839.7,
+          "price": 52.2
         },
         "bybit": {
           "lsRatio4h": 4.12,
           "lsRatio1d": 4.33,
           "longPct": 81.2,
           "shortPct": 18.8,
-          "oiUsd": 15110913.69,
-          "price": 52.19
+          "oiUsd": 15085217.3,
+          "price": 52.12
         }
       },
       "isNewTop5Long": false,
@@ -5202,12 +5202,12 @@
       ],
       "marketCap": "Index ETF",
       "source": "Binance+OKX+Bybit",
-      "price": 691.1124,
-      "oiUsd": 81532896.31,
+      "price": 690.5877,
+      "oiUsd": 81357358.87,
       "lsRatio4h": 1.62,
       "longPct4h": 61.8,
       "shortPct4h": 38.2,
-      "change4h": -0.7,
+      "change4h": -0.6,
       "lsRatio1d": 1.65,
       "longPct1d": 62.3,
       "shortPct1d": 37.7,
@@ -5238,9 +5238,9 @@
           1.46,
           1.4,
           1.44,
-          1.61,
+          1.62,
           1.7,
-          1.67,
+          1.66,
           1.73,
           1.63,
           1.62
@@ -5259,7 +5259,7 @@
           694.41,
           693.62,
           693.56,
-          691.28
+          690.74
         ]
       },
       "hist1d": {
@@ -5309,7 +5309,7 @@
           708.85,
           701.08,
           688.73,
-          691.25
+          690.69
         ]
       },
       "venues": {
@@ -5318,24 +5318,24 @@
           "lsRatio1d": 1.66,
           "longPct": 62.4,
           "shortPct": 37.6,
-          "oiUsd": 52304173.47,
-          "price": 691.28
+          "oiUsd": 52076138.84,
+          "price": 690.74
         },
         "okx": {
-          "lsRatio4h": 3.2,
-          "lsRatio1d": 3.21,
-          "longPct": 76.2,
-          "shortPct": 23.8,
-          "oiUsd": 9223989.5088,
-          "price": 691.23
+          "lsRatio4h": 3.22,
+          "lsRatio1d": 3.22,
+          "longPct": 76.3,
+          "shortPct": 23.7,
+          "oiUsd": 9222636.226400001,
+          "price": 690.81
         },
         "bybit": {
           "lsRatio4h": 1.54,
           "lsRatio1d": 1.26,
           "longPct": 55.7,
           "shortPct": 44.3,
-          "oiUsd": 20004733.33,
-          "price": 690.62
+          "oiUsd": 20058583.8,
+          "price": 690.09
         }
       },
       "isNewTop5Long": false,
@@ -5352,16 +5352,16 @@
       ],
       "marketCap": "$5.10T",
       "source": "Binance+OKX+Bybit",
-      "price": 324.7336,
-      "oiUsd": 78045670.42,
+      "price": 324.9958,
+      "oiUsd": 78136237.5,
       "lsRatio4h": 0.96,
-      "longPct4h": 48.9,
-      "shortPct4h": 51.1,
-      "change4h": 3.8,
+      "longPct4h": 49.0,
+      "shortPct4h": 51.0,
+      "change4h": 4.0,
       "lsRatio1d": 0.91,
       "longPct1d": 47.6,
       "shortPct1d": 52.4,
-      "change1d": 7.8,
+      "change1d": 7.9,
       "hist4h": {
         "labels": [
           "12-14 08:00",
@@ -5409,7 +5409,7 @@
           329.87,
           329.31,
           328.97,
-          324.77
+          325.04
         ]
       },
       "hist1d": {
@@ -5430,7 +5430,7 @@
           "12-16"
         ],
         "ls": [
-          0.59,
+          0.58,
           0.7,
           0.68,
           0.72,
@@ -5459,7 +5459,7 @@
           339.64,
           334.27,
           327.87,
-          324.77
+          325.02
         ]
       },
       "venues": {
@@ -5468,28 +5468,178 @@
           "lsRatio1d": 0.86,
           "longPct": 46.3,
           "shortPct": 53.7,
-          "oiUsd": 48076561.07,
-          "price": 324.76
+          "oiUsd": 48170512.1,
+          "price": 325.03
         },
         "okx": {
-          "lsRatio4h": 0.93,
-          "lsRatio1d": 0.93,
-          "longPct": 48.2,
-          "shortPct": 51.8,
-          "oiUsd": 15303890.67200001,
-          "price": 324.75
+          "lsRatio4h": 0.94,
+          "lsRatio1d": 0.94,
+          "longPct": 48.4,
+          "shortPct": 51.6,
+          "oiUsd": 15373359.44740001,
+          "price": 324.97
         },
         "bybit": {
           "lsRatio4h": 1.08,
           "lsRatio1d": 1.05,
           "longPct": 51.2,
           "shortPct": 48.8,
-          "oiUsd": 14665218.68,
-          "price": 324.63
+          "oiUsd": 14592365.95,
+          "price": 324.91
         }
       },
       "isNewTop5Long": false,
       "isNewTop5Short": true
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "okxId": "AVAX-USDT-SWAP",
+      "name": "Avalanche",
+      "assetClass": "CRYPTO",
+      "isNdx": false,
+      "sectors": [
+        "major_crypto"
+      ],
+      "marketCap": "Crypto",
+      "source": "Binance+OKX+Bybit",
+      "price": 5.527,
+      "oiUsd": 77991495.74,
+      "lsRatio4h": 1.62,
+      "longPct4h": 61.8,
+      "shortPct4h": 38.2,
+      "change4h": -1.2,
+      "lsRatio1d": 1.64,
+      "longPct1d": 62.1,
+      "shortPct1d": 37.9,
+      "change1d": -3.6,
+      "hist4h": {
+        "labels": [
+          "12-14 08:00",
+          "12-14 12:00",
+          "12-14 16:00",
+          "12-14 20:00",
+          "12-15 00:00",
+          "12-15 04:00",
+          "12-15 08:00",
+          "12-15 12:00",
+          "12-15 16:00",
+          "12-15 20:00",
+          "12-16 00:00",
+          "12-16 04:00",
+          "12-16 08:00",
+          "12-16 12:00"
+        ],
+        "ls": [
+          1.79,
+          1.78,
+          1.71,
+          1.71,
+          1.7,
+          1.67,
+          1.66,
+          1.66,
+          1.66,
+          1.63,
+          1.64,
+          1.65,
+          1.64,
+          1.62
+        ],
+        "price": [
+          5.686,
+          5.731,
+          5.667,
+          5.562,
+          5.517,
+          5.468,
+          5.51,
+          5.513,
+          5.601,
+          5.499,
+          5.581,
+          5.637,
+          5.601,
+          5.527
+        ]
+      },
+      "hist1d": {
+        "labels": [
+          "12-03",
+          "12-04",
+          "12-05",
+          "12-06",
+          "12-07",
+          "12-08",
+          "12-09",
+          "12-10",
+          "12-11",
+          "12-12",
+          "12-13",
+          "12-14",
+          "12-15",
+          "12-16"
+        ],
+        "ls": [
+          1.96,
+          1.86,
+          1.71,
+          1.74,
+          1.7,
+          1.76,
+          1.69,
+          1.78,
+          1.77,
+          1.78,
+          1.91,
+          1.84,
+          1.7,
+          1.64
+        ],
+        "price": [
+          6.234,
+          5.438,
+          5.353,
+          5.668,
+          5.569,
+          5.676,
+          5.775,
+          5.584,
+          5.68,
+          5.713,
+          5.744,
+          5.562,
+          5.499,
+          5.527
+        ]
+      },
+      "venues": {
+        "binance": {
+          "lsRatio4h": 1.35,
+          "lsRatio1d": 1.36,
+          "longPct": 57.7,
+          "shortPct": 42.3,
+          "oiUsd": 40478171.92,
+          "price": 5.528
+        },
+        "okx": {
+          "lsRatio4h": 1.63,
+          "lsRatio1d": 1.62,
+          "longPct": 61.9,
+          "shortPct": 38.1,
+          "oiUsd": 7625104.031800001,
+          "price": 5.526
+        },
+        "bybit": {
+          "lsRatio4h": 2.1,
+          "lsRatio1d": 2.14,
+          "longPct": 68.2,
+          "shortPct": 31.8,
+          "oiUsd": 29888219.79,
+          "price": 5.526
+        }
+      },
+      "isNewTop5Long": false,
+      "isNewTop5Short": false
     },
     {
       "symbol": "WLDUSDT",
@@ -5502,8 +5652,8 @@
       ],
       "marketCap": "Crypto",
       "source": "Binance+OKX+Bybit",
-      "price": 0.186,
-      "oiUsd": 77914796.53,
+      "price": 0.1862,
+      "oiUsd": 77932546.83,
       "lsRatio4h": 1.63,
       "longPct4h": 62.0,
       "shortPct4h": 38.0,
@@ -5511,7 +5661,7 @@
       "lsRatio1d": 1.72,
       "longPct1d": 63.2,
       "shortPct1d": 36.8,
-      "change1d": -3.3,
+      "change1d": -3.2,
       "hist4h": {
         "labels": [
           "12-14 08:00",
@@ -5618,15 +5768,15 @@
           "lsRatio1d": 1.21,
           "longPct": 54.7,
           "shortPct": 45.3,
-          "oiUsd": 38833824.03,
-          "price": 0.1861
+          "oiUsd": 38858853.34,
+          "price": 0.1862
         },
         "okx": {
-          "lsRatio4h": 2.24,
-          "lsRatio1d": 2.24,
-          "longPct": 69.1,
-          "shortPct": 30.9,
-          "oiUsd": 12076979.07,
+          "lsRatio4h": 2.25,
+          "lsRatio1d": 2.25,
+          "longPct": 69.2,
+          "shortPct": 30.8,
+          "oiUsd": 12030506.412,
           "price": 0.186
         },
         "bybit": {
@@ -5634,158 +5784,8 @@
           "lsRatio1d": 2.67,
           "longPct": 72.7,
           "shortPct": 27.3,
-          "oiUsd": 27003993.43,
-          "price": 0.1859
-        }
-      },
-      "isNewTop5Long": false,
-      "isNewTop5Short": false
-    },
-    {
-      "symbol": "AVAXUSDT",
-      "okxId": "AVAX-USDT-SWAP",
-      "name": "Avalanche",
-      "assetClass": "CRYPTO",
-      "isNdx": false,
-      "sectors": [
-        "major_crypto"
-      ],
-      "marketCap": "Crypto",
-      "source": "Binance+OKX+Bybit",
-      "price": 5.5107,
-      "oiUsd": 77786260.58,
-      "lsRatio4h": 1.62,
-      "longPct4h": 61.9,
-      "shortPct4h": 38.1,
-      "change4h": -1.1,
-      "lsRatio1d": 1.65,
-      "longPct1d": 62.2,
-      "shortPct1d": 37.8,
-      "change1d": -3.5,
-      "hist4h": {
-        "labels": [
-          "12-14 08:00",
-          "12-14 12:00",
-          "12-14 16:00",
-          "12-14 20:00",
-          "12-15 00:00",
-          "12-15 04:00",
-          "12-15 08:00",
-          "12-15 12:00",
-          "12-15 16:00",
-          "12-15 20:00",
-          "12-16 00:00",
-          "12-16 04:00",
-          "12-16 08:00",
-          "12-16 12:00"
-        ],
-        "ls": [
-          1.79,
-          1.78,
-          1.72,
-          1.71,
-          1.7,
-          1.67,
-          1.66,
-          1.66,
-          1.66,
-          1.63,
-          1.64,
-          1.65,
-          1.64,
-          1.62
-        ],
-        "price": [
-          5.686,
-          5.731,
-          5.667,
-          5.562,
-          5.517,
-          5.468,
-          5.51,
-          5.513,
-          5.601,
-          5.499,
-          5.581,
-          5.637,
-          5.601,
-          5.513
-        ]
-      },
-      "hist1d": {
-        "labels": [
-          "12-03",
-          "12-04",
-          "12-05",
-          "12-06",
-          "12-07",
-          "12-08",
-          "12-09",
-          "12-10",
-          "12-11",
-          "12-12",
-          "12-13",
-          "12-14",
-          "12-15",
-          "12-16"
-        ],
-        "ls": [
-          1.96,
-          1.86,
-          1.71,
-          1.74,
-          1.7,
-          1.76,
-          1.69,
-          1.78,
-          1.77,
-          1.78,
-          1.91,
-          1.84,
-          1.7,
-          1.64
-        ],
-        "price": [
-          6.234,
-          5.438,
-          5.353,
-          5.668,
-          5.569,
-          5.676,
-          5.775,
-          5.584,
-          5.68,
-          5.713,
-          5.744,
-          5.562,
-          5.499,
-          5.511
-        ]
-      },
-      "venues": {
-        "binance": {
-          "lsRatio4h": 1.35,
-          "lsRatio1d": 1.36,
-          "longPct": 57.7,
-          "shortPct": 42.3,
-          "oiUsd": 40350847.61,
-          "price": 5.511
-        },
-        "okx": {
-          "lsRatio4h": 1.64,
-          "lsRatio1d": 1.64,
-          "longPct": 62.1,
-          "shortPct": 37.9,
-          "oiUsd": 7613785.4339000005,
-          "price": 5.512
-        },
-        "bybit": {
-          "lsRatio4h": 2.1,
-          "lsRatio1d": 2.14,
-          "longPct": 68.2,
-          "shortPct": 31.8,
-          "oiUsd": 29821627.54,
-          "price": 5.51
+          "oiUsd": 27043187.08,
+          "price": 0.1862
         }
       },
       "isNewTop5Long": false,
@@ -5802,8 +5802,8 @@
       ],
       "marketCap": "Crypto",
       "source": "Binance+OKX+Bybit",
-      "price": 83.9331,
-      "oiUsd": 77496486.22,
+      "price": 84.2376,
+      "oiUsd": 77733757.12,
       "lsRatio4h": 1.38,
       "longPct4h": 57.9,
       "shortPct4h": 42.1,
@@ -5859,7 +5859,7 @@
           87.19,
           86.83,
           85.87,
-          83.91
+          84.25
         ]
       },
       "hist1d": {
@@ -5909,7 +5909,7 @@
           90.01,
           86.62,
           85.77,
-          83.93
+          84.24
         ]
       },
       "venues": {
@@ -5918,24 +5918,24 @@
           "lsRatio1d": 1.18,
           "longPct": 54.0,
           "shortPct": 46.0,
-          "oiUsd": 38608362.33,
-          "price": 83.93
+          "oiUsd": 38727225.58,
+          "price": 84.24
         },
         "okx": {
           "lsRatio4h": 1.76,
           "lsRatio1d": 1.76,
-          "longPct": 63.7,
-          "shortPct": 36.3,
-          "oiUsd": 11820755.959600005,
-          "price": 83.95
+          "longPct": 63.8,
+          "shortPct": 36.2,
+          "oiUsd": 11831424.163200006,
+          "price": 84.27
         },
         "bybit": {
           "lsRatio4h": 1.69,
           "lsRatio1d": 1.7,
           "longPct": 63.0,
           "shortPct": 37.0,
-          "oiUsd": 27067367.93,
-          "price": 83.93
+          "oiUsd": 27175107.38,
+          "price": 84.22
         }
       },
       "isNewTop5Long": false,
@@ -5950,16 +5950,16 @@
       "sectors": [],
       "marketCap": "Crypto",
       "source": "Binance+OKX+Bybit",
-      "price": 0.3831,
-      "oiUsd": 74260093.16,
+      "price": 0.3838,
+      "oiUsd": 74411264.35,
       "lsRatio4h": 1.43,
       "longPct4h": 58.9,
       "shortPct4h": 41.1,
       "change4h": 3.0,
       "lsRatio1d": 1.34,
-      "longPct1d": 57.2,
-      "shortPct1d": 42.8,
-      "change1d": 3.3,
+      "longPct1d": 57.3,
+      "shortPct1d": 42.7,
+      "change1d": 3.4,
       "hist4h": {
         "labels": [
           "12-14 08:00",
@@ -6007,7 +6007,7 @@
           0.392,
           0.3911,
           0.388,
-          0.3831
+          0.3838
         ]
       },
       "hist1d": {
@@ -6057,7 +6057,7 @@
           0.3954,
           0.3808,
           0.3935,
-          0.3831
+          0.3839
         ]
       },
       "venues": {
@@ -6066,24 +6066,24 @@
           "lsRatio1d": 1.13,
           "longPct": 53.1,
           "shortPct": 46.9,
-          "oiUsd": 47728406.62,
-          "price": 0.3831
+          "oiUsd": 47828888.64,
+          "price": 0.3839
         },
         "okx": {
-          "lsRatio4h": 1.22,
-          "lsRatio1d": 1.22,
-          "longPct": 55.0,
-          "shortPct": 45.0,
-          "oiUsd": 4358495.955,
-          "price": 0.383
+          "lsRatio4h": 1.23,
+          "lsRatio1d": 1.23,
+          "longPct": 55.2,
+          "shortPct": 44.8,
+          "oiUsd": 4361130.5256,
+          "price": 0.3837
         },
         "bybit": {
           "lsRatio4h": 2.02,
           "lsRatio1d": 1.99,
           "longPct": 66.6,
           "shortPct": 33.4,
-          "oiUsd": 22173190.58,
-          "price": 0.383
+          "oiUsd": 22221245.18,
+          "price": 0.3837
         }
       },
       "isNewTop5Long": false,
@@ -6098,16 +6098,16 @@
       "sectors": [],
       "marketCap": "US Equity",
       "source": "Binance+OKX+Bybit",
-      "price": 120.5641,
-      "oiUsd": 73457527.7,
+      "price": 120.4616,
+      "oiUsd": 73436909.64,
       "lsRatio4h": 1.33,
       "longPct4h": 57.0,
       "shortPct4h": 43.0,
-      "change4h": -1.5,
-      "lsRatio1d": 1.38,
-      "longPct1d": 58.0,
-      "shortPct1d": 42.0,
-      "change1d": -7.9,
+      "change4h": -1.4,
+      "lsRatio1d": 1.39,
+      "longPct1d": 58.1,
+      "shortPct1d": 41.9,
+      "change1d": -7.7,
       "hist4h": {
         "labels": [
           "12-14 08:00",
@@ -6139,7 +6139,7 @@
           1.38,
           1.35,
           1.34,
-          1.32
+          1.33
         ],
         "price": [
           141.43,
@@ -6155,7 +6155,7 @@
           120.81,
           120.58,
           120.39,
-          120.57
+          120.45
         ]
       },
       "hist1d": {
@@ -6189,7 +6189,7 @@
           1.14,
           1.45,
           1.65,
-          1.38
+          1.39
         ],
         "price": [
           156.75,
@@ -6205,7 +6205,7 @@
           142.4,
           140.29,
           117.79,
-          120.57
+          120.46
         ]
       },
       "venues": {
@@ -6214,24 +6214,24 @@
           "lsRatio1d": 1.39,
           "longPct": 58.2,
           "shortPct": 41.8,
-          "oiUsd": 29933734.25,
-          "price": 120.57
+          "oiUsd": 29949638.35,
+          "price": 120.45
         },
         "okx": {
-          "lsRatio4h": 1.0,
-          "lsRatio1d": 1.0,
-          "longPct": 50.1,
-          "shortPct": 49.9,
-          "oiUsd": 9080190.8592,
-          "price": 120.56
+          "lsRatio4h": 1.02,
+          "lsRatio1d": 1.02,
+          "longPct": 50.4,
+          "shortPct": 49.6,
+          "oiUsd": 9078384.6909,
+          "price": 120.43
         },
         "bybit": {
           "lsRatio4h": 1.42,
           "lsRatio1d": 1.5,
           "longPct": 60.0,
           "shortPct": 40.0,
-          "oiUsd": 34443602.59,
-          "price": 120.56
+          "oiUsd": 34408886.6,
+          "price": 120.48
         }
       },
       "isNewTop5Long": false,
@@ -6248,16 +6248,16 @@
       ],
       "marketCap": "$88B",
       "source": "Binance+OKX+Bybit",
-      "price": 52.2428,
-      "oiUsd": 72622869.9,
-      "lsRatio4h": 2.7,
-      "longPct4h": 73.0,
-      "shortPct4h": 27.0,
-      "change4h": 5.0,
-      "lsRatio1d": 2.62,
-      "longPct1d": 72.4,
-      "shortPct1d": 27.6,
-      "change1d": 11.6,
+      "price": 52.1039,
+      "oiUsd": 73313958.1,
+      "lsRatio4h": 2.69,
+      "longPct4h": 72.9,
+      "shortPct4h": 27.1,
+      "change4h": 4.9,
+      "lsRatio1d": 2.61,
+      "longPct1d": 72.3,
+      "shortPct1d": 27.7,
+      "change1d": 11.4,
       "hist4h": {
         "labels": [
           "12-14 08:00",
@@ -6305,7 +6305,7 @@
           56.73,
           56.34,
           55.8,
-          52.22
+          52.12
         ]
       },
       "hist1d": {
@@ -6333,13 +6333,13 @@
           2.38,
           2.19,
           2.02,
-          1.67,
+          1.66,
           1.97,
           2.32,
           2.48,
           2.41,
           2.35,
-          2.62
+          2.61
         ],
         "price": [
           72.28,
@@ -6355,7 +6355,7 @@
           62.07,
           58.61,
           55.66,
-          52.23
+          52.12
         ]
       },
       "venues": {
@@ -6364,24 +6364,24 @@
           "lsRatio1d": 2.59,
           "longPct": 72.2,
           "shortPct": 27.8,
-          "oiUsd": 47091652.92,
-          "price": 52.24
+          "oiUsd": 47783453.52,
+          "price": 52.1
         },
         "okx": {
-          "lsRatio4h": 2.83,
-          "lsRatio1d": 2.83,
-          "longPct": 73.9,
-          "shortPct": 26.1,
-          "oiUsd": 11309389.4403,
-          "price": 52.22
+          "lsRatio4h": 2.8,
+          "lsRatio1d": 2.81,
+          "longPct": 73.7,
+          "shortPct": 26.3,
+          "oiUsd": 11363791.8772,
+          "price": 52.1
         },
         "bybit": {
           "lsRatio4h": 2.43,
           "lsRatio1d": 2.54,
           "longPct": 71.7,
           "shortPct": 28.3,
-          "oiUsd": 14221827.54,
-          "price": 52.27
+          "oiUsd": 14166712.7,
+          "price": 52.12
         }
       },
       "isNewTop5Long": false,
@@ -6396,16 +6396,16 @@
       "sectors": [],
       "marketCap": "US Equity",
       "source": "Binance+OKX+Bybit",
-      "price": 47.0328,
-      "oiUsd": 70500330.77,
+      "price": 47.4525,
+      "oiUsd": 71391938.27,
       "lsRatio4h": 1.39,
       "longPct4h": 58.1,
       "shortPct4h": 41.9,
-      "change4h": 15.0,
+      "change4h": 14.8,
       "lsRatio1d": 1.2,
       "longPct1d": 54.6,
       "shortPct1d": 45.4,
-      "change1d": 7.9,
+      "change1d": 7.6,
       "hist4h": {
         "labels": [
           "12-14 08:00",
@@ -6453,7 +6453,7 @@
           51.25,
           50.84,
           49.88,
-          46.91
+          47.48
         ]
       },
       "hist1d": {
@@ -6503,7 +6503,7 @@
           48.1,
           52.12,
           55.08,
-          46.99
+          47.51
         ]
       },
       "venues": {
@@ -6512,24 +6512,24 @@
           "lsRatio1d": 1.12,
           "longPct": 52.9,
           "shortPct": 47.1,
-          "oiUsd": 46309150.16,
-          "price": 47.07
+          "oiUsd": 46994565.48,
+          "price": 47.46
         },
         "okx": {
-          "lsRatio4h": 1.78,
-          "lsRatio1d": 1.78,
-          "longPct": 64.0,
-          "shortPct": 36.0,
-          "oiUsd": 13718277.781999996,
-          "price": 46.94
+          "lsRatio4h": 1.77,
+          "lsRatio1d": 1.76,
+          "longPct": 63.8,
+          "shortPct": 36.2,
+          "oiUsd": 13854780.752999997,
+          "price": 47.49
         },
         "bybit": {
           "lsRatio4h": 1.24,
           "lsRatio1d": 1.0,
           "longPct": 50.1,
           "shortPct": 49.9,
-          "oiUsd": 10472902.83,
-          "price": 46.99
+          "oiUsd": 10542592.04,
+          "price": 47.37
         }
       },
       "isNewTop5Long": false,
@@ -6546,16 +6546,16 @@
       ],
       "marketCap": "Crypto",
       "source": "Binance+OKX+Bybit",
-      "price": 177.1683,
-      "oiUsd": 68743848.15,
+      "price": 177.7264,
+      "oiUsd": 68974046.9,
       "lsRatio4h": 1.6,
-      "longPct4h": 61.5,
-      "shortPct4h": 38.5,
-      "change4h": 2.0,
+      "longPct4h": 61.6,
+      "shortPct4h": 38.4,
+      "change4h": 2.2,
       "lsRatio1d": 1.65,
       "longPct1d": 62.3,
       "shortPct1d": 37.7,
-      "change1d": 2.8,
+      "change1d": 2.9,
       "hist4h": {
         "labels": [
           "12-14 08:00",
@@ -6586,7 +6586,7 @@
           1.67,
           1.65,
           1.65,
-          1.57,
+          1.56,
           1.6
         ],
         "price": [
@@ -6603,7 +6603,7 @@
           181.05,
           181.84,
           178.25,
-          177.17
+          177.82
         ]
       },
       "hist1d": {
@@ -6625,15 +6625,15 @@
         ],
         "ls": [
           2.21,
-          2.3,
-          2.17,
-          1.87,
+          2.29,
+          2.16,
+          1.86,
           1.66,
           1.71,
           1.73,
           1.82,
           1.61,
-          1.57,
+          1.56,
           1.72,
           1.68,
           1.61,
@@ -6653,7 +6653,7 @@
           186.43,
           181.45,
           179.1,
-          177.17
+          177.81
         ]
       },
       "venues": {
@@ -6662,24 +6662,24 @@
           "lsRatio1d": 1.58,
           "longPct": 61.3,
           "shortPct": 38.7,
-          "oiUsd": 34548176.63,
-          "price": 177.19
+          "oiUsd": 34834346.48,
+          "price": 177.68
         },
         "okx": {
-          "lsRatio4h": 1.91,
+          "lsRatio4h": 1.92,
           "lsRatio1d": 1.92,
           "longPct": 65.7,
           "shortPct": 34.3,
-          "oiUsd": 14989352.549599996,
-          "price": 177.18
+          "oiUsd": 14918750.114399996,
+          "price": 177.83
         },
         "bybit": {
           "lsRatio4h": 1.68,
           "lsRatio1d": 1.61,
           "longPct": 61.6,
           "shortPct": 38.4,
-          "oiUsd": 19206318.97,
-          "price": 177.12
+          "oiUsd": 19220950.31,
+          "price": 177.73
         }
       },
       "isNewTop5Long": false,
@@ -6696,16 +6696,16 @@
       ],
       "marketCap": "Crypto",
       "source": "Binance+OKX+Bybit",
-      "price": 147.2723,
-      "oiUsd": 67718155.43,
+      "price": 147.639,
+      "oiUsd": 67833576.28,
       "lsRatio4h": 1.47,
       "longPct4h": 59.5,
       "shortPct4h": 40.5,
-      "change4h": -0.5,
+      "change4h": -0.4,
       "lsRatio1d": 1.62,
       "longPct1d": 61.8,
       "shortPct1d": 38.2,
-      "change1d": -5.3,
+      "change1d": -5.2,
       "hist4h": {
         "labels": [
           "12-14 08:00",
@@ -6731,8 +6731,8 @@
           1.74,
           1.74,
           1.67,
-          1.65,
           1.66,
+          1.67,
           1.65,
           1.63,
           1.51,
@@ -6753,7 +6753,7 @@
           150.88,
           151.25,
           151.52,
-          147.19
+          147.65
         ]
       },
       "hist1d": {
@@ -6787,7 +6787,7 @@
           1.63,
           1.63,
           1.72,
-          1.61
+          1.62
         ],
         "price": [
           175.71,
@@ -6803,7 +6803,7 @@
           148.21,
           144.4,
           144.5,
-          147.22
+          147.65
         ]
       },
       "venues": {
@@ -6812,27 +6812,175 @@
           "lsRatio1d": 1.17,
           "longPct": 54.0,
           "shortPct": 46.0,
-          "oiUsd": 34007167.08,
-          "price": 147.22
+          "oiUsd": 34059254.38,
+          "price": 147.64
         },
         "okx": {
-          "lsRatio4h": 1.39,
-          "lsRatio1d": 1.39,
-          "longPct": 58.2,
-          "shortPct": 41.8,
-          "oiUsd": 10137813.644,
-          "price": 147.29
+          "lsRatio4h": 1.4,
+          "lsRatio1d": 1.4,
+          "longPct": 58.3,
+          "shortPct": 41.7,
+          "oiUsd": 10147583.0648,
+          "price": 147.61
         },
         "bybit": {
           "lsRatio4h": 2.29,
           "lsRatio1d": 2.93,
           "longPct": 74.6,
           "shortPct": 25.4,
-          "oiUsd": 23573174.71,
-          "price": 147.34
+          "oiUsd": 23626738.84,
+          "price": 147.65
         }
       },
       "isNewTop5Long": false,
+      "isNewTop5Short": false
+    },
+    {
+      "symbol": "KORUUSDT",
+      "okxId": "KORU-USDT-SWAP",
+      "name": "KORU",
+      "assetClass": "US_STOCK",
+      "isNdx": false,
+      "sectors": [],
+      "marketCap": "US Equity",
+      "source": "Binance+OKX+Bybit",
+      "price": 5.8018,
+      "oiUsd": 65289335.42,
+      "lsRatio4h": 3.78,
+      "longPct4h": 79.1,
+      "shortPct4h": 20.9,
+      "change4h": 5.7,
+      "lsRatio1d": 3.93,
+      "longPct1d": 79.7,
+      "shortPct1d": 20.3,
+      "change1d": 40.5,
+      "hist4h": {
+        "labels": [
+          "12-14 08:00",
+          "12-14 12:00",
+          "12-14 16:00",
+          "12-14 20:00",
+          "12-15 00:00",
+          "12-15 04:00",
+          "12-15 08:00",
+          "12-15 12:00",
+          "12-15 16:00",
+          "12-15 20:00",
+          "12-16 00:00",
+          "12-16 04:00",
+          "12-16 08:00",
+          "12-16 12:00"
+        ],
+        "ls": [
+          2.98,
+          3.02,
+          3.26,
+          2.96,
+          2.88,
+          3.63,
+          3.66,
+          3.47,
+          3.79,
+          3.78,
+          3.99,
+          3.72,
+          3.61,
+          3.78
+        ],
+        "price": [
+          6.506,
+          6.722,
+          6.492,
+          6.45,
+          5.597,
+          5.844,
+          5.734,
+          5.739,
+          5.745,
+          5.45,
+          5.86,
+          5.832,
+          5.799,
+          5.802
+        ]
+      },
+      "hist1d": {
+        "labels": [
+          "12-03",
+          "12-04",
+          "12-05",
+          "12-06",
+          "12-07",
+          "12-08",
+          "12-09",
+          "12-10",
+          "12-11",
+          "12-12",
+          "12-13",
+          "12-14",
+          "12-15",
+          "12-16"
+        ],
+        "ls": [
+          1.66,
+          1.47,
+          2.25,
+          2.32,
+          2.26,
+          2.48,
+          2.59,
+          2.38,
+          2.8,
+          2.85,
+          2.96,
+          2.86,
+          2.87,
+          3.92
+        ],
+        "price": [
+          9.1,
+          6.884,
+          7.23,
+          7.698,
+          6.933,
+          7.205,
+          7.93,
+          6.551,
+          6.697,
+          6.706,
+          6.665,
+          6.45,
+          5.45,
+          5.801
+        ]
+      },
+      "venues": {
+        "binance": {
+          "lsRatio4h": 4.44,
+          "lsRatio1d": 4.59,
+          "longPct": 82.1,
+          "shortPct": 17.9,
+          "oiUsd": 51174233.02,
+          "price": 5.802
+        },
+        "okx": {
+          "lsRatio4h": 2.68,
+          "lsRatio1d": 2.67,
+          "longPct": 72.8,
+          "shortPct": 27.2,
+          "oiUsd": 7298874.10668,
+          "price": 5.802
+        },
+        "bybit": {
+          "lsRatio4h": 2.02,
+          "lsRatio1d": 2.2,
+          "longPct": 68.7,
+          "shortPct": 31.3,
+          "oiUsd": 6816228.29,
+          "price": 5.8
+        }
+      },
+      "isNewTop5Long": true,
       "isNewTop5Short": false
     },
     {
@@ -6846,16 +6994,16 @@
       ],
       "marketCap": "Crypto",
       "source": "Binance+OKX+Bybit",
-      "price": 0.8062,
-      "oiUsd": 65789970.8,
+      "price": 0.8012,
+      "oiUsd": 65252363.96,
       "lsRatio4h": 1.58,
       "longPct4h": 61.2,
       "shortPct4h": 38.8,
-      "change4h": 0.1,
+      "change4h": -0.1,
       "lsRatio1d": 1.52,
       "longPct1d": 60.3,
       "shortPct1d": 39.7,
-      "change1d": -8.7,
+      "change1d": -8.9,
       "hist4h": {
         "labels": [
           "12-14 08:00",
@@ -6884,10 +7032,10 @@
           1.66,
           1.67,
           1.68,
-          1.69,
+          1.7,
           1.62,
           1.58,
-          1.58
+          1.57
         ],
         "price": [
           0.824,
@@ -6903,7 +7051,7 @@
           0.793,
           0.8092,
           0.8092,
-          0.8058
+          0.801
         ]
       },
       "hist1d": {
@@ -6953,7 +7101,7 @@
           0.731,
           0.729,
           0.759,
-          0.8056
+          0.8006
         ]
       },
       "venues": {
@@ -6962,175 +7110,27 @@
           "lsRatio1d": 1.43,
           "longPct": 58.8,
           "shortPct": 41.2,
-          "oiUsd": 33985813.87,
-          "price": 0.8062
+          "oiUsd": 33684456.37,
+          "price": 0.8008
         },
         "okx": {
-          "lsRatio4h": 1.16,
-          "lsRatio1d": 1.16,
-          "longPct": 53.8,
-          "shortPct": 46.2,
-          "oiUsd": 13943787.6474,
-          "price": 0.8063
+          "lsRatio4h": 1.15,
+          "lsRatio1d": 1.15,
+          "longPct": 53.4,
+          "shortPct": 46.6,
+          "oiUsd": 13846772.3492,
+          "price": 0.8013
         },
         "bybit": {
           "lsRatio4h": 2.0,
           "lsRatio1d": 2.16,
           "longPct": 68.4,
           "shortPct": 31.6,
-          "oiUsd": 17860369.28,
-          "price": 0.806
+          "oiUsd": 17721135.24,
+          "price": 0.802
         }
       },
       "isNewTop5Long": false,
-      "isNewTop5Short": false
-    },
-    {
-      "symbol": "KORUUSDT",
-      "okxId": "KORU-USDT-SWAP",
-      "name": "KORU",
-      "assetClass": "US_STOCK",
-      "isNdx": false,
-      "sectors": [],
-      "marketCap": "US Equity",
-      "source": "Binance+OKX+Bybit",
-      "price": 5.8164,
-      "oiUsd": 65762231.61,
-      "lsRatio4h": 3.78,
-      "longPct4h": 79.1,
-      "shortPct4h": 20.9,
-      "change4h": 5.9,
-      "lsRatio1d": 3.93,
-      "longPct1d": 79.7,
-      "shortPct1d": 20.3,
-      "change1d": 40.7,
-      "hist4h": {
-        "labels": [
-          "12-14 08:00",
-          "12-14 12:00",
-          "12-14 16:00",
-          "12-14 20:00",
-          "12-15 00:00",
-          "12-15 04:00",
-          "12-15 08:00",
-          "12-15 12:00",
-          "12-15 16:00",
-          "12-15 20:00",
-          "12-16 00:00",
-          "12-16 04:00",
-          "12-16 08:00",
-          "12-16 12:00"
-        ],
-        "ls": [
-          2.98,
-          3.02,
-          3.27,
-          2.96,
-          2.88,
-          3.64,
-          3.66,
-          3.48,
-          3.8,
-          3.79,
-          4.0,
-          3.73,
-          3.61,
-          3.8
-        ],
-        "price": [
-          6.506,
-          6.722,
-          6.492,
-          6.45,
-          5.597,
-          5.844,
-          5.734,
-          5.739,
-          5.745,
-          5.45,
-          5.86,
-          5.832,
-          5.799,
-          5.822
-        ]
-      },
-      "hist1d": {
-        "labels": [
-          "12-03",
-          "12-04",
-          "12-05",
-          "12-06",
-          "12-07",
-          "12-08",
-          "12-09",
-          "12-10",
-          "12-11",
-          "12-12",
-          "12-13",
-          "12-14",
-          "12-15",
-          "12-16"
-        ],
-        "ls": [
-          1.66,
-          1.47,
-          2.25,
-          2.32,
-          2.27,
-          2.48,
-          2.59,
-          2.38,
-          2.8,
-          2.85,
-          2.96,
-          2.86,
-          2.87,
-          3.93
-        ],
-        "price": [
-          9.1,
-          6.884,
-          7.23,
-          7.698,
-          6.933,
-          7.205,
-          7.93,
-          6.551,
-          6.697,
-          6.706,
-          6.665,
-          6.45,
-          5.45,
-          5.821
-        ]
-      },
-      "venues": {
-        "binance": {
-          "lsRatio4h": 4.44,
-          "lsRatio1d": 4.59,
-          "longPct": 82.1,
-          "shortPct": 17.9,
-          "oiUsd": 51627086.39,
-          "price": 5.817
-        },
-        "okx": {
-          "lsRatio4h": 2.73,
-          "lsRatio1d": 2.72,
-          "longPct": 73.1,
-          "shortPct": 26.9,
-          "oiUsd": 7323023.351000001,
-          "price": 5.818
-        },
-        "bybit": {
-          "lsRatio4h": 2.02,
-          "lsRatio1d": 2.2,
-          "longPct": 68.7,
-          "shortPct": 31.3,
-          "oiUsd": 6812121.87,
-          "price": 5.81
-        }
-      },
-      "isNewTop5Long": true,
       "isNewTop5Short": false
     },
     {
@@ -7142,15 +7142,15 @@
       "sectors": [],
       "marketCap": "Crypto",
       "source": "Binance+OKX+Bybit",
-      "price": 0.0401,
-      "oiUsd": 63779186.11,
+      "price": 0.04,
+      "oiUsd": 63752095.49,
       "lsRatio4h": 1.74,
       "longPct4h": 63.5,
       "shortPct4h": 36.5,
       "change4h": 1.9,
       "lsRatio1d": 1.7,
-      "longPct1d": 62.9,
-      "shortPct1d": 37.1,
+      "longPct1d": 63.0,
+      "shortPct1d": 37.0,
       "change1d": 10.0,
       "hist4h": {
         "labels": [
@@ -7199,7 +7199,7 @@
           0.0444,
           0.0413,
           0.0415,
-          0.0401
+          0.04
         ]
       },
       "hist1d": {
@@ -7249,7 +7249,7 @@
           0.0384,
           0.0422,
           0.0436,
-          0.0401
+          0.04
         ]
       },
       "venues": {
@@ -7258,24 +7258,24 @@
           "lsRatio1d": 1.15,
           "longPct": 53.5,
           "shortPct": 46.5,
-          "oiUsd": 29652698.98,
-          "price": 0.0401
+          "oiUsd": 29604053.35,
+          "price": 0.04
         },
         "okx": {
-          "lsRatio4h": 2.24,
-          "lsRatio1d": 2.25,
+          "lsRatio4h": 2.25,
+          "lsRatio1d": 2.24,
           "longPct": 69.2,
           "shortPct": 30.8,
-          "oiUsd": 11936810.25827,
-          "price": 0.0401
+          "oiUsd": 11927404.40892,
+          "price": 0.04
         },
         "bybit": {
           "lsRatio4h": 2.75,
           "lsRatio1d": 2.59,
           "longPct": 72.2,
           "shortPct": 27.8,
-          "oiUsd": 22189676.87,
-          "price": 0.04
+          "oiUsd": 22220637.73,
+          "price": 0.0401
         }
       },
       "isNewTop5Long": false,
@@ -7290,16 +7290,16 @@
       "sectors": [],
       "marketCap": "Crypto",
       "source": "Binance+OKX+Bybit",
-      "price": 3.5993,
-      "oiUsd": 60831355.15,
+      "price": 3.5453,
+      "oiUsd": 59800678.04,
       "lsRatio4h": 0.46,
       "longPct4h": 31.7,
       "shortPct4h": 68.3,
-      "change4h": -3.3,
+      "change4h": -3.4,
       "lsRatio1d": 0.41,
-      "longPct1d": 29.1,
-      "shortPct1d": 70.9,
-      "change1d": 11.8,
+      "longPct1d": 29.0,
+      "shortPct1d": 71.0,
+      "change1d": 11.7,
       "hist4h": {
         "labels": [
           "12-14 08:00",
@@ -7324,7 +7324,7 @@
           0.37,
           0.36,
           0.38,
-          0.4,
+          0.41,
           0.4,
           0.42,
           0.43,
@@ -7347,7 +7347,7 @@
           3.346,
           3.7775,
           3.9123,
-          3.5947
+          3.5424
         ]
       },
       "hist1d": {
@@ -7375,13 +7375,13 @@
           0.5,
           0.48,
           0.49,
-          0.53,
+          0.54,
           0.56,
           0.33,
           0.35,
           0.33,
           0.37,
-          0.41
+          0.4
         ],
         "price": [
           2.2928,
@@ -7397,7 +7397,7 @@
           4.3518,
           3.9855,
           3.2219,
-          3.596
+          3.5424
         ]
       },
       "venues": {
@@ -7406,24 +7406,24 @@
           "lsRatio1d": 0.43,
           "longPct": 30.3,
           "shortPct": 69.7,
-          "oiUsd": 40839001.91,
-          "price": 3.5953
+          "oiUsd": 40207322.84,
+          "price": 3.5421
         },
         "okx": {
-          "lsRatio4h": 0.31,
-          "lsRatio1d": 0.31,
-          "longPct": 23.5,
-          "shortPct": 76.5,
-          "oiUsd": 8625411.294,
-          "price": 3.5926
+          "lsRatio4h": 0.3,
+          "lsRatio1d": 0.3,
+          "longPct": 23.3,
+          "shortPct": 76.7,
+          "oiUsd": 8406911.9896,
+          "price": 3.5381
         },
         "bybit": {
           "lsRatio4h": 0.47,
           "lsRatio1d": 0.4,
           "longPct": 28.8,
           "shortPct": 71.2,
-          "oiUsd": 11366941.95,
-          "price": 3.6186
+          "oiUsd": 11186443.21,
+          "price": 3.562
         }
       },
       "isNewTop5Long": false,
@@ -7438,16 +7438,16 @@
       "sectors": [],
       "marketCap": "Crypto",
       "source": "Binance+OKX+Bybit",
-      "price": 2.1095,
-      "oiUsd": 57816542.34,
+      "price": 2.1097,
+      "oiUsd": 57838506.67,
       "lsRatio4h": 0.94,
       "longPct4h": 48.4,
       "shortPct4h": 51.6,
-      "change4h": 0.2,
+      "change4h": 0.5,
       "lsRatio1d": 0.91,
-      "longPct1d": 47.6,
-      "shortPct1d": 52.4,
-      "change1d": -10.1,
+      "longPct1d": 47.7,
+      "shortPct1d": 52.3,
+      "change1d": -9.7,
       "hist4h": {
         "labels": [
           "12-14 08:00",
@@ -7495,7 +7495,7 @@
           2.1842,
           2.1861,
           2.1737,
-          2.109
+          2.111
         ]
       },
       "hist1d": {
@@ -7545,7 +7545,7 @@
           2.0866,
           1.9912,
           2.1559,
-          2.109
+          2.108
         ]
       },
       "venues": {
@@ -7554,24 +7554,24 @@
           "lsRatio1d": 0.76,
           "longPct": 43.2,
           "shortPct": 56.8,
-          "oiUsd": 30551073.57,
-          "price": 2.1101
+          "oiUsd": 30599766.15,
+          "price": 2.1116
         },
         "okx": {
-          "lsRatio4h": 0.8,
-          "lsRatio1d": 0.79,
-          "longPct": 44.2,
-          "shortPct": 55.8,
-          "oiUsd": 12667798.5571,
-          "price": 2.1101
+          "lsRatio4h": 0.81,
+          "lsRatio1d": 0.81,
+          "longPct": 44.7,
+          "shortPct": 55.3,
+          "oiUsd": 12648346.854,
+          "price": 2.1098
         },
         "bybit": {
           "lsRatio4h": 1.54,
           "lsRatio1d": 1.49,
           "longPct": 59.8,
           "shortPct": 40.2,
-          "oiUsd": 14597670.21,
-          "price": 2.1078
+          "oiUsd": 14590393.67,
+          "price": 2.1055
         }
       },
       "isNewTop5Long": false,
@@ -7586,16 +7586,16 @@
       "sectors": [],
       "marketCap": "Crypto",
       "source": "Binance+OKX+Bybit",
-      "price": 23.8328,
-      "oiUsd": 54668198.73,
-      "lsRatio4h": 0.84,
-      "longPct4h": 45.6,
-      "shortPct4h": 54.4,
-      "change4h": -2.1,
+      "price": 23.849,
+      "oiUsd": 54760658.47,
+      "lsRatio4h": 0.83,
+      "longPct4h": 45.5,
+      "shortPct4h": 54.5,
+      "change4h": -2.3,
       "lsRatio1d": 0.92,
       "longPct1d": 47.8,
       "shortPct1d": 52.2,
-      "change1d": -13.3,
+      "change1d": -13.4,
       "hist4h": {
         "labels": [
           "12-14 08:00",
@@ -7643,7 +7643,7 @@
           24.149,
           24.017,
           25.248,
-          23.832
+          23.86
         ]
       },
       "hist1d": {
@@ -7677,7 +7677,7 @@
           1.0,
           1.04,
           1.05,
-          0.92
+          0.91
         ],
         "price": [
           22.689,
@@ -7693,7 +7693,7 @@
           23.424,
           21.531,
           23.07,
-          23.84
+          23.852
         ]
       },
       "venues": {
@@ -7702,24 +7702,24 @@
           "lsRatio1d": 0.78,
           "longPct": 43.9,
           "shortPct": 56.1,
-          "oiUsd": 22105231.51,
-          "price": 23.838
+          "oiUsd": 22150593.68,
+          "price": 23.864
         },
         "okx": {
-          "lsRatio4h": 0.6,
-          "lsRatio1d": 0.6,
-          "longPct": 37.4,
-          "shortPct": 62.6,
-          "oiUsd": 7352225.008,
-          "price": 23.837
+          "lsRatio4h": 0.59,
+          "lsRatio1d": 0.59,
+          "longPct": 37.1,
+          "shortPct": 62.9,
+          "oiUsd": 7356464.0112,
+          "price": 23.855
         },
         "bybit": {
           "lsRatio4h": 0.96,
           "lsRatio1d": 1.19,
           "longPct": 54.3,
           "shortPct": 45.7,
-          "oiUsd": 25210742.21,
-          "price": 23.827
+          "oiUsd": 25253600.78,
+          "price": 23.834
         }
       },
       "isNewTop5Long": false,
@@ -7734,16 +7734,16 @@
       "sectors": [],
       "marketCap": "Crypto",
       "source": "Binance+OKX+Bybit",
-      "price": 0.1225,
-      "oiUsd": 51141217.31,
+      "price": 0.1223,
+      "oiUsd": 51067224.4,
       "lsRatio4h": 0.91,
-      "longPct4h": 47.7,
-      "shortPct4h": 52.3,
+      "longPct4h": 47.6,
+      "shortPct4h": 52.4,
       "change4h": 0.6,
       "lsRatio1d": 0.94,
       "longPct1d": 48.5,
       "shortPct1d": 51.5,
-      "change1d": -3.4,
+      "change1d": -3.5,
       "hist4h": {
         "labels": [
           "12-14 08:00",
@@ -7764,7 +7764,7 @@
         "ls": [
           0.94,
           0.95,
-          0.99,
+          0.98,
           1.0,
           0.99,
           0.99,
@@ -7791,7 +7791,7 @@
           0.1226,
           0.1236,
           0.1243,
-          0.1225
+          0.1222
         ]
       },
       "hist1d": {
@@ -7841,7 +7841,7 @@
           0.128,
           0.1287,
           0.1254,
-          0.1224
+          0.1222
         ]
       },
       "venues": {
@@ -7850,24 +7850,24 @@
           "lsRatio1d": 1.22,
           "longPct": 54.9,
           "shortPct": 45.1,
-          "oiUsd": 34713833.57,
-          "price": 0.1225
+          "oiUsd": 34657959.71,
+          "price": 0.1223
         },
         "okx": {
           "lsRatio4h": 0.31,
           "lsRatio1d": 0.31,
-          "longPct": 23.5,
-          "shortPct": 76.5,
-          "oiUsd": 5736994.533,
-          "price": 0.1224
+          "longPct": 23.4,
+          "shortPct": 76.6,
+          "oiUsd": 5736086.312,
+          "price": 0.1223
         },
         "bybit": {
           "lsRatio4h": 0.66,
           "lsRatio1d": 0.7,
           "longPct": 41.1,
           "shortPct": 58.9,
-          "oiUsd": 10690389.21,
-          "price": 0.1225
+          "oiUsd": 10673178.38,
+          "price": 0.1223
         }
       },
       "isNewTop5Long": false,
