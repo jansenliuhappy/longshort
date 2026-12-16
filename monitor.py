@@ -297,6 +297,61 @@ def fetch_okx_symbol(inst_id: str, periods: List[str], limit: int = 12) -> Optio
         return None
 
 
+def ratio_to_long_pct(ratio: float) -> float:
+    r = max(0.01, float(ratio))
+    return (r / (1.0 + r)) * 100.0
+
+
+def long_pct_to_ratio(long_pct: float) -> float:
+    lp = min(99.5, max(0.5, float(long_pct)))
+    return lp / (100.0 - lp)
+
+
+def merge_period_data(
+    b: Optional[Dict[str, Any]],
+    o: Optional[Dict[str, Any]],
+    w_b: float,
+    w_o: float,
+) -> Optional[Dict[str, Any]]:
+    if b and not o:
+        return b
+    if o and not b:
+        return o
+    if not b and not o:
+        return None
+
+    long_pct = round(w_b * b["longPct"] + w_o * o["longPct"], 1)
+    short_pct = round(100.0 - long_pct, 1)
+    ls_ratio = round(long_pct_to_ratio(long_pct), 2)
+    chg_pct = round(w_b * b["changePct"] + w_o * o["changePct"], 1)
+    price = round(w_b * b["price"] + w_o * o["price"], 2) if (b["price"] > 0 and o["price"] > 0) else (b["price"] or o["price"])
+
+    b_ls = b["hist"]["ls"]
+    o_ls = o["hist"]["ls"]
+    if len(b_ls) == len(o_ls) and len(b_ls) > 0:
+        blended_ls = [
+            round(long_pct_to_ratio(w_b * ratio_to_long_pct(x) + w_o * ratio_to_long_pct(y)), 2)
+            for x, y in zip(b_ls, o_ls)
+        ]
+    else:
+        blended_ls = b_ls
+
+    return {
+        "source": "Binance+OKX",
+        "price": price,
+        "oiUsd": round(b["oiUsd"] + o["oiUsd"], 2),
+        "lsRatio": ls_ratio,
+        "longPct": long_pct,
+        "shortPct": short_pct,
+        "changePct": chg_pct,
+        "hist": {
+            "labels": b["hist"]["labels"],
+            "ls": blended_ls,
+            "price": b["hist"]["price"],
+        },
+    }
+
+
 # -------------------------
 # 3. 告警判定与推送
 # -------------------------
@@ -427,38 +482,77 @@ def main() -> None:
     records: List[Dict[str, Any]] = []
     for ticker in matched_tickers:
         meta = universe[ticker]
-        d30m, d4h = None, None
+        b30m, b4h = None, None
+        o30m, o4h = None, None
         symbol = binance_map.get(ticker, f"{ticker}USDT")
         okx_id = okx_map.get(ticker, f"{ticker}-USDT-SWAP")
 
         if ticker in binance_map:
-            d30m = fetch_binance_symbol(symbol, "30m")
-            d4h = fetch_binance_symbol(symbol, "4h") if d30m else None
+            b30m = fetch_binance_symbol(symbol, "30m")
+            b4h = fetch_binance_symbol(symbol, "4h") if b30m else None
 
-        if not d30m and ticker in okx_map:
-            d30m = fetch_okx_symbol(okx_id, ["30m", "5m", "1H"])
-            d4h = fetch_okx_symbol(okx_id, ["4H", "1H", "1D"]) if d30m else None
+        if ticker in okx_map:
+            o30m = fetch_okx_symbol(okx_id, ["30m", "5m", "1H"])
+            o4h = fetch_okx_symbol(okx_id, ["4H", "1H", "1D"]) if o30m else None
 
-        if d30m:
-            records.append({
-                "symbol": symbol,
-                "okxId": okx_id,
-                "name": meta["name"],
-                "universe": meta["universe"],
-                "marketCap": meta["marketCap"],
-                "source": d30m["source"],
-                "price": d30m["price"],
-                "oiUsd": d30m["oiUsd"],
-                "lsRatio4h": d30m["lsRatio"],
-                "longPct4h": d30m["longPct"],
-                "shortPct4h": d30m["shortPct"],
-                "change4h": d30m["changePct"],
-                "lsRatio1d": d4h["lsRatio"] if d4h else d30m["lsRatio"],
-                "change1d": d4h["changePct"] if d4h else d30m["changePct"],
-                "hist4h": d30m["hist"],
-                "hist1d": d4h["hist"] if d4h else d30m["hist"],
-            })
-        time.sleep(0.15)
+        if not b30m and not o30m:
+            time.sleep(0.05)
+            continue
+
+        oi_b = b30m["oiUsd"] if b30m else 0.0
+        oi_o = o30m["oiUsd"] if o30m else 0.0
+        total_oi = oi_b + oi_o
+        if b30m and o30m:
+            w_b = (oi_b / total_oi) if total_oi > 0 else 0.5
+            w_o = 1.0 - w_b
+        elif b30m:
+            w_b, w_o = 1.0, 0.0
+        else:
+            w_b, w_o = 0.0, 1.0
+
+        d30m = merge_period_data(b30m, o30m, w_b, w_o)
+        d4h = merge_period_data(b4h, o4h, w_b, w_o) or d30m
+
+        venues: Dict[str, Any] = {}
+        if b30m:
+            venues["binance"] = {
+                "lsRatio30m": b30m["lsRatio"],
+                "lsRatio4h": b4h["lsRatio"] if b4h else b30m["lsRatio"],
+                "longPct": b30m["longPct"],
+                "shortPct": b30m["shortPct"],
+                "oiUsd": b30m["oiUsd"],
+                "price": b30m["price"],
+            }
+        if o30m:
+            venues["okx"] = {
+                "lsRatio30m": o30m["lsRatio"],
+                "lsRatio4h": o4h["lsRatio"] if o4h else o30m["lsRatio"],
+                "longPct": o30m["longPct"],
+                "shortPct": o30m["shortPct"],
+                "oiUsd": o30m["oiUsd"],
+                "price": o30m["price"],
+            }
+
+        records.append({
+            "symbol": symbol,
+            "okxId": okx_id,
+            "name": meta["name"],
+            "universe": meta["universe"],
+            "marketCap": meta["marketCap"],
+            "source": d30m["source"],
+            "price": d30m["price"],
+            "oiUsd": d30m["oiUsd"],
+            "lsRatio4h": d30m["lsRatio"],
+            "longPct4h": d30m["longPct"],
+            "shortPct4h": d30m["shortPct"],
+            "change4h": d30m["changePct"],
+            "lsRatio1d": d4h["lsRatio"],
+            "change1d": d4h["changePct"],
+            "hist4h": d30m["hist"],
+            "hist1d": d4h["hist"],
+            "venues": venues,
+        })
+        time.sleep(0.08)
 
     if not records:
         print("本次未拉取到任何真实合约数据，保留旧快照。")
@@ -467,12 +561,13 @@ def main() -> None:
     snapshot = {
         "updatedAt": now_utc.isoformat(),
         "totalMatched": len(records),
-        "binanceCount": sum(1 for r in records if r["source"] == "Binance"),
-        "okxCount": sum(1 for r in records if r["source"] == "OKX"),
+        "binanceCount": sum(1 for r in records if "Binance" in r["source"]),
+        "okxCount": sum(1 for r in records if "OKX" in r["source"]),
+        "bothCount": sum(1 for r in records if r["source"] == "Binance+OKX"),
         "assets": records,
     }
     save_json(PUBLIC_DATA_PATH, snapshot)
-    print(f"已写入真实行情快照 {PUBLIC_DATA_PATH}（共 {len(records)} 只合约：Binance={snapshot['binanceCount']}, OKX={snapshot['okxCount']}）")
+    print(f"已写入真实行情快照 {PUBLIC_DATA_PATH}（共 {len(records)} 只合约：Binance={snapshot['binanceCount']}, OKX={snapshot['okxCount']}, 双源合并={snapshot['bothCount']}）")
 
     if mode == "digest":
         html = build_digest_html(records, cfg.get("timeframe", "30m"))
