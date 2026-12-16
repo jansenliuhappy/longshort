@@ -2,6 +2,7 @@
 """
 NDX-Perp 纳斯达克100 & 美股前100 合约「全账户多空人数比」自动发现、采集、告警与静态站点数据生成脚本
 - 数据源：Binance USD-M 公共 API（TRADIFI_PERPETUAL）为主，OKX V5 公共 API（instCategory=3）为辅
+- 自动适配 OKX 多域名与周期回退，解决 GitHub Actions 美国节点被 Binance HTTP 451 拦截的问题
 - 仅纳管交易所实际在交易的永续合约，没有合约的标的自动跳过
 - 推送通道：飞书 Webhook / 企业微信 Webhook / 电子邮箱 (SMTP)
 - 前端输出：自动写入 public/data/latest_data.json，由 GitHub Pages 自动发布
@@ -26,8 +27,19 @@ STATE_PATH = ROOT / "data" / "alert_state.json"
 PUBLIC_DATA_PATH = ROOT / "public" / "data" / "latest_data.json"
 
 BINANCE_FAPI = "https://fapi.binance.com"
-OKX_API = "https://www.okx.com"
+OKX_DOMAINS = [
+    "https://www.okx.com",
+    "https://aws.okx.com",
+    "https://openapi.okx.com",
+]
+ACTIVE_OKX_API = OKX_DOMAINS[0]
 HTTP_TIMEOUT = 15
+
+SESSION = requests.Session()
+SESSION.headers.update({
+    "User-Agent": "Mozilla/5.0 (compatible; NDXPerpMonitor/1.0)",
+    "Accept": "application/json",
+})
 
 
 def load_json(path: Path, default: Any) -> Any:
@@ -59,17 +71,26 @@ def fmt_ts(ts_ms: int, is_daily: bool = False) -> str:
     return dt.strftime("%m-%d %H:%M") if not is_daily else dt.strftime("%m-%d")
 
 
+def normalize_okx_period(period: str) -> str:
+    """OKX V5 周期规范：分钟必须小写 (5m/15m/30m)，小时和天必须大写 (1H/4H/1D)"""
+    p = period.strip()
+    if p.lower().endswith("m"):
+        return p.lower()
+    return p.upper()
+
+
 # -------------------------
 # 1. 自动发现两大交易所实际在售的美股永续合约（无合约不加入）
 # -------------------------
 
 def discover_listed_contracts(candidate_tickers: set) -> Tuple[Dict[str, str], Dict[str, str]]:
+    global ACTIVE_OKX_API
     binance_map: Dict[str, str] = {}
     okx_map: Dict[str, str] = {}
 
     # Binance USD-M: contractType == TRADIFI_PERPETUAL
     try:
-        r = requests.get(f"{BINANCE_FAPI}/fapi/v1/exchangeInfo", timeout=HTTP_TIMEOUT)
+        r = SESSION.get(f"{BINANCE_FAPI}/fapi/v1/exchangeInfo", timeout=HTTP_TIMEOUT)
         if r.status_code == 200:
             for s in r.json().get("symbols", []):
                 if (
@@ -80,28 +101,41 @@ def discover_listed_contracts(candidate_tickers: set) -> Tuple[Dict[str, str], D
                     ticker = s.get("baseAsset", "")
                     if ticker in candidate_tickers:
                         binance_map[ticker] = s["symbol"]
+        else:
+            print(f"[Discovery] Binance exchangeInfo HTTP {r.status_code}（GitHub Actions 美国节点通常受地区限制，将自动使用 OKX）")
     except Exception as exc:
         print(f"[Discovery] Binance exchangeInfo 失败: {exc}", file=sys.stderr)
 
     # OKX V5 SWAP: instCategory == '3' (Equity)
-    try:
-        r = requests.get(
-            f"{OKX_API}/api/v5/public/instruments",
-            params={"instType": "SWAP"},
-            timeout=HTTP_TIMEOUT,
-        )
-        if r.status_code == 200:
-            for inst in r.json().get("data", []):
-                if (
-                    inst.get("state") == "live"
-                    and str(inst.get("instCategory")) == "3"
-                    and inst.get("settleCcy") == "USDT"
-                ):
-                    ticker = inst.get("instId", "").split("-")[0]
-                    if ticker in candidate_tickers:
-                        okx_map[ticker] = inst["instId"]
-    except Exception as exc:
-        print(f"[Discovery] OKX instruments 失败: {exc}", file=sys.stderr)
+    for domain in OKX_DOMAINS:
+        try:
+            r = SESSION.get(
+                f"{domain}/api/v5/public/instruments",
+                params={"instType": "SWAP"},
+                timeout=HTTP_TIMEOUT,
+            )
+            if r.status_code == 200:
+                payload = r.json()
+                data = payload.get("data", [])
+                if payload.get("code") == "0" and data:
+                    ACTIVE_OKX_API = domain
+                    total_equity = 0
+                    for inst in data:
+                        if (
+                            inst.get("state") == "live"
+                            and str(inst.get("instCategory")) == "3"
+                            and inst.get("settleCcy") == "USDT"
+                        ):
+                            total_equity += 1
+                            ticker = inst.get("instId", "").split("-")[0]
+                            if ticker in candidate_tickers:
+                                okx_map[ticker] = inst["instId"]
+                    print(f"[Discovery] OKX 节点 {domain} 可用，全站美股永续={total_equity} 只，命中候选池={len(okx_map)} 只")
+                    break
+            else:
+                print(f"[Discovery] OKX {domain} HTTP {r.status_code}")
+        except Exception as exc:
+            print(f"[Discovery] OKX {domain} 失败: {exc}", file=sys.stderr)
 
     print(f"[Discovery] 交集匹配完成：Binance={len(binance_map)} 只, OKX={len(okx_map)} 只")
     return binance_map, okx_map
@@ -113,7 +147,7 @@ def discover_listed_contracts(candidate_tickers: set) -> Tuple[Dict[str, str], D
 
 def fetch_binance_klines_close(symbol: str, interval: str, limit: int = 12) -> List[float]:
     try:
-        r = requests.get(
+        r = SESSION.get(
             f"{BINANCE_FAPI}/fapi/v1/klines",
             params={"symbol": symbol, "interval": interval, "limit": limit},
             timeout=HTTP_TIMEOUT,
@@ -125,9 +159,9 @@ def fetch_binance_klines_close(symbol: str, interval: str, limit: int = 12) -> L
     return []
 
 
-def fetch_binance_symbol(symbol: str, period: str = "4h", limit: int = 12) -> Optional[Dict[str, Any]]:
+def fetch_binance_symbol(symbol: str, period: str = "30m", limit: int = 12) -> Optional[Dict[str, Any]]:
     try:
-        r_ls = requests.get(
+        r_ls = SESSION.get(
             f"{BINANCE_FAPI}/futures/data/globalLongShortAccountRatio",
             params={"symbol": symbol, "period": period, "limit": limit},
             timeout=HTTP_TIMEOUT,
@@ -142,10 +176,10 @@ def fetch_binance_symbol(symbol: str, period: str = "4h", limit: int = 12) -> Op
         ratio_prev = float(rows[-2]["longShortRatio"])
         change_pct = ((ratio_now - ratio_prev) / ratio_prev * 100.0) if ratio_prev > 0 else 0.0
 
-        r_price = requests.get(f"{BINANCE_FAPI}/fapi/v1/ticker/price", params={"symbol": symbol}, timeout=HTTP_TIMEOUT)
+        r_price = SESSION.get(f"{BINANCE_FAPI}/fapi/v1/ticker/price", params={"symbol": symbol}, timeout=HTTP_TIMEOUT)
         price = float(r_price.json().get("price", 0)) if r_price.status_code == 200 else 0.0
 
-        r_oi = requests.get(f"{BINANCE_FAPI}/fapi/v1/openInterest", params={"symbol": symbol}, timeout=HTTP_TIMEOUT)
+        r_oi = SESSION.get(f"{BINANCE_FAPI}/fapi/v1/openInterest", params={"symbol": symbol}, timeout=HTTP_TIMEOUT)
         oi_qty = float(r_oi.json().get("openInterest", 0)) if r_oi.status_code == 200 else 0.0
         oi_usd = oi_qty * price
 
@@ -173,39 +207,75 @@ def fetch_binance_symbol(symbol: str, period: str = "4h", limit: int = 12) -> Op
         return None
 
 
-def fetch_okx_symbol(inst_id: str, period: str = "4H", limit: int = 12) -> Optional[Dict[str, Any]]:
+def fetch_okx_candles_close(inst_id: str, bar: str, limit: int = 12) -> List[float]:
     try:
-        r_ls = requests.get(
-            f"{OKX_API}/api/v5/rubik/stat/contracts/long-short-account-ratio-contract",
-            params={"instId": inst_id, "period": period.upper(), "limit": str(limit)},
+        r = SESSION.get(
+            f"{ACTIVE_OKX_API}/api/v5/market/candles",
+            params={"instId": inst_id, "bar": normalize_okx_period(bar), "limit": str(limit)},
             timeout=HTTP_TIMEOUT,
         )
-        if r_ls.status_code != 200:
-            return None
-        payload = r_ls.json()
-        raw_rows = payload.get("data", [])
-        if payload.get("code") != "0" or len(raw_rows) < 2:
-            return None
+        if r.status_code == 200:
+            payload = r.json()
+            if payload.get("code") == "0" and payload.get("data"):
+                return [round(float(k[4]), 2) for k in reversed(payload["data"])]
+    except Exception:
+        pass
+    return []
 
+
+def fetch_okx_symbol(inst_id: str, periods: List[str], limit: int = 12) -> Optional[Dict[str, Any]]:
+    raw_rows = []
+    used_period = ""
+    last_err = ""
+
+    for p in periods:
+        norm_p = normalize_okx_period(p)
+        try:
+            r_ls = SESSION.get(
+                f"{ACTIVE_OKX_API}/api/v5/rubik/stat/contracts/long-short-account-ratio-contract",
+                params={"instId": inst_id, "period": norm_p, "limit": str(limit)},
+                timeout=HTTP_TIMEOUT,
+            )
+            if r_ls.status_code != 200:
+                last_err = f"HTTP {r_ls.status_code}"
+                continue
+            payload = r_ls.json()
+            if payload.get("code") == "0" and len(payload.get("data", [])) >= 2:
+                raw_rows = payload["data"]
+                used_period = norm_p
+                break
+            last_err = f"code={payload.get('code')} msg={payload.get('msg')}"
+        except Exception as exc:
+            last_err = str(exc)
+
+    if len(raw_rows) < 2:
+        print(f"[OKX] {inst_id} ({periods}) 未获取到多空比: {last_err}", file=sys.stderr)
+        return None
+
+    try:
         rows = list(reversed(raw_rows))  # 转为时间正序
         ratio_now = float(rows[-1][1])
         ratio_prev = float(rows[-2][1])
         change_pct = ((ratio_now - ratio_prev) / ratio_prev * 100.0) if ratio_prev > 0 else 0.0
 
-        r_tk = requests.get(f"{OKX_API}/api/v5/market/ticker", params={"instId": inst_id}, timeout=HTTP_TIMEOUT)
+        r_tk = SESSION.get(f"{ACTIVE_OKX_API}/api/v5/market/ticker", params={"instId": inst_id}, timeout=HTTP_TIMEOUT)
         tk_data = r_tk.json().get("data", [{}])[0] if r_tk.status_code == 200 else {}
         price = float(tk_data.get("last", 0) or 0)
 
-        r_oi = requests.get(
-            f"{OKX_API}/api/v5/public/open-interest",
+        r_oi = SESSION.get(
+            f"{ACTIVE_OKX_API}/api/v5/public/open-interest",
             params={"instType": "SWAP", "instId": inst_id},
             timeout=HTTP_TIMEOUT,
         )
         oi_data = r_oi.json().get("data", [{}])[0] if r_oi.status_code == 200 else {}
         oi_usd = float(oi_data.get("oiUsd", 0) or 0)
 
+        closes = fetch_okx_candles_close(inst_id, used_period, len(rows))
+        if len(closes) != len(rows):
+            closes = [round(price, 2)] * len(rows)
+
         long_pct = round((ratio_now / (1 + ratio_now)) * 100, 1)
-        is_daily = period.upper() == "1D"
+        is_daily = used_period == "1D"
         return {
             "source": "OKX",
             "price": round(price, 2),
@@ -217,11 +287,11 @@ def fetch_okx_symbol(inst_id: str, period: str = "4H", limit: int = 12) -> Optio
             "hist": {
                 "labels": [fmt_ts(int(x[0]), is_daily) for x in rows],
                 "ls": [round(float(x[1]), 2) for x in rows],
-                "price": [round(price, 2)] * len(rows),
+                "price": closes,
             },
         }
     except Exception as exc:
-        print(f"[OKX] {inst_id} ({period}) 失败: {exc}", file=sys.stderr)
+        print(f"[OKX] {inst_id} 解析失败: {exc}", file=sys.stderr)
         return None
 
 
@@ -269,7 +339,7 @@ def send_feishu(webhook_url: str, title: str, lines: List[str], is_urgent: bool 
             "elements": [{"tag": "markdown", "content": "\n".join(lines)}],
         },
     }
-    r = requests.post(webhook_url, json=payload, timeout=HTTP_TIMEOUT)
+    r = SESSION.post(webhook_url, json=payload, timeout=HTTP_TIMEOUT)
     print(f"[Feishu] status={r.status_code}")
 
 
@@ -277,7 +347,7 @@ def send_wecom(webhook_url: str, title: str, lines: List[str]) -> None:
     if not webhook_url:
         return
     payload = {"msgtype": "markdown", "markdown": {"content": f"### {title}\n" + "\n".join(lines)}}
-    r = requests.post(webhook_url, json=payload, timeout=HTTP_TIMEOUT)
+    r = SESSION.post(webhook_url, json=payload, timeout=HTTP_TIMEOUT)
     print(f"[WeCom] status={r.status_code}")
 
 
@@ -350,36 +420,36 @@ def main() -> None:
     records: List[Dict[str, Any]] = []
     for ticker in matched_tickers:
         meta = universe[ticker]
-        d15m, d4h = None, None
+        d30m, d4h = None, None
         symbol = binance_map.get(ticker, f"{ticker}USDT")
         okx_id = okx_map.get(ticker, f"{ticker}-USDT-SWAP")
 
         if ticker in binance_map:
-            d15m = fetch_binance_symbol(symbol, "30m")
-            d4h = fetch_binance_symbol(symbol, "4h") if d15m else None
+            d30m = fetch_binance_symbol(symbol, "30m")
+            d4h = fetch_binance_symbol(symbol, "4h") if d30m else None
 
-        if not d15m and ticker in okx_map:
-            d15m = fetch_okx_symbol(okx_id, "30m")
-            d4h = fetch_okx_symbol(okx_id, "4H") if d15m else None
+        if not d30m and ticker in okx_map:
+            d30m = fetch_okx_symbol(okx_id, ["30m", "5m", "1H"])
+            d4h = fetch_okx_symbol(okx_id, ["4H", "1H", "1D"]) if d30m else None
 
-        if d15m:
+        if d30m:
             records.append({
                 "symbol": symbol,
                 "okxId": okx_id,
                 "name": meta["name"],
                 "universe": meta["universe"],
                 "marketCap": meta["marketCap"],
-                "source": d15m["source"],
-                "price": d15m["price"],
-                "oiUsd": d15m["oiUsd"],
-                "lsRatio4h": d15m["lsRatio"],
-                "longPct4h": d15m["longPct"],
-                "shortPct4h": d15m["shortPct"],
-                "change4h": d15m["changePct"],
-                "lsRatio1d": d4h["lsRatio"] if d4h else d15m["lsRatio"],
-                "change1d": d4h["changePct"] if d4h else d15m["changePct"],
-                "hist4h": d15m["hist"],
-                "hist1d": d4h["hist"] if d4h else d15m["hist"],
+                "source": d30m["source"],
+                "price": d30m["price"],
+                "oiUsd": d30m["oiUsd"],
+                "lsRatio4h": d30m["lsRatio"],
+                "longPct4h": d30m["longPct"],
+                "shortPct4h": d30m["shortPct"],
+                "change4h": d30m["changePct"],
+                "lsRatio1d": d4h["lsRatio"] if d4h else d30m["lsRatio"],
+                "change1d": d4h["changePct"] if d4h else d30m["changePct"],
+                "hist4h": d30m["hist"],
+                "hist1d": d4h["hist"] if d4h else d30m["hist"],
             })
         time.sleep(0.15)
 
@@ -395,10 +465,10 @@ def main() -> None:
         "assets": records,
     }
     save_json(PUBLIC_DATA_PATH, snapshot)
-    print(f"已写入真实行情快照 {PUBLIC_DATA_PATH}（共 {len(records)} 只合约）")
+    print(f"已写入真实行情快照 {PUBLIC_DATA_PATH}（共 {len(records)} 只合约：Binance={snapshot['binanceCount']}, OKX={snapshot['okxCount']}）")
 
     if mode == "digest":
-        html = build_digest_html(records, cfg.get("timeframe", "4h"))
+        html = build_digest_html(records, cfg.get("timeframe", "30m"))
         send_email("【NDX-Perp 情绪早报】纳斯达克100 & 美股前100 合约全账户多空人数比汇总", html)
         return
 
