@@ -352,13 +352,14 @@ def send_wecom(webhook_url: str, title: str, lines: List[str]) -> None:
 
 
 def send_email(subject: str, html_body: str) -> None:
-    host = os.getenv("SMTP_HOST", "")
-    port = int(os.getenv("SMTP_PORT", "465"))
-    user = os.getenv("SMTP_USER", "")
-    password = os.getenv("SMTP_PASS", "")
-    to_addr = os.getenv("EMAIL_TO", "")
+    host = (os.getenv("SMTP_HOST") or "").strip()
+    user = (os.getenv("SMTP_USER") or "").strip()
+    password = (os.getenv("SMTP_PASS") or "").strip()
+    to_addr = (os.getenv("EMAIL_TO") or "").strip()
     if not all([host, user, password, to_addr]):
         return
+    port_raw = (os.getenv("SMTP_PORT") or "").strip()
+    port = int(port_raw) if port_raw.isdigit() else 465
 
     msg = MIMEMultipart("alternative")
     msg["Subject"] = subject
@@ -505,14 +506,26 @@ def main() -> None:
 
     if l2_alerts:
         title = f"🚨 [L2 极值告警] 美股合约全账户多空人数比越界 ({tf.upper()})"
-        send_feishu(feishu_url, title, l2_alerts, is_urgent=True)
-        send_wecom(wecom_url, title, l2_alerts)
-        send_email(title, "<h3>L2 全账户多空人数比极值告警</h3><ul>" + "".join(f"<li>{x.lstrip('- ')}</li>" for x in l2_alerts) + "</ul>")
+        for fn in (
+            lambda: send_feishu(feishu_url, title, l2_alerts, is_urgent=True),
+            lambda: send_wecom(wecom_url, title, l2_alerts),
+            lambda: send_email(title, "<h3>L2 全账户多空人数比极值告警</h3><ul>" + "".join(f"<li>{x.lstrip('- ')}</li>" for x in l2_alerts) + "</ul>"),
+        ):
+            try:
+                fn()
+            except Exception as exc:
+                print(f"[Alert] L2 通知跳过或失败（不影响站点发布）: {exc}", file=sys.stderr)
 
     if l1_alerts:
         title = f"⚡ [L1 异动提示] 美股合约全账户多空人数比单周期陡变 ({tf.upper()})"
-        send_feishu(feishu_url, title, l1_alerts, is_urgent=False)
-        send_wecom(wecom_url, title, l1_alerts)
+        for fn in (
+            lambda: send_feishu(feishu_url, title, l1_alerts, is_urgent=False),
+            lambda: send_wecom(wecom_url, title, l1_alerts),
+        ):
+            try:
+                fn()
+            except Exception as exc:
+                print(f"[Alert] L1 通知跳过或失败（不影响站点发布）: {exc}", file=sys.stderr)
 
     save_json(STATE_PATH, state)
     print(f"检测完成：L2={len(l2_alerts)}, L1={len(l1_alerts)}")
