@@ -575,12 +575,14 @@
         .filter(a => !state.oiFilterEnabled || (Number(a.oiUsd) || 0) >= state.thresholds.minOiUsd)
         .filter(matchesCategoryAndSearch);
 
-      // 1. Long Ranking (all valid assets, sorted Descending)
-      const crowdedLong = [...validPool]
+      // 1. Long Ranking (filtered by >= longMax, sorted Descending)
+      const crowdedLong = validPool
+        .filter(a => getMetric(a, state.timeframe).lsRatio >= state.thresholds.longMax)
         .sort((a, b) => getMetric(b, state.timeframe).lsRatio - getMetric(a, state.timeframe).lsRatio);
 
-      // 2. Short Ranking (all valid assets, sorted Ascending)
-      const crowdedShort = [...validPool]
+      // 2. Short Ranking (filtered by <= shortMin, sorted Ascending)
+      const crowdedShort = validPool
+        .filter(a => getMetric(a, state.timeframe).lsRatio <= state.thresholds.shortMin)
         .sort((a, b) => getMetric(a, state.timeframe).lsRatio - getMetric(b, state.timeframe).lsRatio);
 
       const longTop5 = crowdedLong.slice(0, 5);
