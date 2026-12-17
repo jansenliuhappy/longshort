@@ -46,8 +46,8 @@
         <div class="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-2.5 py-1.5 ring-1 ring-slate-800">
           <span class="text-[11px] text-slate-400">周期</span>
           <select id="timeframeSelect" class="bg-transparent text-xs font-semibold text-cyan-300 focus:outline-none cursor-pointer">
-            <option value="4h" class="bg-slate-900 text-slate-100" selected>4H 趋势</option>
-            <option value="1d" class="bg-slate-900 text-slate-100">1D 日线</option>
+            <option value="1d" class="bg-slate-900 text-slate-100" selected>1D 日线</option>
+            <option value="4h" class="bg-slate-900 text-slate-100">4H 趋势</option>
             <option value="1h" class="bg-slate-900 text-slate-100">1H 小时</option>
             <option value="15m" class="bg-slate-900 text-slate-100">15m 分钟</option>
             <option value="5m" class="bg-slate-900 text-slate-100">5m 分钟</option>
@@ -96,7 +96,7 @@
                 <th class="px-3.5 py-2 font-medium">标的 / 来源</th>
                 <th class="px-2 py-2 font-medium">做多人数/做空人数</th>
                 <th class="px-2 py-2 font-medium hidden sm:table-cell">多/空人数占比</th>
-                <th id="longChgHeader" class="px-2 py-2 font-medium">4H 变化</th>
+                <th id="longChgHeader" class="px-2 py-2 font-medium">1D 变化</th>
                 <th class="px-3.5 py-2 font-medium text-right">持仓量(OI)</th>
               </tr>
             </thead>
@@ -131,7 +131,7 @@
                 <th class="px-3.5 py-2 font-medium">标的 / 来源</th>
                 <th class="px-2 py-2 font-medium">做多人数/做空人数</th>
                 <th class="px-2 py-2 font-medium hidden sm:table-cell">多/空人数占比</th>
-                <th id="shortChgHeader" class="px-2 py-2 font-medium">4H 变化</th>
+                <th id="shortChgHeader" class="px-2 py-2 font-medium">1D 变化</th>
                 <th class="px-3.5 py-2 font-medium text-right">持仓量(OI)</th>
               </tr>
             </thead>
@@ -158,15 +158,15 @@
           <div class="mt-1 flex flex-wrap items-center gap-3 text-xs text-slate-400">
             <span>当前价: <strong id="detailPrice" class="font-mono-num text-slate-200">$0.00</strong></span>
             <span>多/空人数占比: <strong id="detailLongShortPct" class="font-mono-num text-cyan-400">--</strong></span>
-            <span>周期: <strong id="detailTfLabel" class="font-mono-num text-slate-200">4H 趋势</strong></span>
+            <span>周期: <strong id="detailTfLabel" class="font-mono-num text-slate-200">1D 日线</strong></span>
           </div>
         </div>
         <div class="flex items-center gap-2">
           <div class="inline-flex items-center gap-1.5 rounded-lg bg-slate-950/90 px-2.5 py-1 ring-1 ring-slate-800">
             <span class="text-[11px] text-slate-400">周期</span>
             <select id="detailTimeframeSelect" class="bg-transparent text-xs font-semibold text-cyan-300 focus:outline-none cursor-pointer">
-              <option value="4h" class="bg-slate-900 text-slate-100" selected>4H 趋势</option>
-              <option value="1d" class="bg-slate-900 text-slate-100">1D 日线</option>
+              <option value="1d" class="bg-slate-900 text-slate-100" selected>1D 日线</option>
+              <option value="4h" class="bg-slate-900 text-slate-100">4H 趋势</option>
               <option value="1h" class="bg-slate-900 text-slate-100">1H 小时</option>
               <option value="15m" class="bg-slate-900 text-slate-100">15m 分钟</option>
               <option value="5m" class="bg-slate-900 text-slate-100">5m 分钟</option>
@@ -203,7 +203,7 @@
               </th>
               <th class="px-2.5 py-2.5 font-medium hidden sm:table-cell">多/空人数占比</th>
               <th class="px-2.5 py-2.5 font-medium cursor-pointer hover:text-white select-none" data-sort="change">
-                <span id="allChgLabel">4H 变化</span> <span class="sort-ind text-cyan-400"></span>
+                <span id="allChgLabel">1D 变化</span> <span class="sort-ind text-cyan-400"></span>
               </th>
               <th class="px-2.5 py-2.5 font-medium cursor-pointer hover:text-white select-none" data-sort="oiUsd">
                 持仓量(OI) <span class="sort-ind text-cyan-400"></span>
@@ -366,7 +366,7 @@
   <script>
     const state = {
       assets: [],
-      timeframe: '4h', // Default to 4H trend chart
+      timeframe: '1d', // Default to 1D daily chart
       selectedSymbol: '',
       oiFilterEnabled: true,
       quietMode: true,
@@ -880,6 +880,17 @@
       ensureShortTimeframeLoaded(asset, state.timeframe);
     }
 
+    function niceStep(span, targetTicks = 5) {
+      const raw = Math.max(span, 1e-6) / targetTicks;
+      const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+      const norm = raw / mag;
+      if (norm <= 1) return 1 * mag;
+      if (norm <= 2) return 2 * mag;
+      if (norm <= 2.5) return 2.5 * mag;
+      if (norm <= 5) return 5 * mag;
+      return 10 * mag;
+    }
+
     function renderChart(asset, m) {
       const ctx = document.getElementById('trendChart').getContext('2d');
       const hist = m.hist || { labels: ['最新'], ls: [m.lsRatio], price: [asset.price] };
@@ -888,17 +899,17 @@
 
       const lsMinRaw = lsVals.length ? Math.min(...lsVals) : 0;
       const lsMaxRaw = lsVals.length ? Math.max(...lsVals) : 1;
-      const lsSpan = Math.max(0.06, lsMaxRaw - lsMinRaw);
-      const lsPad = lsSpan * 0.22;
-      const yMin = Math.max(0, Number((lsMinRaw - lsPad).toFixed(3)));
-      const yMax = Number((lsMaxRaw + lsPad).toFixed(3));
+      const lsSpan = Math.max(0.1, lsMaxRaw - lsMinRaw);
+      const lsStep = niceStep(lsSpan * 1.35, 5);
+      const yMin = Math.max(0, Math.floor((lsMinRaw - lsSpan * 0.15) / lsStep) * lsStep);
+      const yMax = Math.ceil((lsMaxRaw + lsSpan * 0.15) / lsStep) * lsStep;
 
       const prMinRaw = prVals.length ? Math.min(...prVals) : 0;
       const prMaxRaw = prVals.length ? Math.max(...prVals) : 1;
-      const prSpan = Math.max(prMaxRaw * 0.005, prMaxRaw - prMinRaw);
-      const prPad = prSpan * 0.18;
-      const y1Min = Math.max(0, prMinRaw - prPad);
-      const y1Max = prMaxRaw + prPad;
+      const prSpan = Math.max(prMaxRaw * 0.01, prMaxRaw - prMinRaw);
+      const prStep = niceStep(prSpan * 1.35, 5);
+      const y1Min = Math.max(0, Math.floor((prMinRaw - prSpan * 0.15) / prStep) * prStep);
+      const y1Max = Math.ceil((prMaxRaw + prSpan * 0.15) / prStep) * prStep;
 
       if (trendChartInstance) trendChartInstance.destroy();
 
@@ -913,7 +924,7 @@
           labels: hist.labels,
           datasets: [
             {
-              label: '做多人数-做空人数',
+              label: '做多人数-做空人数（左轴）',
               data: hist.ls,
               borderColor: '#818cf8',
               backgroundColor: grad,
@@ -931,19 +942,22 @@
               yAxisID: 'y'
             },
             {
-              label: '价格',
+              label: '价格（右轴）',
               data: hist.price,
               borderColor: '#f59e0b',
               backgroundColor: 'rgba(245, 158, 11, 0.08)',
-              borderWidth: 1.8,
+              borderWidth: 2.0,
               borderDash: [5, 4],
               tension: 0.3,
               fill: false,
-              pointRadius: 0,
-              pointHoverRadius: 4.5,
-              pointHoverBackgroundColor: '#fbbf24',
-              pointHoverBorderColor: '#0f172a',
-              pointHoverBorderWidth: 1.5,
+              pointRadius: 2.0,
+              pointBackgroundColor: '#f59e0b',
+              pointBorderColor: '#0f172a',
+              pointBorderWidth: 1.2,
+              pointHoverRadius: 5.5,
+              pointHoverBackgroundColor: '#fde68a',
+              pointHoverBorderColor: '#d97706',
+              pointHoverBorderWidth: 2,
               yAxisID: 'y1'
             }
           ]
@@ -979,8 +993,8 @@
               callbacks: {
                 label: (item) => {
                   const v = Number(item.parsed.y);
-                  if (item.dataset.yAxisID === 'y') return ` 做多人数-做空人数: ${v.toFixed(2)}`;
-                  return ` 价格: ${formatPrice(v)}`;
+                  if (item.dataset.yAxisID === 'y') return ` 做多人数-做空人数 (左轴): ${v.toFixed(2)}`;
+                  return ` 价格 (右轴): ${formatPrice(v)}`;
                 }
               }
             }
@@ -996,10 +1010,11 @@
               position: 'left',
               min: yMin,
               max: yMax,
+              title: { display: true, text: '做多人数-做空人数', color: '#818cf8', font: { size: 10, weight: '600' } },
               ticks: {
+                stepSize: lsStep,
                 color: '#a5b4fc',
                 font: { size: 10, weight: '500' },
-                maxTicksLimit: 6,
                 callback: (v) => Number(v).toFixed(2)
               },
               grid: { color: 'rgba(51, 65, 85, 0.35)', borderDash: [3, 3] },
@@ -1010,10 +1025,11 @@
               position: 'right',
               min: y1Min,
               max: y1Max,
+              title: { display: true, text: '价格 ($)', color: '#f59e0b', font: { size: 10, weight: '600' } },
               ticks: {
+                stepSize: prStep,
                 color: '#fcd34d',
-                font: { size: 10 },
-                maxTicksLimit: 6,
+                font: { size: 10, weight: '500' },
                 callback: (v) => formatPrice(v)
               },
               grid: { drawOnChartArea: false },
