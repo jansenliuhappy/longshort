@@ -877,17 +877,97 @@
       grad.addColorStop(0.6, 'rgba(56, 189, 248, 0.05)');
       grad.addColorStop(1, 'rgba(56, 189, 248, 0.0)');
 
+      const endLabelPlugin = {
+        id: 'endLabelPlugin',
+        afterDatasetsDraw(chart) {
+          const { ctx: c, chartArea } = chart;
+          if (!chartArea) return;
+          const items = [];
+          chart.data.datasets.forEach((ds, idx) => {
+            const meta = chart.getDatasetMeta(idx);
+            if (!meta || meta.hidden || !meta.data.length) return;
+            const lastPt = meta.data[meta.data.length - 1];
+            const val = Number(ds.data[ds.data.length - 1]);
+            if (!lastPt || !Number.isFinite(val)) return;
+            const isLs = ds.yAxisID === 'y';
+            items.push({
+              x: lastPt.x,
+              y: lastPt.y,
+              origY: lastPt.y,
+              text: isLs ? `多空 ${val.toFixed(2)}` : `价格 ${formatPrice(val)}`,
+              color: isLs ? '#38bdf8' : '#fbbf24',
+              bg: isLs ? 'rgba(14, 116, 144, 0.30)' : 'rgba(180, 83, 9, 0.28)',
+              border: isLs ? 'rgba(56, 189, 248, 0.75)' : 'rgba(251, 191, 36, 0.75)'
+            });
+          });
+          if (!items.length) return;
+          // Anti-overlap vertical adjustment when two endpoints are close
+          items.sort((a, b) => a.y - b.y);
+          const minGap = 22;
+          for (let i = 1; i < items.length; i++) {
+            if (items[i].y - items[i - 1].y < minGap) {
+              const shift = (minGap - (items[i].y - items[i - 1].y)) / 2;
+              items[i - 1].y -= shift;
+              items[i].y += shift;
+            }
+          }
+          c.save();
+          c.font = '600 10px ui-monospace, SFMono-Regular, Menlo, monospace';
+          c.textBaseline = 'middle';
+          items.forEach(it => {
+            const clampedY = Math.max(chartArea.top + 11, Math.min(chartArea.bottom - 11, it.y));
+            // Endpoint dot
+            c.beginPath();
+            c.arc(it.x, it.origY, 3.5, 0, Math.PI * 2);
+            c.fillStyle = it.color;
+            c.fill();
+            c.lineWidth = 1.5;
+            c.strokeStyle = '#020617';
+            c.stroke();
+
+            // Pill badge placed just to the left of endpoint (aligned with OI chart below)
+            const tw = c.measureText(it.text).width;
+            const px = 6, ph = 18, pw = tw + px * 2;
+            const bx = Math.max(chartArea.left + 4, it.x - pw - 8);
+            const by = clampedY - ph / 2;
+            const r = 5;
+            c.beginPath();
+            c.moveTo(bx + r, by);
+            c.lineTo(bx + pw - r, by);
+            c.quadraticCurveTo(bx + pw, by, bx + pw, by + r);
+            c.lineTo(bx + pw, by + ph - r);
+            c.quadraticCurveTo(bx + pw, by + ph, bx + pw - r, by + ph);
+            c.lineTo(bx + r, by + ph);
+            c.quadraticCurveTo(bx, by + ph, bx, by + ph - r);
+            c.lineTo(bx, by + r);
+            c.quadraticCurveTo(bx, by, bx + r, by);
+            c.closePath();
+            c.fillStyle = 'rgba(2, 6, 23, 0.90)';
+            c.fill();
+            c.fillStyle = it.bg;
+            c.fill();
+            c.lineWidth = 1;
+            c.strokeStyle = it.border;
+            c.stroke();
+
+            c.fillStyle = it.color;
+            c.fillText(it.text, bx + px, clampedY + 0.5);
+          });
+          c.restore();
+        }
+      };
+
       trendChartInstance = new Chart(ctx, {
         type: 'line',
         data: {
           labels: hist.labels,
           datasets: [
             {
-              label: '做多人数/做空人数（左轴）',
+              label: '做多人数/做空人数（左轴·蓝实线）',
               data: hist.ls,
               borderColor: '#38bdf8',
               backgroundColor: grad,
-              borderWidth: 2.2,
+              borderWidth: 2.6,
               tension: 0.32,
               fill: true,
               pointRadius: 0,
@@ -899,23 +979,25 @@
               yAxisID: 'y'
             },
             {
-              label: '价格（右轴）',
+              label: '价格（右轴·金虚线）',
               data: hist.price,
-              borderColor: 'rgba(226, 232, 240, 0.78)',
+              borderColor: '#fbbf24',
               backgroundColor: 'transparent',
-              borderWidth: 1.6,
+              borderWidth: 1.9,
+              borderDash: [5, 4],
               tension: 0.28,
               fill: false,
               pointRadius: 0,
               pointHitRadius: 12,
               pointHoverRadius: 4.5,
-              pointHoverBackgroundColor: '#f8fafc',
+              pointHoverBackgroundColor: '#fbbf24',
               pointHoverBorderColor: '#020617',
               pointHoverBorderWidth: 2,
               yAxisID: 'y1'
             }
           ]
         },
+        plugins: [endLabelPlugin],
         options: {
           responsive: true,
           maintainAspectRatio: false,
@@ -929,7 +1011,7 @@
                 font: { size: 11, weight: '500' },
                 usePointStyle: true,
                 pointStyle: 'line',
-                boxWidth: 16,
+                boxWidth: 18,
                 padding: 16
               }
             },
@@ -968,8 +1050,8 @@
               max: yMax,
               ticks: {
                 stepSize: lsStep,
-                color: '#7dd3fc',
-                font: { size: 10, weight: '500' },
+                color: '#38bdf8',
+                font: { size: 10, weight: '600' },
                 padding: 6,
                 callback: (v) => Number(v).toFixed(2)
               },
@@ -983,8 +1065,8 @@
               max: y1Max,
               ticks: {
                 stepSize: prStep,
-                color: '#cbd5e1',
-                font: { size: 10, weight: '500' },
+                color: '#fbbf24',
+                font: { size: 10, weight: '600' },
                 padding: 6,
                 callback: (v) => formatPrice(v)
               },
