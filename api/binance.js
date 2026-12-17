@@ -1,6 +1,7 @@
 const ALLOWED_PATHS = new Set([
   '/fapi/v1/exchangeInfo',
   '/futures/data/globalLongShortAccountRatio',
+  '/futures/data/openInterestHist',
   '/fapi/v1/ticker/price',
   '/fapi/v1/openInterest',
   '/fapi/v1/klines',
