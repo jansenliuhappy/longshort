@@ -104,7 +104,7 @@
         <div class="flex items-center justify-between border-b border-rose-500/20 bg-rose-500/10 px-4 py-2.5">
           <div class="flex items-center gap-2">
             <span class="h-2 w-2 rounded-full bg-rose-400"></span>
-            <h2 class="text-sm font-bold text-rose-300">散户拥挤做多</h2>
+            <h2 class="text-sm font-bold text-rose-300">散户做多，主力做空</h2>
             <span class="text-[11px] text-rose-300/70 font-mono-num" id="longRuleHint">警戒 &ge; 3.00</span>
           </div>
           <div class="flex items-center gap-2">
@@ -127,7 +127,7 @@
             <tbody id="longTableBody" class="divide-y divide-slate-800/60"></tbody>
           </table>
         </div>
-        <div id="longEmptyState" class="hidden py-8 text-center text-xs text-slate-500">当前无触发散户拥挤做多的标的</div>
+        <div id="longEmptyState" class="hidden py-8 text-center text-xs text-slate-500">当前无触发散户做多，主力做空的标的</div>
         <div id="longExpandWrap" class="hidden border-t border-slate-800/70 bg-slate-950/40 px-4 py-2 flex items-center justify-center gap-4">
           <button id="longExpandBtn" class="text-xs font-medium text-rose-300 hover:text-rose-200 transition"></button>
           <button id="longCollapseBtn" class="hidden text-xs font-medium text-slate-400 hover:text-slate-200 transition">收起至前 5 ↑</button>
@@ -139,7 +139,7 @@
         <div class="flex items-center justify-between border-b border-emerald-500/20 bg-emerald-500/10 px-4 py-2.5">
           <div class="flex items-center gap-2">
             <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
-            <h2 class="text-sm font-bold text-emerald-300">散户拥挤做空</h2>
+            <h2 class="text-sm font-bold text-emerald-300">散户做空，主力做多</h2>
             <span class="text-[11px] text-emerald-300/70 font-mono-num" id="shortRuleHint">警戒 &le; 0.60</span>
           </div>
           <div class="flex items-center gap-2">
@@ -162,7 +162,7 @@
             <tbody id="shortTableBody" class="divide-y divide-slate-800/60"></tbody>
           </table>
         </div>
-        <div id="shortEmptyState" class="hidden py-8 text-center text-xs text-slate-500">当前无触发散户拥挤做空的标的</div>
+        <div id="shortEmptyState" class="hidden py-8 text-center text-xs text-slate-500">当前无触发散户做空，主力做多的标的</div>
         <div id="shortExpandWrap" class="hidden border-t border-slate-800/70 bg-slate-950/40 px-4 py-2 flex items-center justify-center gap-4">
           <button id="shortExpandBtn" class="text-xs font-medium text-emerald-300 hover:text-emerald-200 transition"></button>
           <button id="shortCollapseBtn" class="hidden text-xs font-medium text-slate-400 hover:text-slate-200 transition">收起至前 5 ↑</button>
@@ -260,7 +260,7 @@
 <div class="space-y-3.5 text-xs">
             <div>
               <div class="flex justify-between mb-1">
-                <span class="text-slate-300">散户拥挤做多阈值 (全账户人数比 &ge;)</span>
+                <span class="text-slate-300">散户做多，主力做空阈值 (全账户人数比 &ge;)</span>
                 <span id="valLongMax" class="font-mono-num font-semibold text-rose-400">3.00</span>
               </div>
               <input id="inputLongMax" type="range" min="1.5" max="5.0" step="0.1" value="3.0" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
@@ -268,7 +268,7 @@
 
             <div>
               <div class="flex justify-between mb-1">
-                <span class="text-slate-300">散户拥挤做空阈值 (全账户人数比 &le;)</span>
+                <span class="text-slate-300">散户做空，主力做多阈值 (全账户人数比 &le;)</span>
                 <span id="valShortMin" class="font-mono-num font-semibold text-emerald-400">0.60</span>
               </div>
               <input id="inputShortMin" type="range" min="0.2" max="1.0" step="0.05" value="0.6" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
@@ -479,9 +479,9 @@
       const isSpike = Math.abs(m.change) >= t.spikePct;
 
       if (isOverLong && isSpike) return { level: 'L2', type: 'over_long', spike: true, label: '散户做多+异动', badgeClass: 'bg-rose-500/15 text-rose-400 ring-rose-500/30' };
-      if (isOverLong) return { level: 'L2', type: 'over_long', spike: false, label: '散户拥挤做多', badgeClass: 'bg-rose-500/15 text-rose-400 ring-rose-500/30' };
+      if (isOverLong) return { level: 'L2', type: 'over_long', spike: false, label: '散户做多，主力做空', badgeClass: 'bg-rose-500/15 text-rose-400 ring-rose-500/30' };
       if (isOverShort && isSpike) return { level: 'L2', type: 'over_short', spike: true, label: '散户做空+异动', badgeClass: 'bg-emerald-500/15 text-emerald-400 ring-emerald-500/30' };
-      if (isOverShort) return { level: 'L2', type: 'over_short', spike: false, label: '散户拥挤做空', badgeClass: 'bg-emerald-500/15 text-emerald-400 ring-emerald-500/30' };
+      if (isOverShort) return { level: 'L2', type: 'over_short', spike: false, label: '散户做空，主力做多', badgeClass: 'bg-emerald-500/15 text-emerald-400 ring-emerald-500/30' };
       if (isSpike) return { level: 'L1', type: 'spike', spike: true, label: '单周期异动', badgeClass: 'bg-amber-500/15 text-amber-300 ring-amber-500/30' };
       return { level: 'NONE', type: 'normal', spike: false, label: '正常区间', badgeClass: 'bg-slate-800 text-slate-400 ring-slate-700' };
     }
@@ -1323,7 +1323,7 @@
       const fmtList = (arr) => arr.length
         ? arr.map(a => `- **${a.symbol.replace('USDT','')}** (${a.name})：多空比 **${getMetric(a, state.timeframe).lsRatio.toFixed(2)}** · OI ${formatOi(a.oiUsd)}`).join('\n')
         : '- 暂无触发标的';
-      const md = `**【散户拥挤做多 Top 5】**\n${fmtList(longs)}\n\n**【散户拥挤做空 Top 5】**\n${fmtList(shorts)}`;
+      const md = `**【散户做多，主力做空 Top 5】**\n${fmtList(longs)}\n\n**【散户做空，主力做多 Top 5】**\n${fmtList(shorts)}`;
 
       const endpoint = location.hostname.endsWith('.vercel.app') ? '/api/lark' : 'https://longshort-olive.vercel.app/api/lark';
       try {
