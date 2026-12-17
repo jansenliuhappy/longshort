@@ -392,29 +392,65 @@ def fetch_binance_klines_close(symbol: str, interval: str, limit: int = 14) -> L
     return []
 
 
-def fetch_binance_oi_hist(symbol: str, period: str, limit: int = 30) -> List[float]:
+def fetch_binance_oi_hist(symbol: str, period: str, limit: int = 30) -> Dict[str, float]:
+    is_daily = period.lower() == "1d"
+    out: Dict[str, float] = {}
     try:
         r = binance_get("/futures/data/openInterestHist", {"symbol": symbol, "period": period, "limit": limit})
         if r.status_code == 200:
             rows = r.json()
-            if isinstance(rows, list) and rows:
-                return [round(float(x.get("sumOpenInterestValue", 0.0)), 2) for x in rows]
+            if isinstance(rows, list):
+                for x in rows:
+                    ts = int(x.get("timestamp", 0))
+                    val = float(x.get("sumOpenInterestValue", 0.0))
+                    if ts > 0 and val > 0:
+                        out[fmt_ts(ts, is_daily)] = round(val, 2)
     except Exception:
         pass
-    return []
+    return out
 
 
-def fetch_bybit_oi_hist(symbol: str, period: str, closes: List[float], limit: int = 30) -> List[float]:
+def fetch_okx_oi_hist(inst_id: str, period: str, limit: int = 30) -> Dict[str, float]:
+    is_daily = period.upper() == "1D"
+    norm_p = normalize_okx_period(period)
+    out: Dict[str, float] = {}
+    try:
+        r = SESSION.get(
+            f"{OKX_BASE}/api/v5/rubik/stat/contracts/open-interest-history",
+            params={"instId": inst_id, "period": norm_p, "limit": str(min(limit, 100))},
+            timeout=HTTP_TIMEOUT,
+        )
+        if r.status_code == 200:
+            j = r.json()
+            if j.get("code") == "0":
+                for x in reversed(j.get("data", [])):
+                    ts = int(x[0])
+                    val = float(x[3]) if len(x) >= 4 and x[3] not in ("", None) else 0.0
+                    if ts > 0 and val > 0:
+                        out[fmt_ts(ts, is_daily)] = round(val, 2)
+    except Exception:
+        pass
+    return out
+
+
+def fetch_bybit_oi_hist(symbol: str, period: str, price_by_label: Dict[str, float], fallback_price: float, limit: int = 30) -> Dict[str, float]:
+    is_daily = period.lower() == "1d"
     iv = {"1d": "1d", "4h": "4h", "1h": "1h", "15m": "15min", "5m": "5min"}.get(period.lower(), "1d")
+    out: Dict[str, float] = {}
     try:
         r = bybit_get("/v5/market/open-interest", {"category": "linear", "symbol": symbol, "intervalTime": iv, "limit": str(min(limit, 200))})
         if r.status_code == 200 and r.json().get("retCode") == 0:
-            rows = list(reversed(r.json().get("result", {}).get("list", [])))
-            if rows and len(rows) == len(closes):
-                return [round(float(x.get("openInterest", 0.0)) * float(c), 2) for x, c in zip(rows, closes)]
+            for x in reversed(r.json().get("result", {}).get("list", [])):
+                ts = int(x.get("timestamp", 0))
+                coins = float(x.get("openInterest", 0.0))
+                if ts > 0 and coins > 0:
+                    lbl = fmt_ts(ts, is_daily)
+                    px = price_by_label.get(lbl, fallback_price)
+                    if px > 0:
+                        out[lbl] = round(coins * px, 2)
     except Exception:
         pass
-    return []
+    return out
 
 
 def fetch_binance_period(symbol: str, period: str, price: float, oi_usd: float, limit: int = 14) -> Optional[Dict[str, Any]]:
@@ -438,13 +474,11 @@ def fetch_binance_period(symbol: str, period: str, price: float, oi_usd: float, 
             closes = [round(price, 4)] * len(rows)
 
         is_daily = period.lower() == "1d"
-        oi_series = fetch_binance_oi_hist(symbol, period, len(rows))
-        if len(oi_series) != len(rows) or not any(v > 0 for v in oi_series):
-            oi_series = [round(oi_usd, 2)] * len(rows)
-        else:
-            oi_series[-1] = round(oi_usd, 2) if oi_usd > 0 else oi_series[-1]
-        oi_prev = oi_series[-2] if len(oi_series) >= 2 else 0.0
-        oi_chg = ((oi_series[-1] - oi_prev) / oi_prev * 100.0) if oi_prev > 0 else 0.0
+        labels = [fmt_ts(int(x["timestamp"]), is_daily) for x in rows]
+        oi_map = fetch_binance_oi_hist(symbol, period, max(len(rows), 30))
+        oi_series = [oi_map.get(lbl, 0.0) for lbl in labels]
+        real_oi = [v for v in oi_series if v > 0]
+        oi_chg = ((real_oi[-1] - real_oi[-2]) / real_oi[-2] * 100.0) if len(real_oi) >= 2 and real_oi[-2] > 0 else 0.0
         return {
             "source": "Binance",
             "price": price,
@@ -455,10 +489,11 @@ def fetch_binance_period(symbol: str, period: str, price: float, oi_usd: float, 
             "shortPct": round(float(rows[-1].get("shortAccount", 1 / (1 + ratio_now))) * 100, 1),
             "changePct": round(change_pct, 1),
             "hist": {
-                "labels": [fmt_ts(int(x["timestamp"]), is_daily) for x in rows],
+                "labels": labels,
                 "ls": [round(float(x["longShortRatio"]), 2) for x in rows],
                 "price": closes,
                 "oi": oi_series,
+                "oiMap": oi_map,
             },
         }
     except Exception as exc:
@@ -530,18 +565,26 @@ def fetch_okx_period(inst_id: str, periods: List[str], price: float, oi_usd: flo
 
         long_pct = round((ratio_now / (1 + ratio_now)) * 100, 1)
         is_daily = used_period == "1D"
+        labels = [fmt_ts(int(x[0]), is_daily) for x in rows]
+        oi_map = fetch_okx_oi_hist(inst_id, used_period, max(len(rows), 30))
+        oi_series = [oi_map.get(lbl, 0.0) for lbl in labels]
+        real_oi = [v for v in oi_series if v > 0]
+        oi_chg = ((real_oi[-1] - real_oi[-2]) / real_oi[-2] * 100.0) if len(real_oi) >= 2 and real_oi[-2] > 0 else 0.0
         return {
             "source": "OKX",
             "price": price,
             "oiUsd": oi_usd,
+            "oiChangePct": round(oi_chg, 1),
             "lsRatio": round(ratio_now, 2),
             "longPct": long_pct,
             "shortPct": round(100 - long_pct, 1),
             "changePct": round(change_pct, 1),
             "hist": {
-                "labels": [fmt_ts(int(x[0]), is_daily) for x in rows],
+                "labels": labels,
                 "ls": [round(float(x[1]), 2) for x in rows],
                 "price": closes,
+                "oi": oi_series,
+                "oiMap": oi_map,
             },
         }
     except Exception:
@@ -587,13 +630,12 @@ def fetch_bybit_period(symbol: str, period: str, price: float, oi_usd: float, li
             closes = [round(price, 4)] * len(rows)
 
         is_daily = period.lower() == "1d"
-        oi_series = fetch_bybit_oi_hist(symbol, period, closes, len(rows))
-        if len(oi_series) != len(rows) or not any(v > 0 for v in oi_series):
-            oi_series = [round(oi_usd, 2)] * len(rows)
-        else:
-            oi_series[-1] = round(oi_usd, 2) if oi_usd > 0 else oi_series[-1]
-        oi_prev = oi_series[-2] if len(oi_series) >= 2 else 0.0
-        oi_chg = ((oi_series[-1] - oi_prev) / oi_prev * 100.0) if oi_prev > 0 else 0.0
+        labels = [fmt_ts(int(x["timestamp"]), is_daily) for x in rows]
+        px_map = dict(zip(labels, closes))
+        oi_map = fetch_bybit_oi_hist(symbol, period, px_map, price, max(len(rows), 30))
+        oi_series = [oi_map.get(lbl, 0.0) for lbl in labels]
+        real_oi = [v for v in oi_series if v > 0]
+        oi_chg = ((real_oi[-1] - real_oi[-2]) / real_oi[-2] * 100.0) if len(real_oi) >= 2 and real_oi[-2] > 0 else 0.0
         return {
             "source": "Bybit",
             "price": price,
@@ -604,10 +646,11 @@ def fetch_bybit_period(symbol: str, period: str, price: float, oi_usd: float, li
             "shortPct": round(sell_now * 100, 1),
             "changePct": round(change_pct, 1),
             "hist": {
-                "labels": [fmt_ts(int(x["timestamp"]), is_daily) for x in rows],
+                "labels": labels,
                 "ls": [round(float(x["buyRatio"]) / max(0.001, float(x["sellRatio"])), 2) for x in rows],
                 "price": closes,
                 "oi": oi_series,
+                "oiMap": oi_map,
             },
         }
     except Exception:
@@ -644,17 +687,19 @@ def merge_period_list(items: List[Tuple[str, Dict[str, Any], float]]) -> Optiona
     else:
         blended_ls = base_hist["ls"]
 
+    base_labels = base_hist["labels"]
+    oi_maps = [d["hist"].get("oiMap", {}) for _, d, _ in valid if isinstance(d["hist"].get("oiMap"), dict) and d["hist"].get("oiMap")]
     blended_oi = []
-    oi_sources = [d["hist"].get("oi", []) for _, d, _ in valid]
-    if n_pts > 0 and any(len(s) == n_pts and any(float(v) > 0 for v in s) for s in oi_sources):
-        for idx in range(n_pts):
-            s_val = sum(float(s[idx]) for s in oi_sources if len(s) == n_pts)
-            blended_oi.append(round(s_val, 2))
-        if blended_oi:
-            blended_oi[-1] = round(total_oi, 2)
+    for lbl in base_labels:
+        s_val = sum(float(m[lbl]) for m in oi_maps if m.get(lbl, 0) > 0)
+        blended_oi.append(round(s_val, 2))
+    real_pairs = [v for v in blended_oi if v > 0]
+    if len(real_pairs) >= 2 and real_pairs[-2] > 0:
+        oi_chg_pct = round(((real_pairs[-1] - real_pairs[-2]) / real_pairs[-2] * 100.0), 1)
     else:
-        blended_oi = [round(total_oi, 2)] * n_pts
-    oi_chg_pct = round(((blended_oi[-1] - blended_oi[-2]) / blended_oi[-2] * 100.0), 1) if len(blended_oi) >= 2 and blended_oi[-2] > 0 else 0.0
+        oi_chg_valid = [(w, d.get("oiChangePct", 0.0)) for w, (_, d, _) in zip(weights, valid) if d.get("hist", {}).get("oiMap")]
+        ow = sum(w for w, _ in oi_chg_valid)
+        oi_chg_pct = round(sum((w / ow) * c for w, c in oi_chg_valid), 1) if ow > 0 else 0.0
 
     return {
         "source": "+".join(name for name, _, _ in valid),
