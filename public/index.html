@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>多空情绪雷达 | 美股 &amp; 加密货币全账户多空人数比监控 (OI ≥ $10M)</title>
+  <title>美股加密货币多空人数比</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
@@ -27,20 +27,6 @@
 </head>
 <body class="min-h-screen bg-slate-950 text-slate-200 antialiased selection:bg-cyan-500/30">
 
-  <!-- Compact Top Status Bar -->
-  <div class="border-b border-slate-800/80 bg-slate-900/90 backdrop-blur">
-    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-2 text-xs text-slate-400">
-      <div class="flex flex-wrap items-center gap-2">
-        <span id="liveStatusPill" class="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-0.5 font-medium text-emerald-400 ring-1 ring-inset ring-emerald-500/20">
-          <span class="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-          <span id="liveStatusText">Binance + OKX + Bybit 三源按 OI 加权</span>
-        </span>
-        <span class="hidden sm:inline text-slate-600">|</span>
-        <span id="dataSourceBadge" class="text-slate-400">正在同步最新实盘快照 (OI ≥ $50M)...</span>
-      </div>
-      <div class="flex flex-wrap items-center gap-2">
-      </div>
-    </div>
   </div>
 
   <!-- Compact Header Bar -->
@@ -51,7 +37,7 @@
           <i data-lucide="radar" class="h-4 w-4"></i>
         </div>
         <div>
-          <h1 class="text-base font-bold tracking-tight text-white sm:text-lg">美股 &amp; 加密货币 · 全账户多空人数比雷达</h1>
+          <h1 class="text-base font-bold tracking-tight text-white sm:text-lg">美股加密货币多空人数比</h1>
           <p class="text-[11px] text-slate-400">筛选条件：<span class="text-cyan-300 font-medium">持仓量 ≥ $50M</span> · 数据源：<span class="text-slate-200 font-medium">Binance + OKX + Bybit</span>（按持仓量加权合并）</p>
         </div>
       </div>
@@ -60,23 +46,13 @@
         <div class="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-2.5 py-1.5 ring-1 ring-slate-800">
           <span class="text-[11px] text-slate-400">周期</span>
           <select id="timeframeSelect" class="bg-transparent text-xs font-semibold text-cyan-300 focus:outline-none cursor-pointer">
-            <option value="1d" class="bg-slate-900 text-slate-100" selected>1D 日线</option>
-            <option value="4h" class="bg-slate-900 text-slate-100">4H 趋势</option>
+            <option value="4h" class="bg-slate-900 text-slate-100" selected>4H 趋势</option>
+            <option value="1d" class="bg-slate-900 text-slate-100">1D 日线</option>
             <option value="1h" class="bg-slate-900 text-slate-100">1H 小时</option>
             <option value="15m" class="bg-slate-900 text-slate-100">15m 分钟</option>
             <option value="5m" class="bg-slate-900 text-slate-100">5m 分钟</option>
           </select>
         </div>
-
-        <button id="oiFilterBtn" class="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-2.5 py-1.5 text-xs font-medium ring-1 ring-cyan-500/50 text-cyan-300 transition hover:bg-slate-800">
-          <i data-lucide="filter" class="h-3.5 w-3.5"></i>
-          <span id="oiFilterLabel">OI &ge; $50M</span>
-        </button>
-
-        <button id="quietModeBtn" class="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-2.5 py-1.5 text-xs font-medium ring-1 ring-slate-800 text-slate-300 transition hover:bg-slate-800">
-          <i data-lucide="moon" class="h-3.5 w-3.5 text-amber-400"></i>
-          <span id="quietModeText">休市静默: 开启</span>
-        </button>
       </div>
     </div>
   </header>
@@ -118,9 +94,9 @@
             <thead class="border-b border-slate-800/80 bg-slate-950/60 text-[11px] text-slate-400 whitespace-nowrap">
               <tr>
                 <th class="px-3.5 py-2 font-medium">标的 / 来源</th>
-                <th class="px-2 py-2 font-medium">多空比 ↓</th>
-                <th class="px-2 py-2 font-medium hidden sm:table-cell">多 / 空占比</th>
-                <th id="longChgHeader" class="px-2 py-2 font-medium">1D 变化</th>
+                <th class="px-2 py-2 font-medium">做多人数/做空人数</th>
+                <th class="px-2 py-2 font-medium hidden sm:table-cell">多/空人数占比</th>
+                <th id="longChgHeader" class="px-2 py-2 font-medium">4H 变化</th>
                 <th class="px-3.5 py-2 font-medium text-right">持仓量(OI)</th>
               </tr>
             </thead>
@@ -153,9 +129,9 @@
             <thead class="border-b border-slate-800/80 bg-slate-950/60 text-[11px] text-slate-400 whitespace-nowrap">
               <tr>
                 <th class="px-3.5 py-2 font-medium">标的 / 来源</th>
-                <th class="px-2 py-2 font-medium">多空比 ↑</th>
-                <th class="px-2 py-2 font-medium hidden sm:table-cell">多 / 空占比</th>
-                <th id="shortChgHeader" class="px-2 py-2 font-medium">1D 变化</th>
+                <th class="px-2 py-2 font-medium">做多人数/做空人数</th>
+                <th class="px-2 py-2 font-medium hidden sm:table-cell">多/空人数占比</th>
+                <th id="shortChgHeader" class="px-2 py-2 font-medium">4H 变化</th>
                 <th class="px-3.5 py-2 font-medium text-right">持仓量(OI)</th>
               </tr>
             </thead>
@@ -182,15 +158,15 @@
           <div class="mt-1 flex flex-wrap items-center gap-3 text-xs text-slate-400">
             <span>当前价: <strong id="detailPrice" class="font-mono-num text-slate-200">$0.00</strong></span>
             <span>多/空人数占比: <strong id="detailLongShortPct" class="font-mono-num text-cyan-400">--</strong></span>
-            <span>周期: <strong id="detailTfLabel" class="font-mono-num text-slate-200">1D 日线</strong></span>
+            <span>周期: <strong id="detailTfLabel" class="font-mono-num text-slate-200">4H 趋势</strong></span>
           </div>
         </div>
         <div class="flex items-center gap-2">
           <div class="inline-flex items-center gap-1.5 rounded-lg bg-slate-950/90 px-2.5 py-1 ring-1 ring-slate-800">
             <span class="text-[11px] text-slate-400">周期</span>
             <select id="detailTimeframeSelect" class="bg-transparent text-xs font-semibold text-cyan-300 focus:outline-none cursor-pointer">
-              <option value="1d" class="bg-slate-900 text-slate-100" selected>1D 日线</option>
-              <option value="4h" class="bg-slate-900 text-slate-100">4H 趋势</option>
+              <option value="4h" class="bg-slate-900 text-slate-100" selected>4H 趋势</option>
+              <option value="1d" class="bg-slate-900 text-slate-100">1D 日线</option>
               <option value="1h" class="bg-slate-900 text-slate-100">1H 小时</option>
               <option value="15m" class="bg-slate-900 text-slate-100">15m 分钟</option>
               <option value="5m" class="bg-slate-900 text-slate-100">5m 分钟</option>
@@ -211,7 +187,7 @@
     <section class="rounded-xl border border-slate-800 bg-slate-900/50 overflow-hidden">
       <div class="border-b border-slate-800 px-4 py-2.5 flex items-center justify-between gap-2">
         <div class="flex items-center gap-2">
-          <h2 class="text-sm font-semibold text-white">全部纳管标的</h2>
+          <h2 class="text-sm font-semibold text-white">全部标的</h2>
           <span id="allTableCount" class="rounded bg-slate-800 px-2 py-0.5 text-[11px] font-mono-num text-slate-300">0 只</span>
         </div>
         <span class="text-[11px] text-slate-500">同步上方筛选与搜索结果</span>
@@ -223,11 +199,11 @@
             <tr>
               <th class="px-4 py-2.5 font-medium">标的 / 类型 / 数据源</th>
               <th class="px-2.5 py-2.5 font-medium cursor-pointer hover:text-white select-none" data-sort="lsRatio">
-                全账户多空比 <span class="sort-ind text-cyan-400"></span>
+                做多人数/做空人数 <span class="sort-ind text-cyan-400"></span>
               </th>
-              <th class="px-2.5 py-2.5 font-medium hidden sm:table-cell">多 / 空人数占比</th>
+              <th class="px-2.5 py-2.5 font-medium hidden sm:table-cell">多/空人数占比</th>
               <th class="px-2.5 py-2.5 font-medium cursor-pointer hover:text-white select-none" data-sort="change">
-                <span id="allChgLabel">1D 变化</span> <span class="sort-ind text-cyan-400"></span>
+                <span id="allChgLabel">4H 变化</span> <span class="sort-ind text-cyan-400"></span>
               </th>
               <th class="px-2.5 py-2.5 font-medium cursor-pointer hover:text-white select-none" data-sort="oiUsd">
                 持仓量(OI) <span class="sort-ind text-cyan-400"></span>
@@ -292,12 +268,12 @@
           </div>
         </div>
 
-        <!-- Password-Gated Push Config (Lark / Feishu / Slack / Email) -->
+        <!-- Password-Gated Push Config (Lark / Feishu / Email) -->
         <div class="lg:border-l lg:border-slate-800/90 lg:pl-6 space-y-2.5 flex flex-col justify-center">
           <div class="flex items-center justify-between">
             <span class="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
               <i data-lucide="lock" id="pushLockIcon" class="h-3.5 w-3.5 text-amber-400"></i>
-              推送通道配置（Lark / 飞书 / Slack / 邮件）
+              推送通道配置（Lark / 飞书 / 邮件）
             </span>
             <span id="pushLockStatus" class="rounded bg-slate-800 px-2 py-0.5 text-[10px] text-slate-400">已锁定</span>
           </div>
@@ -314,7 +290,6 @@
           <div id="pushUnlockedPanel" class="hidden space-y-2.5">
             <div class="flex items-center gap-1.5 text-[11px]">
               <button type="button" data-push-tab="lark" class="push-tab rounded px-2.5 py-1 font-medium bg-amber-500/20 text-amber-300 ring-1 ring-amber-500/30">Lark / 飞书</button>
-              <button type="button" data-push-tab="slack" class="push-tab rounded px-2.5 py-1 font-medium bg-slate-800 text-slate-400 hover:text-white">Slack</button>
               <button type="button" data-push-tab="email" class="push-tab rounded px-2.5 py-1 font-medium bg-slate-800 text-slate-400 hover:text-white">邮件 Email</button>
               <button type="button" id="pushRelockBtn" class="ml-auto text-[11px] text-slate-500 hover:text-slate-300">重新锁定</button>
             </div>
@@ -331,26 +306,6 @@
                 支持随时测试推送极值 Top 5 到群；如需关机后 24h 自动推送，请将地址填入 <a href="https://github.com/jansenliuhappy/longshort/settings/secrets/actions/new" target="_blank" rel="noopener" class="text-cyan-400 underline">GitHub Secrets</a> 的 <code class="text-slate-300">FEISHU_WEBHOOK</code>。
               </p>
             </div>
-
-            <!-- Slack Tab -->
-            <div id="pushTabSlack" class="hidden space-y-1.5">
-              <div class="flex gap-2">
-                <input id="slackWebhookInput" type="password" placeholder="粘贴 https://hooks.slack.com/services/..." class="flex-1 min-w-0 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:border-cyan-500 focus:outline-none" />
-                <button id="testSlackBtn" class="shrink-0 rounded-lg bg-amber-500/20 px-3 py-1.5 text-xs font-semibold text-amber-300 ring-1 ring-amber-500/30 hover:bg-amber-500/30 transition">
-                  测试推送
-                </button>
-              </div>
-              <p class="text-[11px] text-slate-500">
-                支持随时测试推送到 Slack 频道；如需关机后 24h 自动推送，请填入 <a href="https://github.com/jansenliuhappy/longshort/settings/secrets/actions/new" target="_blank" rel="noopener" class="text-cyan-400 underline">GitHub Secrets</a> 的 <code class="text-slate-300">SLACK_WEBHOOK</code>。
-              </p>
-            </div>
-
-            <!-- Email Tab -->
-            <div id="pushTabEmail" class="hidden rounded-lg border border-slate-800 bg-slate-950/70 p-2.5 text-[11px] text-slate-400 space-y-1">
-              <p>邮箱推送由后台定时引擎通过加密 SMTP 发送，请前往 <a href="https://github.com/jansenliuhappy/longshort/settings/secrets/actions/new" target="_blank" rel="noopener" class="text-cyan-400 underline">GitHub Secrets</a> 填写 5 个参数：</p>
-              <p class="font-mono-num text-slate-300">SMTP_HOST · SMTP_PORT (465) · SMTP_USER · SMTP_PASS · EMAIL_TO</p>
-            </div>
-          </div>
       </div>
     </section>
 
@@ -411,7 +366,7 @@
   <script>
     const state = {
       assets: [],
-      timeframe: '1d', // Default to 1D daily chart per user preference
+      timeframe: '4h', // Default to 4H trend chart
       selectedSymbol: '',
       oiFilterEnabled: true,
       quietMode: true,
@@ -803,6 +758,87 @@
       }
     }
 
+
+    const liveShortTfCache = new Map();
+    async function ensureShortTimeframeLoaded(asset, tf) {
+      if (!asset || (tf !== '15m' && tf !== '5m')) return;
+      if (asset[`hist${tf}`] && Array.isArray(asset[`hist${tf}`].ls) && asset[`hist${tf}`].ls.length >= 2) return;
+      const cacheKey = `${asset.symbol}_${tf}`;
+      if (liveShortTfCache.has(cacheKey)) {
+        const cached = liveShortTfCache.get(cacheKey);
+        if (cached) {
+          asset[`lsRatio${tf}`] = cached.lsRatio;
+          asset[`change${tf}`] = cached.change;
+          asset[`hist${tf}`] = cached.hist;
+        }
+        return;
+      }
+      const sym = asset.symbol;
+      const okxId = asset.okxId || `${sym.replace('USDT', '')}-USDT-SWAP`;
+      const byPeriod = tf === '15m' ? '15min' : '5min';
+      const byInt = tf === '15m' ? '15' : '5';
+      const okxBar = tf === '15m' ? '15m' : '5m';
+      let result = null;
+      // 1) Try OKX public CORS API first (instant, no proxy needed)
+      try {
+        const [rLs, rKl] = await Promise.all([
+          fetch(`https://www.okx.com/api/v5/rubik/stat/contracts/long-short-account-ratio-contract?instId=${encodeURIComponent(okxId)}&period=${okxBar}&limit=14`),
+          fetch(`https://www.okx.com/api/v5/market/candles?instId=${encodeURIComponent(okxId)}&bar=${okxBar}&limit=14`)
+        ]);
+        const jLs = rLs.ok ? await rLs.json() : null;
+        const jKl = rKl.ok ? await rKl.json() : null;
+        if (jLs && jLs.code === '0' && Array.isArray(jLs.data) && jLs.data.length >= 2) {
+          const rows = [...jLs.data].reverse();
+          const ls = rows.map(x => Number(Number(x[1]).toFixed(2)));
+          const labels = rows.map(x => {
+            const d = new Date(Number(x[0]));
+            return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+          });
+          let price = rows.map(() => Number(asset.price) || 0);
+          if (jKl && jKl.code === '0' && Array.isArray(jKl.data) && jKl.data.length === rows.length) {
+            price = [...jKl.data].reverse().map(k => Number(k[4]));
+          }
+          const last = ls[ls.length - 1], prev = ls[ls.length - 2];
+          result = { lsRatio: last, change: prev > 0 ? Number(((last - prev) / prev * 100).toFixed(1)) : 0, hist: { labels, ls, price } };
+        }
+      } catch (e) {}
+
+      // 2) Fallback: Vercel Tokyo Bybit proxy
+      if (!result) {
+        try {
+          const [rLs, rKl] = await Promise.all([
+            fetch(`https://longshort-olive.vercel.app/api/bybit?path=${encodeURIComponent(`/v5/market/account-ratio?category=linear&symbol=${sym}&period=${byPeriod}&limit=14`)}`),
+            fetch(`https://longshort-olive.vercel.app/api/bybit?path=${encodeURIComponent(`/v5/market/kline?category=linear&symbol=${sym}&interval=${byInt}&limit=14`)}`)
+          ]);
+          const jLs = rLs.ok ? await rLs.json() : null;
+          const jKl = rKl.ok ? await rKl.json() : null;
+          const raw = jLs && jLs.retCode === 0 && jLs.result && Array.isArray(jLs.result.list) ? jLs.result.list : [];
+          if (raw.length >= 2) {
+            const rows = [...raw].reverse();
+            const ls = rows.map(x => Number((Number(x.buyRatio) / Math.max(0.001, Number(x.sellRatio))).toFixed(2)));
+            const labels = rows.map(x => {
+              const d = new Date(Number(x.timestamp));
+              return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+            });
+            const kRaw = jKl && jKl.retCode === 0 && jKl.result && Array.isArray(jKl.result.list) ? jKl.result.list : [];
+            const price = kRaw.length === rows.length ? [...kRaw].reverse().map(k => Number(k[4])) : rows.map(() => Number(asset.price) || 0);
+            const last = ls[ls.length - 1], prev = ls[ls.length - 2];
+            result = { lsRatio: last, change: prev > 0 ? Number(((last - prev) / prev * 100).toFixed(1)) : 0, hist: { labels, ls, price } };
+          }
+        } catch (e) {}
+      }
+
+      liveShortTfCache.set(cacheKey, result);
+      if (result) {
+        asset[`lsRatio${tf}`] = result.lsRatio;
+        asset[`change${tf}`] = result.change;
+        asset[`hist${tf}`] = result.hist;
+        if (state.selectedSymbol === asset.symbol && state.timeframe === tf) {
+          renderDetail(asset);
+        }
+      }
+    }
+
     function renderDetail(asset) {
       const m = getMetric(asset, state.timeframe);
       const pct = ratioToPercentages(m.lsRatio);
@@ -841,6 +877,7 @@
       document.getElementById('detailInsight').innerHTML = insight;
 
       renderChart(asset, m);
+      ensureShortTimeframeLoaded(asset, state.timeframe);
     }
 
     function renderChart(asset, m) {
@@ -876,7 +913,7 @@
           labels: hist.labels,
           datasets: [
             {
-              label: '全账户多空人数比',
+              label: '做多人数-做空人数',
               data: hist.ls,
               borderColor: '#818cf8',
               backgroundColor: grad,
@@ -894,7 +931,7 @@
               yAxisID: 'y'
             },
             {
-              label: '合约价格 ($)',
+              label: '价格',
               data: hist.price,
               borderColor: '#f59e0b',
               backgroundColor: 'rgba(245, 158, 11, 0.08)',
@@ -942,8 +979,8 @@
               callbacks: {
                 label: (item) => {
                   const v = Number(item.parsed.y);
-                  if (item.dataset.yAxisID === 'y') return ` 多空人数比: ${v.toFixed(2)}`;
-                  return ` 合约价格: ${formatPrice(v)}`;
+                  if (item.dataset.yAxisID === 'y') return ` 做多人数-做空人数: ${v.toFixed(2)}`;
+                  return ` 价格: ${formatPrice(v)}`;
                 }
               }
             }
@@ -1016,12 +1053,12 @@
         const byCount = snap.bybitCount ?? list.filter(x => (x.source || '').includes('Bybit')).length;
         const sCount = snap.stockCount ?? list.filter(x => x.assetClass !== 'CRYPTO').length;
         const cCount = snap.cryptoCount ?? list.filter(x => x.assetClass === 'CRYPTO').length;
-        document.getElementById('liveStatusText').textContent = '真实行情已同步 (BN+OKX+Bybit)';
-        document.getElementById('dataSourceBadge').textContent = `更新时间: ${updatedText} · 共 ${list.length} 只 (美股 ${sCount} · 加密 ${cCount} | BN ${bCount} · OKX ${oCount} · Bybit ${byCount})`;
+        const _el_liveStatusText = document.getElementById('liveStatusText'); if (_el_liveStatusText) _el_liveStatusText.textContent = '真实行情已同步 (BN+OKX+Bybit)';
+        const _el_dataSourceBadge = document.getElementById('dataSourceBadge'); if (_el_dataSourceBadge) _el_dataSourceBadge.textContent = `更新时间: ${updatedText} · 共 ${list.length} 只 (美股 ${sCount} · 加密 ${cCount} | BN ${bCount} · OKX ${oCount} · Bybit ${byCount})`;
         renderAll();
         if (showSuccessToast) showToast(`已同步最新实盘数据（共 ${list.length} 只）`);
       } catch (e) {
-        document.getElementById('dataSourceBadge').textContent = '暂未读取到后台快照，请等待 GitHub Actions 采集完成（约 1 分钟）后点击刷新。';
+        const _el_dataSourceBadge = document.getElementById('dataSourceBadge'); if (_el_dataSourceBadge) _el_dataSourceBadge.textContent = '暂未读取到后台快照，请等待 GitHub Actions 采集完成（约 1 分钟）后点击刷新。';
         renderAll();
       } finally {
         if (btn) btn.disabled = false;
@@ -1110,19 +1147,6 @@
     document.getElementById('timeframeSelect').addEventListener('change', (e) => setTimeframe(e.target.value));
     document.getElementById('detailTimeframeSelect').addEventListener('change', (e) => setTimeframe(e.target.value));
 
-    document.getElementById('oiFilterBtn').addEventListener('click', () => {
-      state.oiFilterEnabled = !state.oiFilterEnabled;
-      document.getElementById('oiFilterBtn').className = state.oiFilterEnabled
-        ? 'inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-2.5 py-1.5 text-xs font-medium ring-1 ring-cyan-500/50 text-cyan-300 transition hover:bg-slate-800'
-        : 'inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-2.5 py-1.5 text-xs font-medium ring-1 ring-slate-800 text-slate-500 transition hover:bg-slate-800';
-      renderAll();
-    });
-
-    document.getElementById('quietModeBtn').addEventListener('click', () => {
-      state.quietMode = !state.quietMode;
-      document.getElementById('quietModeText').textContent = state.quietMode ? '休市静默: 开启' : '休市静默: 关闭';
-    });
-
     document.querySelectorAll('.cat-tab').forEach(btn => {
       btn.addEventListener('click', () => {
         state.categoryMode = btn.dataset.cat;
@@ -1210,7 +1234,6 @@
       const m = Number(e.target.value);
       state.thresholds.minOiUsd = m * 1000000;
       document.getElementById('valMinOi').textContent = `$${m}M`;
-      document.getElementById('oiFilterLabel').textContent = `OI ≥ $${m}M`;
       saveThresholds();
     });
 
@@ -1230,9 +1253,19 @@
       const oiM = Math.max(50, Math.round(state.thresholds.minOiUsd / 1000000));
       document.getElementById('inputMinOi').value = oiM;
       document.getElementById('valMinOi').textContent = `$${oiM}M`;
-      document.getElementById('oiFilterLabel').textContent = `OI ≥ $${oiM}M`;
 
       if (window.lucide) lucide.createIcons();
+      const params = new URLSearchParams(window.location.search);
+      const qTf = (params.get('tf') || '').toLowerCase();
+      if (['1d', '4h', '1h', '15m', '5m'].includes(qTf)) {
+        state.timeframe = qTf;
+        const ts = document.getElementById('timeframeSelect');
+        const ds = document.getElementById('detailTimeframeSelect');
+        if (ts) ts.value = qTf;
+        if (ds) ds.value = qTf;
+      }
+      const qSym = (params.get('symbol') || '').toUpperCase();
+      if (qSym) state.selectedSymbol = qSym;
       loadPublishedSnapshot(false);
     });
 
@@ -1253,8 +1286,6 @@
       try {
         const savedLark = localStorage.getItem('ndx_perp_lark_webhook_v1');
         if (savedLark) document.getElementById('larkWebhookInput').value = savedLark;
-        const savedSlack = localStorage.getItem('ndx_perp_slack_webhook_v1');
-        if (savedSlack) document.getElementById('slackWebhookInput').value = savedSlack;
       } catch (e) {}
     }
 
@@ -1291,16 +1322,12 @@
             : 'push-tab rounded px-2.5 py-1 font-medium bg-slate-800 text-slate-400 hover:text-white';
         });
         document.getElementById('pushTabLark').classList.toggle('hidden', tab !== 'lark');
-        document.getElementById('pushTabSlack').classList.toggle('hidden', tab !== 'slack');
         document.getElementById('pushTabEmail').classList.toggle('hidden', tab !== 'email');
       });
     });
 
     document.getElementById('larkWebhookInput').addEventListener('input', (e) => {
       try { localStorage.setItem('ndx_perp_lark_webhook_v1', e.target.value.trim()); } catch (err) {}
-    });
-    document.getElementById('slackWebhookInput').addEventListener('input', (e) => {
-      try { localStorage.setItem('ndx_perp_slack_webhook_v1', e.target.value.trim()); } catch (err) {}
     });
 
     async function sendWebhookTest(hookUrl, btnEl, channelLabel) {
@@ -1359,15 +1386,6 @@
         return;
       }
       sendWebhookTest(hook, document.getElementById('testLarkBtn'), 'Lark / 飞书群');
-    });
-
-    document.getElementById('testSlackBtn').addEventListener('click', () => {
-      const hook = document.getElementById('slackWebhookInput').value.trim();
-      if (!hook.startsWith('https://hooks.slack.com/services/')) {
-        showToast('请先粘贴正确的 Slack Webhook 地址');
-        return;
-      }
-      sendWebhookTest(hook, document.getElementById('testSlackBtn'), 'Slack 频道');
     });
   </script>
 </body>
