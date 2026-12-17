@@ -116,7 +116,7 @@
           <div class="flex items-center gap-2">
             <span class="h-2 w-2 rounded-full bg-rose-400"></span>
             <h2 class="text-sm font-bold text-rose-300">散户做多，主力做空</h2>
-            <span class="text-[11px] text-rose-300/70 font-mono-num" id="longRuleHint">警戒 &ge; 3.00</span>
+            <span class="text-[11px] text-rose-300/70 font-mono-num" id="longRuleHint">警戒 &ge; 2.50</span>
           </div>
           <div class="flex items-center gap-2">
             <button id="clearLongNewBtn" class="hidden rounded bg-amber-400/15 px-2 py-0.5 text-[10px] font-medium text-amber-300 ring-1 ring-amber-400/30 hover:bg-amber-400/25 transition">标为已读</button>
@@ -248,9 +248,9 @@
             <div>
               <div class="flex justify-between mb-1">
                 <span class="text-slate-300">散户做多，主力做空阈值 (全账户人数比 &ge;)</span>
-                <span id="valLongMax" class="font-mono-num font-semibold text-rose-400">3.00</span>
+                <span id="valLongMax" class="font-mono-num font-semibold text-rose-400">2.50</span>
               </div>
-              <input id="inputLongMax" type="range" min="1.5" max="5.0" step="0.1" value="3.0" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
+              <input id="inputLongMax" type="range" min="1.5" max="5.0" step="0.1" value="2.5" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
             </div>
 
             <div>
@@ -343,7 +343,7 @@
       shortLimit: 5,
       acknowledgedNew: { long: new Set(), short: new Set() },
       thresholds: {
-        longMax: 3.0,
+        longMax: 2.5,
         shortMin: 0.6,
         spikePct: 30,
         minOiUsd: 50000000
@@ -351,7 +351,7 @@
     };
 
     try {
-      const saved = localStorage.getItem('ndx_perp_thresholds_v4');
+      const saved = localStorage.getItem('ndx_perp_thresholds_v5');
       if (saved) Object.assign(state.thresholds, JSON.parse(saved));
     } catch (e) {}
 
@@ -1359,7 +1359,7 @@
     });
 
     function saveThresholds() {
-      try { localStorage.setItem('ndx_perp_thresholds_v4', JSON.stringify(state.thresholds)); } catch (e) {}
+      try { localStorage.setItem('ndx_perp_thresholds_v5', JSON.stringify(state.thresholds)); } catch (e) {}
       renderAll();
     }
 
