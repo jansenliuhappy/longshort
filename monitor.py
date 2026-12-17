@@ -995,16 +995,16 @@ def build_digest_html(records: List[Dict[str, Any]], tf: str) -> str:
 
     return f"""
     <html><body style="font-family:Arial,sans-serif;color:#222;">
-      <h2>美股 Top300 &amp; 主流币全账户多空人数比早报 ({tf.upper()} · OI≥$50M)</h2>
+      <h2>美股 Top300 &amp; 主流币全账户多空人数比早报 ({tf.upper()} · 币圈期货持仓量≥$50M)</h2>
       <p>生成时间 (UTC): {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M')} · 共覆盖 {len(records)} 只合约</p>
       <h3 style="color:#d93025;">散户做多，主力做空 Top 5（从大到小）</h3>
       <table style="border-collapse:collapse;font-size:13px;">
-        <tr><th style="padding:6px 10px;border:1px solid #ddd;">标的</th><th>多空人数比</th><th>持仓量(OI)</th><th>来源</th></tr>
+        <tr><th style="padding:6px 10px;border:1px solid #ddd;">标的</th><th>多空人数比</th><th>币圈期货持仓量</th><th>来源</th></tr>
         {rows_html(top_long)}
       </table>
       <h3 style="color:#188038;">散户做空，主力做多 Top 5（从小到大）</h3>
       <table style="border-collapse:collapse;font-size:13px;">
-        <tr><th style="padding:6px 10px;border:1px solid #ddd;">标的</th><th>多空人数比</th><th>持仓量(OI)</th><th>来源</th></tr>
+        <tr><th style="padding:6px 10px;border:1px solid #ddd;">标的</th><th>多空人数比</th><th>币圈期货持仓量</th><th>来源</th></tr>
         {rows_html(top_short)}
       </table>
     </body></html>
@@ -1056,7 +1056,7 @@ def main() -> None:
 
     # 追踪 Top 5 散户做多 / 散户做空新入榜标的（24 小时内新进入 Top 5 标记为 NEW）
     tf_key = "lsRatio1d" if cfg.get("timeframe", "1d").lower() == "1d" else "lsRatio4h"
-    long_max = float(cfg.get("thresholds", {}).get("longMax", 3.0))
+    long_max = float(cfg.get("thresholds", {}).get("longMax", 2.5))
     short_min = float(cfg.get("thresholds", {}).get("shortMin", 0.6))
     top5_long_syms = [r["symbol"] for r in sorted(records, key=lambda x: x[tf_key], reverse=True)[:5]]
     top5_short_syms = [r["symbol"] for r in sorted(records, key=lambda x: x[tf_key])[:5]]
@@ -1136,7 +1136,7 @@ def main() -> None:
         line = (
             f"- **{r['symbol']} ({r['name']})** [{label}] | "
             f"做多/做空人数: **{ratio:.2f}** (多 {lp}% / 空 {sp}%) | "
-            f"变化: {chg:+.1f}% | OI: ${r['oiUsd']:,.0f} ({r['source']}) · [看图]({link})"
+            f"变化: {chg:+.1f}% | 币圈期货持仓量: ${r['oiUsd']:,.0f} ({r['source']}) · [看图]({link})"
         )
         (l2_alerts if level == "L2" else l1_alerts).append(line)
         state[alert_key] = now_ts
@@ -1179,7 +1179,7 @@ def main() -> None:
         top5_new_alerts.append(
             f"- **[新进做多 Top5 · {cls_label}] {r['symbol']} ({r['name']})** | "
             f"全账户多空比: **{ratio:.2f}** (多 {lp}% / 空 {sp}%) | "
-            f"变化: {chg:+.1f}% | OI: ${r['oiUsd']:,.0f} ({r['source']}) · [看图]({dashboard_base}?symbol={r['symbol']}&tf={tf})"
+            f"变化: {chg:+.1f}% | 币圈期货持仓量: ${r['oiUsd']:,.0f} ({r['source']}) · [看图]({dashboard_base}?symbol={r['symbol']}&tf={tf})"
         )
     for sym in fresh_top5_short_syms:
         r = rec_by_sym.get(sym)
@@ -1193,7 +1193,7 @@ def main() -> None:
         top5_new_alerts.append(
             f"- **[新进做空 Top5 · {cls_label}] {r['symbol']} ({r['name']})** | "
             f"全账户多空比: **{ratio:.2f}** (多 {lp}% / 空 {sp}%) | "
-            f"变化: {chg:+.1f}% | OI: ${r['oiUsd']:,.0f} ({r['source']}) · [看图]({dashboard_base}?symbol={r['symbol']}&tf={tf})"
+            f"变化: {chg:+.1f}% | 币圈期货持仓量: ${r['oiUsd']:,.0f} ({r['source']}) · [看图]({dashboard_base}?symbol={r['symbol']}&tf={tf})"
         )
 
     if top5_new_alerts:
