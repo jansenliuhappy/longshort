@@ -27,6 +27,52 @@ ROOT = Path(__file__).resolve().parent
 CONFIG_PATH = ROOT / "config.json"
 STATE_PATH = ROOT / "data" / "alert_state.json"
 PUBLIC_DATA_PATH = ROOT / "public" / "data" / "latest_data.json"
+HISTORY_DIR = ROOT / "data" / "history"
+
+
+def archive_symbol_history(symbol: str, hist_map: Dict[str, Dict[str, list]]) -> Dict[str, Dict[str, list]]:
+    """将最新拉取的 1D/4H/1H 历史点位去重追加至 data/history/<SYMBOL>.json 永久归档，并返回看板展示切片。"""
+    HISTORY_DIR.mkdir(parents=True, exist_ok=True)
+    hpath = HISTORY_DIR / f"{symbol}.json"
+    stored: Dict[str, Dict[str, list]] = {}
+    if hpath.exists():
+        try:
+            stored = json.loads(hpath.read_text(encoding="utf-8"))
+        except Exception:
+            stored = {}
+
+    keep_limits = {"1d": 1095, "4h": 720, "1h": 720}
+    view_limits = {"1d": 365, "4h": 180, "1h": 168}
+    out_views: Dict[str, Dict[str, list]] = {}
+
+    for tf_k, h in hist_map.items():
+        if not h or not isinstance(h, dict):
+            continue
+        prev = stored.get(tf_k, {}) if isinstance(stored.get(tf_k), dict) else {}
+        merged_pts: Dict[str, tuple] = {}
+        for lbl, ls_v, pr_v in zip(prev.get("labels", []), prev.get("ls", []), prev.get("price", [])):
+            merged_pts[str(lbl)] = (ls_v, pr_v)
+        for lbl, ls_v, pr_v in zip(h.get("labels", []), h.get("ls", []), h.get("price", [])):
+            merged_pts[str(lbl)] = (ls_v, pr_v)
+
+        items = list(merged_pts.items())[-keep_limits.get(tf_k, 720):]
+        stored[tf_k] = {
+            "labels": [k for k, _ in items],
+            "ls": [v[0] for _, v in items],
+            "price": [v[1] for _, v in items],
+        }
+        vlim = view_limits.get(tf_k, 180)
+        out_views[tf_k] = {
+            "labels": stored[tf_k]["labels"][-vlim:],
+            "ls": stored[tf_k]["ls"][-vlim:],
+            "price": stored[tf_k]["price"][-vlim:],
+        }
+
+    try:
+        hpath.write_text(json.dumps(stored, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    except Exception as exc:
+        print(f"[History] 写入 {hpath.name} 失败: {exc}", file=sys.stderr)
+    return out_views
 
 BINANCE_FAPI = "https://fapi.binance.com"
 BINANCE_PROXY_URL = ""
@@ -382,7 +428,7 @@ def fetch_okx_candles_close(inst_id: str, bar: str, limit: int = 14) -> List[flo
     try:
         r = SESSION.get(
             f"{ACTIVE_OKX_API}/api/v5/market/candles",
-            params={"instId": inst_id, "bar": normalize_okx_period(bar), "limit": str(limit)},
+            params={"instId": inst_id, "bar": normalize_okx_period(bar), "limit": str(min(limit, 100))},
             timeout=HTTP_TIMEOUT,
         )
         if r.status_code == 200:
@@ -414,7 +460,7 @@ def fetch_okx_period(inst_id: str, periods: List[str], price: float, oi_usd: flo
         try:
             r_ls = SESSION.get(
                 f"{ACTIVE_OKX_API}/api/v5/rubik/stat/contracts/long-short-account-ratio-contract",
-                params={"instId": inst_id, "period": norm_p, "limit": str(limit)},
+                params={"instId": inst_id, "period": norm_p, "limit": str(min(limit, 100))},
                 timeout=HTTP_TIMEOUT,
             )
             if r_ls.status_code != 200:
@@ -648,19 +694,20 @@ def process_single_ticker(
     o_price = fetch_okx_price(o_id) if (o_id and o_oi > 0) else 0.0
 
     # 后台定时任务仅拉取 1D / 4H / 1H，15m / 5m 改由前端按需实时拉取以降低限流风险
+    # 1D 拉取 30 天、4H 拉取 180 根(30天)、1H 拉取 168 根(7天)，再自动归档到 data/history/
     tf_specs = [
-        ("1d", ["1D", "4H"]),
-        ("4h", ["4H", "1H"]),
-        ("1h", ["1H", "15m"]),
+        ("1d", ["1D", "4H"], 30),
+        ("4h", ["4H", "1H"], 180),
+        ("1h", ["1H", "15m"], 168),
     ]
     b_map, o_map, by_map = {}, {}, {}
-    for tf_k, okx_cands in tf_specs:
+    for tf_k, okx_cands, lim in tf_specs:
         if b_sym and b_oi > 0:
-            b_map[tf_k] = fetch_binance_period(b_sym, tf_k, b_price, b_oi)
+            b_map[tf_k] = fetch_binance_period(b_sym, tf_k, b_price, b_oi, limit=lim)
         if o_id and o_oi > 0:
-            o_map[tf_k] = fetch_okx_period(o_id, okx_cands, o_price, o_oi)
+            o_map[tf_k] = fetch_okx_period(o_id, okx_cands, o_price, o_oi, limit=min(lim, 100))
         if by_sym and by_oi > 0:
-            by_map[tf_k] = fetch_bybit_period(by_sym, tf_k, by_price, by_oi)
+            by_map[tf_k] = fetch_bybit_period(by_sym, tf_k, by_price, by_oi, limit=lim)
 
     has_b = any(b_map.values())
     has_o = any(o_map.values())
@@ -676,16 +723,16 @@ def process_single_ticker(
         return None
 
     merged = {}
-    for tf_k, _ in tf_specs:
+    for tf_k, _, _ in tf_specs:
         merged[tf_k] = merge_period_list([
             ("Binance", b_map.get(tf_k), eff_b_oi),
             ("OKX", o_map.get(tf_k), eff_o_oi),
             ("Bybit", by_map.get(tf_k), eff_by_oi),
         ])
-    fallback_d = merged.get("4h") or merged.get("1d") or merged.get("1h")
+    fallback_d = merged.get("1d") or merged.get("4h") or merged.get("1h")
     if not fallback_d:
         return None
-    for tf_k, _ in tf_specs:
+    for tf_k, _, _ in tf_specs:
         if not merged[tf_k]:
             merged[tf_k] = fallback_d
 
@@ -725,14 +772,18 @@ def process_single_ticker(
         "oiUsd": round(total_oi, 2),
         "venues": venues,
     }
-    for tf_k, _ in tf_specs:
+    archived_views = archive_symbol_history(
+        rec["symbol"],
+        {tf_k: merged[tf_k]["hist"] for tf_k, _, _ in tf_specs},
+    )
+    for tf_k, _, _ in tf_specs:
         dm = merged[tf_k]
         suf = tf_k
         rec[f"lsRatio{suf}"] = dm["lsRatio"]
         rec[f"longPct{suf}"] = dm["longPct"]
         rec[f"shortPct{suf}"] = dm["shortPct"]
         rec[f"change{suf}"] = dm["changePct"]
-        rec[f"hist{suf}"] = dm["hist"]
+        rec[f"hist{suf}"] = archived_views.get(tf_k, dm["hist"])
     return rec
 
 
@@ -741,7 +792,7 @@ def process_single_ticker(
 # -------------------------
 
 def evaluate_signal(record: Dict[str, Any], cfg: Dict[str, Any]) -> Tuple[str, str]:
-    tf = cfg.get("timeframe", "4h").lower()
+    tf = cfg.get("timeframe", "1d").lower()
     t = cfg["thresholds"]
     ratio = record["lsRatio1d"] if tf == "1d" else record["lsRatio4h"]
     chg = record["change1d"] if tf == "1d" else record["change4h"]
@@ -893,7 +944,7 @@ def main() -> None:
         return
 
     # 追踪 Top 5 散户做多 / 散户做空新入榜标的（24 小时内新进入 Top 5 标记为 NEW）
-    tf_key = "lsRatio1d" if cfg.get("timeframe", "4h").lower() == "1d" else "lsRatio4h"
+    tf_key = "lsRatio1d" if cfg.get("timeframe", "1d").lower() == "1d" else "lsRatio4h"
     long_max = float(cfg.get("thresholds", {}).get("longMax", 3.0))
     short_min = float(cfg.get("thresholds", {}).get("shortMin", 0.6))
     top5_long_syms = [r["symbol"] for r in sorted(records, key=lambda x: x[tf_key], reverse=True)[:5]]
@@ -938,7 +989,7 @@ def main() -> None:
     )
 
     if mode == "digest":
-        html = build_digest_html(records, cfg.get("timeframe", "4h"))
+        html = build_digest_html(records, cfg.get("timeframe", "1d"))
         try:
             send_email("【多空雷达早报】美股 Top300 & 主流币全账户多空人数比汇总", html)
         except Exception as exc:
@@ -952,7 +1003,7 @@ def main() -> None:
     feishu_url = os.getenv("FEISHU_WEBHOOK", "")
     wecom_url = os.getenv("WECOM_WEBHOOK", "")
     cooldown = cfg.get("thresholds", {}).get("cooldownHours", 2)
-    tf = cfg.get("timeframe", "4h").lower()
+    tf = cfg.get("timeframe", "1d").lower()
 
     dashboard_base = "https://jansenliuhappy.github.io/longshort/"
     l2_alerts, l1_alerts = [], []

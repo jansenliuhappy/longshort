@@ -3,7 +3,7 @@
   "metric": "global_account_long_short_ratio",
   "auto_discover_tradfi_contracts": true,
   "auto_discover_major_crypto": true,
-  "timeframe": "4h",
+  "timeframe": "1d",
   "quiet_hours_enabled": true,
   "oi_filter_enabled": true,
   "thresholds": {
