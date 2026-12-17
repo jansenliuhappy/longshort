@@ -38,7 +38,7 @@
         </div>
         <div>
           <h1 class="text-base font-bold tracking-tight text-white sm:text-lg">美股加密货币多空人数比</h1>
-          <p class="text-[11px] text-slate-400">筛选条件：<span class="text-cyan-300 font-medium">持仓量 ≥ $50M</span> · 数据源：<span class="text-slate-200 font-medium">Binance + OKX + Bybit</span>（按持仓量加权合并）</p>
+          <p class="text-[11px] text-slate-400">筛选条件：<span class="text-cyan-300 font-medium">币圈期货持仓量 ≥ $50M</span> · 数据源：<span class="text-slate-200 font-medium">Binance + OKX + Bybit</span>（按币圈期货持仓量加权合并）</p>
         </div>
       </div>
 
@@ -75,42 +75,7 @@
     <!-- ABOVE THE FOLD: Dual Side-by-Side Crowded Long & Crowded Short Panels -->
     <section class="grid grid-cols-1 gap-4 lg:grid-cols-2">
 
-      <!-- Left Panel: Extreme Crowded Long (Descending) -->
-      <div class="flex flex-col rounded-xl border border-rose-500/25 bg-slate-900/60 overflow-hidden">
-        <div class="flex items-center justify-between border-b border-rose-500/20 bg-rose-500/10 px-4 py-2.5">
-          <div class="flex items-center gap-2">
-            <span class="h-2 w-2 rounded-full bg-rose-400"></span>
-            <h2 class="text-sm font-bold text-rose-300">散户做多，主力做空</h2>
-            <span class="text-[11px] text-rose-300/70 font-mono-num" id="longRuleHint">警戒 &ge; 3.00</span>
-          </div>
-          <div class="flex items-center gap-2">
-            <button id="clearLongNewBtn" class="hidden rounded bg-amber-400/15 px-2 py-0.5 text-[10px] font-medium text-amber-300 ring-1 ring-amber-400/30 hover:bg-amber-400/25 transition">标为已读</button>
-            <span id="longCountBadge" class="rounded-full bg-rose-500/20 px-2.5 py-0.5 text-[11px] font-semibold font-mono-num text-rose-300 ring-1 ring-rose-500/30">0 只</span>
-          </div>
-        </div>
-
-        <div class="overflow-x-auto">
-          <table class="w-full text-left text-xs">
-            <thead class="border-b border-slate-800/80 bg-slate-950/60 text-[11px] text-slate-400 whitespace-nowrap">
-              <tr>
-                <th class="px-3.5 py-2 font-medium">标的 / 来源</th>
-                <th class="px-2 py-2 font-medium">做多人数/做空人数</th>
-                <th class="px-2 py-2 font-medium hidden sm:table-cell">多/空人数占比</th>
-                <th id="longChgHeader" class="px-2 py-2 font-medium">1D 变化</th>
-                <th class="px-3.5 py-2 font-medium text-right">持仓量(OI)</th>
-              </tr>
-            </thead>
-            <tbody id="longTableBody" class="divide-y divide-slate-800/60"></tbody>
-          </table>
-        </div>
-        <div id="longEmptyState" class="hidden py-8 text-center text-xs text-slate-500">当前无触发散户做多，主力做空的标的</div>
-        <div id="longExpandWrap" class="hidden border-t border-slate-800/70 bg-slate-950/40 px-4 py-2 flex items-center justify-center gap-4">
-          <button id="longExpandBtn" class="text-xs font-medium text-rose-300 hover:text-rose-200 transition"></button>
-          <button id="longCollapseBtn" class="hidden text-xs font-medium text-slate-400 hover:text-slate-200 transition">收起至前 5 ↑</button>
-        </div>
-      </div>
-
-      <!-- Right Panel: Extreme Crowded Short (Ascending) -->
+      <!-- Left Panel: Extreme Crowded Short (Ascending) -->
       <div class="flex flex-col rounded-xl border border-emerald-500/25 bg-slate-900/60 overflow-hidden">
         <div class="flex items-center justify-between border-b border-emerald-500/20 bg-emerald-500/10 px-4 py-2.5">
           <div class="flex items-center gap-2">
@@ -132,7 +97,7 @@
                 <th class="px-2 py-2 font-medium">做多人数/做空人数</th>
                 <th class="px-2 py-2 font-medium hidden sm:table-cell">多/空人数占比</th>
                 <th id="shortChgHeader" class="px-2 py-2 font-medium">1D 变化</th>
-                <th class="px-3.5 py-2 font-medium text-right">持仓量(OI)</th>
+                <th class="px-3.5 py-2 font-medium text-right">币圈期货持仓量(OI)</th>
               </tr>
             </thead>
             <tbody id="shortTableBody" class="divide-y divide-slate-800/60"></tbody>
@@ -142,6 +107,41 @@
         <div id="shortExpandWrap" class="hidden border-t border-slate-800/70 bg-slate-950/40 px-4 py-2 flex items-center justify-center gap-4">
           <button id="shortExpandBtn" class="text-xs font-medium text-emerald-300 hover:text-emerald-200 transition"></button>
           <button id="shortCollapseBtn" class="hidden text-xs font-medium text-slate-400 hover:text-slate-200 transition">收起至前 5 ↑</button>
+        </div>
+      </div>
+
+      <!-- Right Panel: Extreme Crowded Long (Descending) -->
+      <div class="flex flex-col rounded-xl border border-rose-500/25 bg-slate-900/60 overflow-hidden">
+        <div class="flex items-center justify-between border-b border-rose-500/20 bg-rose-500/10 px-4 py-2.5">
+          <div class="flex items-center gap-2">
+            <span class="h-2 w-2 rounded-full bg-rose-400"></span>
+            <h2 class="text-sm font-bold text-rose-300">散户做多，主力做空</h2>
+            <span class="text-[11px] text-rose-300/70 font-mono-num" id="longRuleHint">警戒 &ge; 3.00</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="clearLongNewBtn" class="hidden rounded bg-amber-400/15 px-2 py-0.5 text-[10px] font-medium text-amber-300 ring-1 ring-amber-400/30 hover:bg-amber-400/25 transition">标为已读</button>
+            <span id="longCountBadge" class="rounded-full bg-rose-500/20 px-2.5 py-0.5 text-[11px] font-semibold font-mono-num text-rose-300 ring-1 ring-rose-500/30">0 只</span>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="border-b border-slate-800/80 bg-slate-950/60 text-[11px] text-slate-400 whitespace-nowrap">
+              <tr>
+                <th class="px-3.5 py-2 font-medium">标的 / 来源</th>
+                <th class="px-2 py-2 font-medium">做多人数/做空人数</th>
+                <th class="px-2 py-2 font-medium hidden sm:table-cell">多/空人数占比</th>
+                <th id="longChgHeader" class="px-2 py-2 font-medium">1D 变化</th>
+                <th class="px-3.5 py-2 font-medium text-right">币圈期货持仓量(OI)</th>
+              </tr>
+            </thead>
+            <tbody id="longTableBody" class="divide-y divide-slate-800/60"></tbody>
+          </table>
+        </div>
+        <div id="longEmptyState" class="hidden py-8 text-center text-xs text-slate-500">当前无触发散户做多，主力做空的标的</div>
+        <div id="longExpandWrap" class="hidden border-t border-slate-800/70 bg-slate-950/40 px-4 py-2 flex items-center justify-center gap-4">
+          <button id="longExpandBtn" class="text-xs font-medium text-rose-300 hover:text-rose-200 transition"></button>
+          <button id="longCollapseBtn" class="hidden text-xs font-medium text-slate-400 hover:text-slate-200 transition">收起至前 5 ↑</button>
         </div>
       </div>
     </section>
@@ -181,7 +181,7 @@
       </div>
       <div class="mt-2 pt-2 border-t border-slate-800/70">
         <div class="flex items-center justify-between mb-1 px-1">
-          <span class="text-[11px] font-medium text-slate-400">持仓量变化 (OI)</span>
+          <span class="text-[11px] font-medium text-slate-400">币圈期货持仓量变化 (OI)</span>
           <span id="oiStripSummary" class="text-[11px] font-mono-num text-slate-300">--</span>
         </div>
         <div class="h-20 w-full">
@@ -215,7 +215,7 @@
                 <span id="allChgLabel">1D 变化</span> <span class="sort-ind text-cyan-400"></span>
               </th>
               <th class="px-2.5 py-2.5 font-medium cursor-pointer hover:text-white select-none" data-sort="oiUsd">
-                持仓量(OI) <span class="sort-ind text-cyan-400"></span>
+                币圈期货持仓量(OI) <span class="sort-ind text-cyan-400"></span>
               </th>
               <th class="px-4 py-2.5 font-medium text-right">告警状态</th>
             </tr>
@@ -269,7 +269,7 @@
 
             <div>
               <div class="flex justify-between mb-1">
-                <span class="text-slate-300">最低持仓量门槛 (OI &ge;)</span>
+                <span class="text-slate-300">最低币圈期货持仓量门槛 (OI &ge;)</span>
                 <span id="valMinOi" class="font-mono-num font-semibold text-cyan-300">$50M</span>
               </div>
               <input id="inputMinOi" type="range" min="10" max="200" step="10" value="50" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
@@ -529,7 +529,6 @@
               <span class="font-mono-num font-semibold text-white">${a.symbol.replace('USDT', '')}</span>
               ${newBadge}
               ${assetClassBadgeHtml(a)}
-              ${sourceBadgeHtml(a.source)}
             </div>
             <div class="text-[11px] text-slate-500 font-mono-num">${a.name} · ${formatPrice(a.price)}</div>
           </td>
@@ -904,7 +903,7 @@
       else if (m.lsRatio <= state.thresholds.shortMin && oiChgNow > 0) quadTag = `<span class="text-emerald-300 font-semibold">空头主动加仓 / 轧空蓄势</span>（OI +${oiChgNow.toFixed(1)}%）`;
       else if (m.lsRatio <= state.thresholds.shortMin && oiChgNow <= 0) quadTag = `<span class="text-slate-300 font-semibold">空头止盈 / 情绪缓和</span>（OI ${oiChgNow.toFixed(1)}%）`;
       else quadTag = `<span class="text-cyan-300 font-medium">仓位与人数比均衡</span>（OI ${oiChgNow >= 0 ? '+' : ''}${oiChgNow.toFixed(1)}%）`;
-      insight += `<div class="mt-1.5 text-[11px] text-slate-400">持仓量联动判读：${quadTag}</div>`;
+      insight += `<div class="mt-1.5 text-[11px] text-slate-400">币圈期货持仓量联动判读：${quadTag}</div>`;
       document.getElementById('detailInsight').innerHTML = insight;
 
       renderChart(asset, m);
@@ -912,7 +911,7 @@
       ensureShortTimeframeLoaded(asset, state.timeframe);
     }
 
-    function niceStep(span, targetTicks = 5) {
+    function niceStep(span, targetTicks = 4) {
       const raw = Math.max(span, 1e-6) / targetTicks;
       const mag = Math.pow(10, Math.floor(Math.log10(raw)));
       const norm = raw / mag;
@@ -932,23 +931,23 @@
       const lsMinRaw = lsVals.length ? Math.min(...lsVals) : 0;
       const lsMaxRaw = lsVals.length ? Math.max(...lsVals) : 1;
       const lsSpan = Math.max(0.1, lsMaxRaw - lsMinRaw);
-      const lsStep = niceStep(lsSpan * 1.35, 5);
-      const yMin = Math.max(0, Math.floor((lsMinRaw - lsSpan * 0.15) / lsStep) * lsStep);
-      const yMax = Math.ceil((lsMaxRaw + lsSpan * 0.15) / lsStep) * lsStep;
+      const lsStep = niceStep(lsSpan * 1.25, 4);
+      const yMin = Math.max(0, Math.floor((lsMinRaw - lsSpan * 0.14) / lsStep) * lsStep);
+      const yMax = Math.ceil((lsMaxRaw + lsSpan * 0.14) / lsStep) * lsStep;
 
       const prMinRaw = prVals.length ? Math.min(...prVals) : 0;
       const prMaxRaw = prVals.length ? Math.max(...prVals) : 1;
       const prSpan = Math.max(prMaxRaw * 0.01, prMaxRaw - prMinRaw);
-      const prStep = niceStep(prSpan * 1.35, 5);
-      const y1Min = Math.max(0, Math.floor((prMinRaw - prSpan * 0.15) / prStep) * prStep);
-      const y1Max = Math.ceil((prMaxRaw + prSpan * 0.15) / prStep) * prStep;
+      const prStep = niceStep(prSpan * 1.25, 4);
+      const y1Min = Math.max(0, Math.floor((prMinRaw - prSpan * 0.14) / prStep) * prStep);
+      const y1Max = Math.ceil((prMaxRaw + prSpan * 0.14) / prStep) * prStep;
 
       if (trendChartInstance) trendChartInstance.destroy();
 
-      const grad = ctx.createLinearGradient(0, 0, 0, 260);
-      grad.addColorStop(0, 'rgba(129, 140, 248, 0.30)');
-      grad.addColorStop(0.65, 'rgba(129, 140, 248, 0.08)');
-      grad.addColorStop(1, 'rgba(129, 140, 248, 0.0)');
+      const grad = ctx.createLinearGradient(0, 0, 0, 240);
+      grad.addColorStop(0, 'rgba(56, 189, 248, 0.22)');
+      grad.addColorStop(0.6, 'rgba(56, 189, 248, 0.05)');
+      grad.addColorStop(1, 'rgba(56, 189, 248, 0.0)');
 
       trendChartInstance = new Chart(ctx, {
         type: 'line',
@@ -956,39 +955,34 @@
           labels: hist.labels,
           datasets: [
             {
-              label: '做多人数-做空人数（左轴）',
+              label: '做多人数/做空人数（左轴）',
               data: hist.ls,
-              borderColor: '#818cf8',
+              borderColor: '#38bdf8',
               backgroundColor: grad,
-              borderWidth: 2.6,
-              tension: 0.35,
+              borderWidth: 2.2,
+              tension: 0.32,
               fill: true,
-              pointRadius: 2.5,
-              pointBackgroundColor: '#818cf8',
-              pointBorderColor: '#0f172a',
-              pointBorderWidth: 1.5,
-              pointHoverRadius: 5.5,
-              pointHoverBackgroundColor: '#c7d2fe',
-              pointHoverBorderColor: '#6366f1',
+              pointRadius: 0,
+              pointHitRadius: 12,
+              pointHoverRadius: 5,
+              pointHoverBackgroundColor: '#38bdf8',
+              pointHoverBorderColor: '#020617',
               pointHoverBorderWidth: 2,
               yAxisID: 'y'
             },
             {
               label: '价格（右轴）',
               data: hist.price,
-              borderColor: '#f59e0b',
-              backgroundColor: 'rgba(245, 158, 11, 0.08)',
-              borderWidth: 2.0,
-              borderDash: [5, 4],
-              tension: 0.3,
+              borderColor: 'rgba(226, 232, 240, 0.78)',
+              backgroundColor: 'transparent',
+              borderWidth: 1.6,
+              tension: 0.28,
               fill: false,
-              pointRadius: 2.0,
-              pointBackgroundColor: '#f59e0b',
-              pointBorderColor: '#0f172a',
-              pointBorderWidth: 1.2,
-              pointHoverRadius: 5.5,
-              pointHoverBackgroundColor: '#fde68a',
-              pointHoverBorderColor: '#d97706',
+              pointRadius: 0,
+              pointHitRadius: 12,
+              pointHoverRadius: 4.5,
+              pointHoverBackgroundColor: '#f8fafc',
+              pointHoverBorderColor: '#020617',
               pointHoverBorderWidth: 2,
               yAxisID: 'y1'
             }
@@ -1006,27 +1000,29 @@
                 color: '#cbd5e1',
                 font: { size: 11, weight: '500' },
                 usePointStyle: true,
-                pointStyle: 'circle',
-                boxWidth: 7,
-                boxHeight: 7,
+                pointStyle: 'line',
+                boxWidth: 16,
                 padding: 16
               }
             },
             tooltip: {
-              backgroundColor: 'rgba(15, 23, 42, 0.96)',
-              titleColor: '#e2e8f0',
-              bodyColor: '#cbd5e1',
-              borderColor: 'rgba(148, 163, 184, 0.25)',
+              backgroundColor: 'rgba(2, 6, 23, 0.94)',
+              titleColor: '#94a3b8',
+              titleFont: { size: 11, weight: '500' },
+              bodyColor: '#f1f5f9',
+              bodyFont: { size: 12, weight: '600' },
+              borderColor: 'rgba(148, 163, 184, 0.18)',
               borderWidth: 1,
               padding: 10,
               cornerRadius: 8,
               displayColors: true,
               usePointStyle: true,
+              boxPadding: 5,
               callbacks: {
                 label: (item) => {
                   const v = Number(item.parsed.y);
-                  if (item.dataset.yAxisID === 'y') return ` 做多人数-做空人数 (左轴): ${v.toFixed(2)}`;
-                  return ` 价格 (右轴): ${formatPrice(v)}`;
+                  if (item.dataset.yAxisID === 'y') return ` 做多人数/做空人数: ${v.toFixed(2)}`;
+                  return ` 价格: ${formatPrice(v)}`;
                 }
               }
             }
@@ -1035,21 +1031,21 @@
             x: {
               ticks: { color: '#64748b', font: { size: 10 }, maxRotation: 0, autoSkip: true, maxTicksLimit: 8 },
               grid: { display: false },
-              border: { color: 'rgba(51, 65, 85, 0.5)' }
+              border: { color: 'rgba(148, 163, 184, 0.12)' }
             },
             y: {
               type: 'linear',
               position: 'left',
               min: yMin,
               max: yMax,
-              title: { display: true, text: '做多人数-做空人数', color: '#818cf8', font: { size: 10, weight: '600' } },
               ticks: {
                 stepSize: lsStep,
-                color: '#a5b4fc',
+                color: '#7dd3fc',
                 font: { size: 10, weight: '500' },
+                padding: 6,
                 callback: (v) => Number(v).toFixed(2)
               },
-              grid: { color: 'rgba(51, 65, 85, 0.35)', borderDash: [3, 3] },
+              grid: { color: 'rgba(148, 163, 184, 0.08)' },
               border: { display: false }
             },
             y1: {
@@ -1057,11 +1053,11 @@
               position: 'right',
               min: y1Min,
               max: y1Max,
-              title: { display: true, text: '价格 ($)', color: '#f59e0b', font: { size: 10, weight: '600' } },
               ticks: {
                 stepSize: prStep,
-                color: '#fcd34d',
+                color: '#cbd5e1',
                 font: { size: 10, weight: '500' },
+                padding: 6,
                 callback: (v) => formatPrice(v)
               },
               grid: { drawOnChartArea: false },
@@ -1071,7 +1067,6 @@
         }
       });
     }
-
 
     let oiChartInstance = null;
     function renderOiChart(asset, m) {
@@ -1084,13 +1079,13 @@
         : hist.labels.map(() => Number(asset.oiUsd) || 0);
 
       const barColors = oiArr.map((v, i) => {
-        if (i === 0) return 'rgba(56, 189, 248, 0.45)';
-        return v >= oiArr[i - 1] ? 'rgba(34, 211, 238, 0.70)' : 'rgba(245, 158, 11, 0.65)';
+        if (i === 0) return 'rgba(56, 189, 248, 0.40)';
+        return v >= oiArr[i - 1] ? 'rgba(45, 212, 191, 0.58)' : 'rgba(100, 116, 139, 0.45)';
       });
       const oiChg = Number(asset[`oiChange${state.timeframe}`] ?? asset.oiChange1d ?? 0);
       const sumEl = document.getElementById('oiStripSummary');
       if (sumEl) {
-        sumEl.innerHTML = `当前 <strong class="text-white">${formatOi(asset.oiUsd)}</strong> · 变化 <strong class="${oiChg >= 0 ? 'text-cyan-400' : 'text-amber-400'}">${oiChg >= 0 ? '+' : ''}${oiChg.toFixed(1)}%</strong>`;
+        sumEl.innerHTML = `当前 <strong class="text-white">${formatOi(asset.oiUsd)}</strong> · 变化 <strong class="${oiChg >= 0 ? 'text-teal-400' : 'text-slate-400'}">${oiChg >= 0 ? '+' : ''}${oiChg.toFixed(1)}%</strong>`;
       }
 
       if (oiChartInstance) oiChartInstance.destroy();
@@ -1099,7 +1094,7 @@
         data: {
           labels: hist.labels,
           datasets: [{
-            label: '持仓量 (OI)',
+            label: '币圈期货持仓量 (OI)',
             data: oiArr,
             backgroundColor: barColors,
             borderRadius: 3,
