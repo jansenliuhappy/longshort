@@ -50,22 +50,30 @@ def archive_symbol_history(symbol: str, hist_map: Dict[str, Dict[str, list]]) ->
             continue
         prev = stored.get(tf_k, {}) if isinstance(stored.get(tf_k), dict) else {}
         merged_pts: Dict[str, tuple] = {}
-        for lbl, ls_v, pr_v in zip(prev.get("labels", []), prev.get("ls", []), prev.get("price", [])):
-            merged_pts[str(lbl)] = (ls_v, pr_v)
-        for lbl, ls_v, pr_v in zip(h.get("labels", []), h.get("ls", []), h.get("price", [])):
-            merged_pts[str(lbl)] = (ls_v, pr_v)
+        prev_oi = prev.get("oi", [])
+        if len(prev_oi) != len(prev.get("labels", [])):
+            prev_oi = [0.0] * len(prev.get("labels", []))
+        cur_oi = h.get("oi", [])
+        if len(cur_oi) != len(h.get("labels", [])):
+            cur_oi = [0.0] * len(h.get("labels", []))
+        for lbl, ls_v, pr_v, oi_v in zip(prev.get("labels", []), prev.get("ls", []), prev.get("price", []), prev_oi):
+            merged_pts[str(lbl)] = (ls_v, pr_v, oi_v)
+        for lbl, ls_v, pr_v, oi_v in zip(h.get("labels", []), h.get("ls", []), h.get("price", []), cur_oi):
+            merged_pts[str(lbl)] = (ls_v, pr_v, oi_v)
 
         items = list(merged_pts.items())[-keep_limits.get(tf_k, 720):]
         stored[tf_k] = {
             "labels": [k for k, _ in items],
             "ls": [v[0] for _, v in items],
             "price": [v[1] for _, v in items],
+            "oi": [v[2] for _, v in items],
         }
         vlim = view_limits.get(tf_k, 180)
         out_views[tf_k] = {
             "labels": stored[tf_k]["labels"][-vlim:],
             "ls": stored[tf_k]["ls"][-vlim:],
             "price": stored[tf_k]["price"][-vlim:],
+            "oi": stored[tf_k]["oi"][-vlim:],
         }
 
     try:
@@ -384,6 +392,31 @@ def fetch_binance_klines_close(symbol: str, interval: str, limit: int = 14) -> L
     return []
 
 
+def fetch_binance_oi_hist(symbol: str, period: str, limit: int = 30) -> List[float]:
+    try:
+        r = binance_get("/futures/data/openInterestHist", {"symbol": symbol, "period": period, "limit": limit})
+        if r.status_code == 200:
+            rows = r.json()
+            if isinstance(rows, list) and rows:
+                return [round(float(x.get("sumOpenInterestValue", 0.0)), 2) for x in rows]
+    except Exception:
+        pass
+    return []
+
+
+def fetch_bybit_oi_hist(symbol: str, period: str, closes: List[float], limit: int = 30) -> List[float]:
+    iv = {"1d": "1d", "4h": "4h", "1h": "1h", "15m": "15min", "5m": "5min"}.get(period.lower(), "1d")
+    try:
+        r = bybit_get("/v5/market/open-interest", {"category": "linear", "symbol": symbol, "intervalTime": iv, "limit": str(min(limit, 200))})
+        if r.status_code == 200 and r.json().get("retCode") == 0:
+            rows = list(reversed(r.json().get("result", {}).get("list", [])))
+            if rows and len(rows) == len(closes):
+                return [round(float(x.get("openInterest", 0.0)) * float(c), 2) for x, c in zip(rows, closes)]
+    except Exception:
+        pass
+    return []
+
+
 def fetch_binance_period(symbol: str, period: str, price: float, oi_usd: float, limit: int = 14) -> Optional[Dict[str, Any]]:
     try:
         r_ls = binance_get(
@@ -405,10 +438,18 @@ def fetch_binance_period(symbol: str, period: str, price: float, oi_usd: float, 
             closes = [round(price, 4)] * len(rows)
 
         is_daily = period.lower() == "1d"
+        oi_series = fetch_binance_oi_hist(symbol, period, len(rows))
+        if len(oi_series) != len(rows) or not any(v > 0 for v in oi_series):
+            oi_series = [round(oi_usd, 2)] * len(rows)
+        else:
+            oi_series[-1] = round(oi_usd, 2) if oi_usd > 0 else oi_series[-1]
+        oi_prev = oi_series[-2] if len(oi_series) >= 2 else 0.0
+        oi_chg = ((oi_series[-1] - oi_prev) / oi_prev * 100.0) if oi_prev > 0 else 0.0
         return {
             "source": "Binance",
             "price": price,
             "oiUsd": oi_usd,
+            "oiChangePct": round(oi_chg, 1),
             "lsRatio": round(ratio_now, 2),
             "longPct": round(float(rows[-1].get("longAccount", ratio_now / (1 + ratio_now))) * 100, 1),
             "shortPct": round(float(rows[-1].get("shortAccount", 1 / (1 + ratio_now))) * 100, 1),
@@ -417,6 +458,7 @@ def fetch_binance_period(symbol: str, period: str, price: float, oi_usd: float, 
                 "labels": [fmt_ts(int(x["timestamp"]), is_daily) for x in rows],
                 "ls": [round(float(x["longShortRatio"]), 2) for x in rows],
                 "price": closes,
+                "oi": oi_series,
             },
         }
     except Exception as exc:
@@ -545,10 +587,18 @@ def fetch_bybit_period(symbol: str, period: str, price: float, oi_usd: float, li
             closes = [round(price, 4)] * len(rows)
 
         is_daily = period.lower() == "1d"
+        oi_series = fetch_bybit_oi_hist(symbol, period, closes, len(rows))
+        if len(oi_series) != len(rows) or not any(v > 0 for v in oi_series):
+            oi_series = [round(oi_usd, 2)] * len(rows)
+        else:
+            oi_series[-1] = round(oi_usd, 2) if oi_usd > 0 else oi_series[-1]
+        oi_prev = oi_series[-2] if len(oi_series) >= 2 else 0.0
+        oi_chg = ((oi_series[-1] - oi_prev) / oi_prev * 100.0) if oi_prev > 0 else 0.0
         return {
             "source": "Bybit",
             "price": price,
             "oiUsd": oi_usd,
+            "oiChangePct": round(oi_chg, 1),
             "lsRatio": round(ratio_now, 2),
             "longPct": round(buy_now * 100, 1),
             "shortPct": round(sell_now * 100, 1),
@@ -557,6 +607,7 @@ def fetch_bybit_period(symbol: str, period: str, price: float, oi_usd: float, li
                 "labels": [fmt_ts(int(x["timestamp"]), is_daily) for x in rows],
                 "ls": [round(float(x["buyRatio"]) / max(0.001, float(x["sellRatio"])), 2) for x in rows],
                 "price": closes,
+                "oi": oi_series,
             },
         }
     except Exception:
@@ -593,10 +644,23 @@ def merge_period_list(items: List[Tuple[str, Dict[str, Any], float]]) -> Optiona
     else:
         blended_ls = base_hist["ls"]
 
+    blended_oi = []
+    oi_sources = [d["hist"].get("oi", []) for _, d, _ in valid]
+    if n_pts > 0 and any(len(s) == n_pts and any(float(v) > 0 for v in s) for s in oi_sources):
+        for idx in range(n_pts):
+            s_val = sum(float(s[idx]) for s in oi_sources if len(s) == n_pts)
+            blended_oi.append(round(s_val, 2))
+        if blended_oi:
+            blended_oi[-1] = round(total_oi, 2)
+    else:
+        blended_oi = [round(total_oi, 2)] * n_pts
+    oi_chg_pct = round(((blended_oi[-1] - blended_oi[-2]) / blended_oi[-2] * 100.0), 1) if len(blended_oi) >= 2 and blended_oi[-2] > 0 else 0.0
+
     return {
         "source": "+".join(name for name, _, _ in valid),
         "price": price,
         "oiUsd": round(total_oi, 2),
+        "oiChangePct": oi_chg_pct,
         "lsRatio": ls_ratio,
         "longPct": long_pct,
         "shortPct": short_pct,
@@ -605,6 +669,7 @@ def merge_period_list(items: List[Tuple[str, Dict[str, Any], float]]) -> Optiona
             "labels": base_hist["labels"],
             "ls": blended_ls,
             "price": base_hist["price"],
+            "oi": blended_oi,
         },
     }
 
@@ -783,6 +848,7 @@ def process_single_ticker(
         rec[f"longPct{suf}"] = dm["longPct"]
         rec[f"shortPct{suf}"] = dm["shortPct"]
         rec[f"change{suf}"] = dm["changePct"]
+        rec[f"oiChange{suf}"] = dm.get("oiChangePct", 0.0)
         rec[f"hist{suf}"] = archived_views.get(tf_k, dm["hist"])
     return rec
 
