@@ -62,9 +62,9 @@
     <!-- Filter & Search Bar -->
     <section class="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-slate-800/90 bg-slate-900/60 px-3.5 py-2.5">
       <div class="flex flex-wrap items-center gap-1.5" id="categoryTabs">
-        <button data-cat="all" class="cat-tab rounded-lg px-3 py-1.5 text-xs font-semibold transition bg-cyan-500 text-slate-950">全部</button>
-        <button data-cat="us_stock" class="cat-tab rounded-lg px-3 py-1.5 text-xs font-medium transition bg-slate-800/80 text-slate-300 hover:text-white">只看股票</button>
+        <button data-cat="us_stock" class="cat-tab rounded-lg px-3 py-1.5 text-xs font-semibold transition bg-cyan-500 text-slate-950">只看股票</button>
         <button data-cat="crypto" class="cat-tab rounded-lg px-3 py-1.5 text-xs font-medium transition bg-slate-800/80 text-slate-300 hover:text-white">只看加密</button>
+        <button data-cat="all" class="cat-tab rounded-lg px-3 py-1.5 text-xs font-medium transition bg-slate-800/80 text-slate-300 hover:text-white">全部</button>
       </div>
       <div class="relative w-full sm:w-64">
         <i data-lucide="search" class="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-500"></i>
@@ -194,12 +194,15 @@
 
     <!-- Full Watchlist Table (Restored Below Trend Chart) -->
     <section class="rounded-xl border border-slate-800 bg-slate-900/50 overflow-hidden">
-      <div class="border-b border-slate-800 px-4 py-2.5 flex items-center justify-between gap-2">
+      <div class="border-b border-slate-800 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2">
           <h2 class="text-sm font-semibold text-white">全部标的</h2>
           <span id="allTableCount" class="rounded bg-slate-800 px-2 py-0.5 text-[11px] font-mono-num text-slate-300">0 只</span>
         </div>
-        <span class="text-[11px] text-slate-500">同步上方筛选与搜索结果</span>
+        <div class="relative w-full sm:w-56">
+          <i data-lucide="search" class="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-500"></i>
+          <input id="allTableSearchInput" type="text" placeholder="搜索标的 (如 NVDA、BTC)..." class="w-full rounded-lg border border-slate-700 bg-slate-950 pl-8 pr-3 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:border-cyan-500 focus:outline-none" />
+        </div>
       </div>
 
       <div class="overflow-x-auto max-h-[480px] overflow-y-auto">
@@ -379,7 +382,7 @@
       selectedSymbol: '',
       oiFilterEnabled: true,
       quietMode: true,
-      categoryMode: 'all',
+      categoryMode: 'us_stock',
       searchQuery: '',
       sortBy: 'oiUsd',
       sortDir: 'desc',
@@ -1324,10 +1327,20 @@
     }
     renderSectorTabs();
 
-    document.getElementById('searchInput').addEventListener('input', (e) => {
-      state.searchQuery = e.target.value;
+    const topSearchEl = document.getElementById('searchInput');
+    const allSearchEl = document.getElementById('allTableSearchInput');
+    function syncSearchQuery(val, sourceEl) {
+      state.searchQuery = val;
+      if (topSearchEl && topSearchEl !== sourceEl) topSearchEl.value = val;
+      if (allSearchEl && allSearchEl !== sourceEl) allSearchEl.value = val;
       renderAll();
-    });
+    }
+    if (topSearchEl) {
+      topSearchEl.addEventListener('input', (e) => syncSearchQuery(e.target.value, topSearchEl));
+    }
+    if (allSearchEl) {
+      allSearchEl.addEventListener('input', (e) => syncSearchQuery(e.target.value, allSearchEl));
+    }
 
     document.querySelectorAll('[data-sort]').forEach(th => {
       th.addEventListener('click', () => {
