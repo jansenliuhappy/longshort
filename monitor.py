@@ -1056,7 +1056,7 @@ def main() -> None:
 
     # 追踪 Top 5 散户做多 / 散户做空新入榜标的（24 小时内新进入 Top 5 标记为 NEW）
     tf_key = "lsRatio1d" if cfg.get("timeframe", "1d").lower() == "1d" else "lsRatio4h"
-    long_max = float(cfg.get("thresholds", {}).get("longMax", 2.5))
+    long_max = float(cfg.get("thresholds", {}).get("longMax", 3.0))
     short_min = float(cfg.get("thresholds", {}).get("shortMin", 0.6))
     top5_long_syms = [r["symbol"] for r in sorted(records, key=lambda x: x[tf_key], reverse=True)[:5]]
     top5_short_syms = [r["symbol"] for r in sorted(records, key=lambda x: x[tf_key])[:5]]
@@ -1117,29 +1117,49 @@ def main() -> None:
     tf = cfg.get("timeframe", "1d").lower()
 
     dashboard_base = "https://jansenliuhappy.github.io/longshort/"
+    t_cfg = cfg.get("thresholds", {})
+    spike_pct = float(t_cfg.get("spikePct", 25.0))
     l2_alerts, l1_alerts = [], []
     for r in records:
         if is_weekend_quiet and r.get("assetClass") != "CRYPTO":
             continue
-        level, label = evaluate_signal(r, cfg)
-        if level == "NONE":
-            continue
-        alert_key = f"{r['symbol']}_{level}"
-        if not should_send_alert(state, alert_key, cooldown, now_ts):
-            continue
-
         ratio = r["lsRatio1d"] if tf == "1d" else r["lsRatio4h"]
         chg = r["change1d"] if tf == "1d" else r["change4h"]
         lp = r.get("longPct1d", r["longPct4h"]) if tf == "1d" else r["longPct4h"]
         sp = r.get("shortPct1d", r["shortPct4h"]) if tf == "1d" else r["shortPct4h"]
         link = f"{dashboard_base}?symbol={r['symbol']}&tf={tf}"
-        line = (
-            f"- **{r['symbol']} ({r['name']})** [{label}] | "
-            f"做多/做空人数: **{ratio:.2f}** (多 {lp}% / 空 {sp}%) | "
-            f"变化: {chg:+.1f}% | 币圈期货持仓量: ${r['oiUsd']:,.0f} ({r['source']}) · [看图]({link})"
-        )
-        (l2_alerts if level == "L2" else l1_alerts).append(line)
-        state[alert_key] = now_ts
+
+        over_long = ratio >= long_max
+        over_short = ratio <= short_min
+        is_l2 = over_long or over_short
+        is_spike = abs(chg) >= spike_pct
+
+        l2_key = f"{r['symbol']}_L2"
+        spike_key = f"{r['symbol']}_SPIKE"
+        sent_l2_now = False
+
+        if is_l2 and should_send_alert(state, l2_key, cooldown, now_ts):
+            base_label = "散户做多，主力做空" if over_long else "散户做空，主力做多"
+            label = f"{base_label} + 异动" if is_spike else base_label
+            l2_alerts.append(
+                f"- **{r['symbol']} ({r['name']})** [{label}] | "
+                f"做多/做空人数: **{ratio:.2f}** (多 {lp}% / 空 {sp}%) | "
+                f"变化: {chg:+.1f}% | 币圈期货持仓量: ${r['oiUsd']:,.0f} ({r['source']}) · [看图]({link})"
+            )
+            state[l2_key] = now_ts
+            sent_l2_now = True
+            if is_spike:
+                state[spike_key] = now_ts
+
+        # 独立异动冷却键：即使标的处于 L2 冷却期内，新跨过 ±spikePct 也会单独发橙色异动提示
+        if is_spike and not sent_l2_now and should_send_alert(state, spike_key, cooldown, now_ts):
+            spike_label = "单周期异动（L2 持仓中）" if is_l2 else "单周期异动"
+            l1_alerts.append(
+                f"- **{r['symbol']} ({r['name']})** [{spike_label}] | "
+                f"做多/做空人数: **{ratio:.2f}** (多 {lp}% / 空 {sp}%) | "
+                f"变化: {chg:+.1f}% | 币圈期货持仓量: ${r['oiUsd']:,.0f} ({r['source']}) · [看图]({link})"
+            )
+            state[spike_key] = now_ts
 
     if l2_alerts:
         title = f"🚨 [L2 极值告警] 美股/主流币全账户多空比越界 ({tf.upper()})"
