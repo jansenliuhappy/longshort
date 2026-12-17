@@ -754,13 +754,13 @@ def evaluate_signal(record: Dict[str, Any], cfg: Dict[str, Any]) -> Tuple[str, s
     spike = abs(chg) >= t["spikePct"]
 
     if over_long and spike:
-        return "L2", "散户拥挤做多 + 异动"
+        return "L2", "散户做多，主力做空 + 异动"
     if over_long:
-        return "L2", "散户拥挤做多"
+        return "L2", "散户做多，主力做空"
     if over_short and spike:
-        return "L2", "散户拥挤做空 + 异动"
+        return "L2", "散户做空，主力做多 + 异动"
     if over_short:
-        return "L2", "散户拥挤做空"
+        return "L2", "散户做空，主力做多"
     if spike:
         return "L1", "单周期异动"
     return "NONE", "正常区间"
@@ -844,12 +844,12 @@ def build_digest_html(records: List[Dict[str, Any]], tf: str) -> str:
     <html><body style="font-family:Arial,sans-serif;color:#222;">
       <h2>美股 Top300 &amp; 主流币全账户多空人数比早报 ({tf.upper()} · OI≥$50M)</h2>
       <p>生成时间 (UTC): {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M')} · 共覆盖 {len(records)} 只合约</p>
-      <h3 style="color:#d93025;">散户拥挤做多 Top 5（从大到小）</h3>
+      <h3 style="color:#d93025;">散户做多，主力做空 Top 5（从大到小）</h3>
       <table style="border-collapse:collapse;font-size:13px;">
         <tr><th style="padding:6px 10px;border:1px solid #ddd;">标的</th><th>多空人数比</th><th>持仓量(OI)</th><th>来源</th></tr>
         {rows_html(top_long)}
       </table>
-      <h3 style="color:#188038;">散户拥挤做空 Top 5（从小到大）</h3>
+      <h3 style="color:#188038;">散户做空，主力做多 Top 5（从小到大）</h3>
       <table style="border-collapse:collapse;font-size:13px;">
         <tr><th style="padding:6px 10px;border:1px solid #ddd;">标的</th><th>多空人数比</th><th>持仓量(OI)</th><th>来源</th></tr>
         {rows_html(top_short)}
