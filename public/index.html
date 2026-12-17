@@ -152,7 +152,6 @@
         <div>
           <div class="flex items-center gap-2 flex-wrap">
             <h2 id="detailSymbol" class="font-mono-num text-base font-bold text-white">NVDAUSDT</h2>
-            <span id="detailSourceBadge" class="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-medium text-emerald-300">Binance+OKX</span>
             <span id="detailName" class="text-xs text-slate-400">NVIDIA</span>
           </div>
           <div class="mt-1 flex flex-wrap items-center gap-3 text-xs text-slate-400">
@@ -321,52 +320,6 @@
       </div>
     </section>
 
-    <!-- BOTTOM: 4 KPI Summary Cards (Moved from Top to Bottom per user request) -->
-    <section class="grid grid-cols-2 gap-3 sm:grid-cols-4 pt-1">
-      <div class="rounded-xl border border-slate-800/90 bg-slate-900/60 p-3.5">
-        <div class="flex items-center justify-between text-xs text-slate-400">
-          <span>已匹配合约标的</span>
-          <i data-lucide="layers" class="h-4 w-4 text-slate-500"></i>
-        </div>
-        <div class="mt-1.5 flex items-baseline gap-2">
-          <span id="kpiTotalCount" class="font-mono-num text-2xl font-bold text-white">0</span>
-          <span id="kpiComposition" class="text-[11px] text-slate-500">美股 &amp; 主流币</span>
-        </div>
-      </div>
-
-      <div class="rounded-xl border border-rose-500/20 bg-rose-500/5 p-3.5">
-        <div class="flex items-center justify-between text-xs text-rose-300">
-          <span>L2 极值告警 (人数比越界)</span>
-          <i data-lucide="alert-triangle" class="h-4 w-4 text-rose-400"></i>
-        </div>
-        <div class="mt-1.5 flex items-baseline gap-2">
-          <span id="kpiL2Count" class="font-mono-num text-2xl font-bold text-rose-400">0</span>
-          <span class="text-[11px] text-rose-300/70">散户做多 + 散户做空</span>
-        </div>
-      </div>
-
-      <div class="rounded-xl border border-amber-500/20 bg-amber-500/5 p-3.5">
-        <div class="flex items-center justify-between text-xs text-amber-300">
-          <span>L1 提示异动 (单周期陡变)</span>
-          <i data-lucide="activity" class="h-4 w-4 text-amber-400"></i>
-        </div>
-        <div class="mt-1.5 flex items-baseline gap-2">
-          <span id="kpiL1Count" class="font-mono-num text-2xl font-bold text-amber-400">0</span>
-          <span class="text-[11px] text-amber-300/70">变化幅度 &ge; 阈值</span>
-        </div>
-      </div>
-
-      <div class="rounded-xl border border-slate-800/90 bg-slate-900/60 p-3.5">
-        <div class="flex items-center justify-between text-xs text-slate-400">
-          <span>板块平均全账户多空比</span>
-          <i data-lucide="users" class="h-4 w-4 text-cyan-400"></i>
-        </div>
-        <div class="mt-1.5 flex items-baseline gap-2">
-          <span id="kpiAvgRatio" class="font-mono-num text-2xl font-bold text-cyan-400">0.00</span>
-          <span id="kpiSentimentTag" class="text-[11px] text-slate-400">--</span>
-        </div>
-      </div>
-    </section>
   </main>
 
   <!-- Toast -->
@@ -622,14 +575,12 @@
         .filter(a => !state.oiFilterEnabled || (Number(a.oiUsd) || 0) >= state.thresholds.minOiUsd)
         .filter(matchesCategoryAndSearch);
 
-      // 1. Long Ranking (filtered by >= longMax, sorted Descending)
-      const crowdedLong = validPool
-        .filter(a => getMetric(a, state.timeframe).lsRatio >= state.thresholds.longMax)
+      // 1. Long Ranking (all valid assets, sorted Descending)
+      const crowdedLong = [...validPool]
         .sort((a, b) => getMetric(b, state.timeframe).lsRatio - getMetric(a, state.timeframe).lsRatio);
 
-      // 2. Short Ranking (filtered by <= shortMin, sorted Ascending)
-      const crowdedShort = validPool
-        .filter(a => getMetric(a, state.timeframe).lsRatio <= state.thresholds.shortMin)
+      // 2. Short Ranking (all valid assets, sorted Ascending)
+      const crowdedShort = [...validPool]
         .sort((a, b) => getMetric(a, state.timeframe).lsRatio - getMetric(b, state.timeframe).lsRatio);
 
       const longTop5 = crowdedLong.slice(0, 5);
@@ -754,24 +705,6 @@
         if (ind) ind.textContent = th.dataset.sort === state.sortBy ? (state.sortDir === 'desc' ? '↓' : '↑') : '';
       });
 
-      // 4. Bottom KPI Summary Cards
-      let l2Count = 0, l1Count = 0, sumRatio = 0, stockCnt = 0, cryptoCnt = 0;
-      validPool.forEach(a => {
-        const sig = evaluateSignal(a);
-        if (sig.level === 'L2') l2Count++;
-        if (sig.level === 'L1') l1Count++;
-        sumRatio += getMetric(a, state.timeframe).lsRatio;
-        if (a.assetClass === 'CRYPTO') cryptoCnt++;
-        else stockCnt++;
-      });
-      const avgRatio = validPool.length ? (sumRatio / validPool.length).toFixed(2) : '0.00';
-      document.getElementById('kpiTotalCount').textContent = validPool.length;
-      document.getElementById('kpiComposition').textContent = `美股 ${stockCnt} · 加密 ${cryptoCnt}`;
-      document.getElementById('kpiL2Count').textContent = l2Count;
-      document.getElementById('kpiL1Count').textContent = l1Count;
-      document.getElementById('kpiAvgRatio').textContent = avgRatio;
-      document.getElementById('kpiSentimentTag').textContent = avgRatio >= 1.5 ? '偏多拥挤' : (avgRatio <= 0.8 ? '偏空主导' : '相对均衡');
-
       // 5. Detail Chart Selection
       const selectedAsset = validPool.find(a => a.symbol === state.selectedSymbol)
         || crowdedShort[0]
@@ -870,8 +803,6 @@
       const sig = evaluateSignal(asset);
 
       document.getElementById('detailSymbol').textContent = asset.symbol;
-      const srcEl = document.getElementById('detailSourceBadge');
-      srcEl.outerHTML = sourceBadgeHtml(asset.source).replace('<span ', '<span id="detailSourceBadge" ');
       document.getElementById('detailName').textContent = `${asset.name} · 币圈期货持仓量 ${formatOi(asset.oiUsd)}`;
       document.getElementById('detailPrice').textContent = formatPrice(asset.price);
       document.getElementById('detailLongShortPct').textContent = `${pct.longPct}% / ${pct.shortPct}%`;
@@ -899,14 +830,6 @@
           insight += `<div class="mt-2 pt-2 border-t border-slate-700/70 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-mono-num text-slate-300"><span class="text-slate-400">按币圈期货持仓量加权明细:</span>${parts.join('')}</div>`;
         }
       }
-      const oiChgNow = Number(asset[`oiChange${state.timeframe}`] ?? asset.oiChange1d ?? 0);
-      let quadTag = '';
-      if (m.lsRatio >= state.thresholds.longMax && oiChgNow > 0) quadTag = `<span class="text-rose-300 font-semibold">新多扎堆 / 筹码拥挤加剧</span>（币圈期货持仓量 ${oiChgNow >= 0 ? '+' : ''}${oiChgNow.toFixed(1)}%，警惕多杀多踩踏）`;
-      else if (m.lsRatio >= state.thresholds.longMax && oiChgNow <= 0) quadTag = `<span class="text-amber-300 font-semibold">存量多头扛单 / 资金微离场</span>（币圈期货持仓量 ${oiChgNow.toFixed(1)}%）`;
-      else if (m.lsRatio <= state.thresholds.shortMin && oiChgNow > 0) quadTag = `<span class="text-emerald-300 font-semibold">空头主动加仓 / 轧空蓄势</span>（币圈期货持仓量 +${oiChgNow.toFixed(1)}%）`;
-      else if (m.lsRatio <= state.thresholds.shortMin && oiChgNow <= 0) quadTag = `<span class="text-slate-300 font-semibold">空头止盈 / 情绪缓和</span>（币圈期货持仓量 ${oiChgNow.toFixed(1)}%）`;
-      else quadTag = `<span class="text-cyan-300 font-medium">仓位与人数比均衡</span>（币圈期货持仓量 ${oiChgNow >= 0 ? '+' : ''}${oiChgNow.toFixed(1)}%）`;
-      insight += `<div class="mt-1.5 text-[11px] text-slate-400">币圈期货持仓量联动判读：${quadTag}</div>`;
       document.getElementById('detailInsight').innerHTML = insight;
 
       renderChart(asset, m);
