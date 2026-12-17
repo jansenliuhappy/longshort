@@ -647,12 +647,11 @@ def process_single_ticker(
 
     o_price = fetch_okx_price(o_id) if (o_id and o_oi > 0) else 0.0
 
+    # 后台定时任务仅拉取 1D / 4H / 1H，15m / 5m 改由前端按需实时拉取以降低限流风险
     tf_specs = [
         ("1d", ["1D", "4H"]),
         ("4h", ["4H", "1H"]),
         ("1h", ["1H", "15m"]),
-        ("15m", ["15m", "5m"]),
-        ("5m", ["5m"]),
     ]
     b_map, o_map, by_map = {}, {}, {}
     for tf_k, okx_cands in tf_specs:
@@ -683,7 +682,7 @@ def process_single_ticker(
             ("OKX", o_map.get(tf_k), eff_o_oi),
             ("Bybit", by_map.get(tf_k), eff_by_oi),
         ])
-    fallback_d = merged.get("1d") or merged.get("4h") or merged.get("1h") or merged.get("15m") or merged.get("5m")
+    fallback_d = merged.get("4h") or merged.get("1d") or merged.get("1h")
     if not fallback_d:
         return None
     for tf_k, _ in tf_specs:
@@ -696,8 +695,6 @@ def process_single_ticker(
             "lsRatio1d": (v_map.get("1d") or fb)["lsRatio"],
             "lsRatio4h": (v_map.get("4h") or fb)["lsRatio"],
             "lsRatio1h": (v_map.get("1h") or fb)["lsRatio"],
-            "lsRatio15m": (v_map.get("15m") or fb)["lsRatio"],
-            "lsRatio5m": (v_map.get("5m") or fb)["lsRatio"],
             "longPct": fb["longPct"],
             "shortPct": fb["shortPct"],
             "oiUsd": v_oi,
@@ -744,7 +741,7 @@ def process_single_ticker(
 # -------------------------
 
 def evaluate_signal(record: Dict[str, Any], cfg: Dict[str, Any]) -> Tuple[str, str]:
-    tf = cfg.get("timeframe", "1d").lower()
+    tf = cfg.get("timeframe", "4h").lower()
     t = cfg["thresholds"]
     ratio = record["lsRatio1d"] if tf == "1d" else record["lsRatio4h"]
     chg = record["change1d"] if tf == "1d" else record["change4h"]
@@ -795,12 +792,6 @@ def send_wecom(webhook_url: str, title: str, lines: List[str]) -> None:
     print(f"[WeCom] status={r.status_code}")
 
 
-def send_slack(webhook_url: str, title: str, lines: List[str]) -> None:
-    if not webhook_url:
-        return
-    text = f"*{title}*\n" + "\n".join(lines).replace("**", "*")
-    r = SESSION.post(webhook_url, json={"text": text}, timeout=HTTP_TIMEOUT)
-    print(f"[Slack] status={r.status_code}")
 
 
 def send_email(subject: str, html_body: str) -> None:
@@ -902,7 +893,7 @@ def main() -> None:
         return
 
     # 追踪 Top 5 散户做多 / 散户做空新入榜标的（24 小时内新进入 Top 5 标记为 NEW）
-    tf_key = "lsRatio1d" if cfg.get("timeframe", "1d").lower() == "1d" else "lsRatio4h"
+    tf_key = "lsRatio1d" if cfg.get("timeframe", "4h").lower() == "1d" else "lsRatio4h"
     long_max = float(cfg.get("thresholds", {}).get("longMax", 3.0))
     short_min = float(cfg.get("thresholds", {}).get("shortMin", 0.6))
     top5_long_syms = [r["symbol"] for r in sorted(records, key=lambda x: x[tf_key], reverse=True)[:5]]
@@ -947,26 +938,27 @@ def main() -> None:
     )
 
     if mode == "digest":
-        html = build_digest_html(records, cfg.get("timeframe", "1d"))
+        html = build_digest_html(records, cfg.get("timeframe", "4h"))
         try:
             send_email("【多空雷达早报】美股 Top300 & 主流币全账户多空人数比汇总", html)
         except Exception as exc:
             print(f"[Digest] 邮件发送跳过或失败: {exc}", file=sys.stderr)
         return
 
-    if cfg.get("quiet_hours_enabled", True) and is_us_market_weekend_quiet(now_utc):
-        save_json(STATE_PATH, state)
-        print("美股周末休市静默时段，仅更新站点数据，跳过告警推送。")
-        return
+    is_weekend_quiet = bool(cfg.get("quiet_hours_enabled", True) and is_us_market_weekend_quiet(now_utc))
+    if is_weekend_quiet:
+        print("美股周末休市静默时段：仅静默股票/ETF 告警，加密货币保持 7×24 全天候监控。")
 
     feishu_url = os.getenv("FEISHU_WEBHOOK", "")
     wecom_url = os.getenv("WECOM_WEBHOOK", "")
-    slack_url = os.getenv("SLACK_WEBHOOK", "")
     cooldown = cfg.get("thresholds", {}).get("cooldownHours", 2)
-    tf = cfg.get("timeframe", "1d").lower()
+    tf = cfg.get("timeframe", "4h").lower()
 
+    dashboard_base = "https://jansenliuhappy.github.io/longshort/"
     l2_alerts, l1_alerts = [], []
     for r in records:
+        if is_weekend_quiet and r.get("assetClass") != "CRYPTO":
+            continue
         level, label = evaluate_signal(r, cfg)
         if level == "NONE":
             continue
@@ -978,10 +970,11 @@ def main() -> None:
         chg = r["change1d"] if tf == "1d" else r["change4h"]
         lp = r.get("longPct1d", r["longPct4h"]) if tf == "1d" else r["longPct4h"]
         sp = r.get("shortPct1d", r["shortPct4h"]) if tf == "1d" else r["shortPct4h"]
+        link = f"{dashboard_base}?symbol={r['symbol']}&tf={tf}"
         line = (
             f"- **{r['symbol']} ({r['name']})** [{label}] | "
-            f"全账户多空比: **{ratio:.2f}** (多 {lp}% / 空 {sp}%) | "
-            f"变化: {chg:+.1f}% | OI: ${r['oiUsd']:,.0f} ({r['source']})"
+            f"做多/做空人数: **{ratio:.2f}** (多 {lp}% / 空 {sp}%) | "
+            f"变化: {chg:+.1f}% | OI: ${r['oiUsd']:,.0f} ({r['source']}) · [看图]({link})"
         )
         (l2_alerts if level == "L2" else l1_alerts).append(line)
         state[alert_key] = now_ts
@@ -991,7 +984,6 @@ def main() -> None:
         for fn in (
             lambda: send_feishu(feishu_url, title, l2_alerts, is_urgent=True),
             lambda: send_wecom(wecom_url, title, l2_alerts),
-            lambda: send_slack(slack_url, title, l2_alerts),
             lambda: send_email(title, "<h3>L2 全账户多空人数比极值告警</h3><ul>" + "".join(f"<li>{x.lstrip('- ')}</li>" for x in l2_alerts) + "</ul>"),
         ):
             try:
@@ -1004,7 +996,6 @@ def main() -> None:
         for fn in (
             lambda: send_feishu(feishu_url, title, l1_alerts, is_urgent=False),
             lambda: send_wecom(wecom_url, title, l1_alerts),
-            lambda: send_slack(slack_url, title, l1_alerts),
         ):
             try:
                 fn()
@@ -1016,7 +1007,7 @@ def main() -> None:
     top5_new_alerts = []
     for sym in fresh_top5_long_syms:
         r = rec_by_sym.get(sym)
-        if not r:
+        if not r or (is_weekend_quiet and r.get("assetClass") != "CRYPTO"):
             continue
         ratio = r["lsRatio1d"] if tf == "1d" else r["lsRatio4h"]
         chg = r["change1d"] if tf == "1d" else r["change4h"]
@@ -1026,11 +1017,11 @@ def main() -> None:
         top5_new_alerts.append(
             f"- **[新进做多 Top5 · {cls_label}] {r['symbol']} ({r['name']})** | "
             f"全账户多空比: **{ratio:.2f}** (多 {lp}% / 空 {sp}%) | "
-            f"变化: {chg:+.1f}% | OI: ${r['oiUsd']:,.0f} ({r['source']})"
+            f"变化: {chg:+.1f}% | OI: ${r['oiUsd']:,.0f} ({r['source']}) · [看图]({dashboard_base}?symbol={r['symbol']}&tf={tf})"
         )
     for sym in fresh_top5_short_syms:
         r = rec_by_sym.get(sym)
-        if not r:
+        if not r or (is_weekend_quiet and r.get("assetClass") != "CRYPTO"):
             continue
         ratio = r["lsRatio1d"] if tf == "1d" else r["lsRatio4h"]
         chg = r["change1d"] if tf == "1d" else r["change4h"]
@@ -1040,7 +1031,7 @@ def main() -> None:
         top5_new_alerts.append(
             f"- **[新进做空 Top5 · {cls_label}] {r['symbol']} ({r['name']})** | "
             f"全账户多空比: **{ratio:.2f}** (多 {lp}% / 空 {sp}%) | "
-            f"变化: {chg:+.1f}% | OI: ${r['oiUsd']:,.0f} ({r['source']})"
+            f"变化: {chg:+.1f}% | OI: ${r['oiUsd']:,.0f} ({r['source']}) · [看图]({dashboard_base}?symbol={r['symbol']}&tf={tf})"
         )
 
     if top5_new_alerts:
@@ -1048,7 +1039,6 @@ def main() -> None:
         for fn in (
             lambda: send_feishu(feishu_url, title, top5_new_alerts, is_urgent=False, template="blue"),
             lambda: send_wecom(wecom_url, title, top5_new_alerts),
-            lambda: send_slack(slack_url, title, top5_new_alerts),
             lambda: send_email(title, "<h3>Top 5 新进榜通知（全市场股票/ETF/加密）</h3><ul>" + "".join(f"<li>{x.lstrip('- ')}</li>" for x in top5_new_alerts) + "</ul>"),
         ):
             try:
