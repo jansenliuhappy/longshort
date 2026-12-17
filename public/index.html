@@ -39,10 +39,6 @@
         <span id="dataSourceBadge" class="text-slate-400">正在同步最新实盘快照 (OI ≥ $50M)...</span>
       </div>
       <div class="flex flex-wrap items-center gap-2">
-        <button id="fetchLiveBtn" class="inline-flex items-center gap-1.5 rounded-md bg-cyan-500 px-3 py-1 text-xs font-semibold text-slate-950 hover:bg-cyan-400 transition shadow-sm">
-          <i id="refreshIcon" data-lucide="refresh-cw" class="h-3.5 w-3.5"></i>
-          <span id="fetchLiveLabel">手动刷新最新数据</span>
-        </button>
       </div>
     </div>
   </div>
@@ -56,7 +52,7 @@
         </div>
         <div>
           <h1 class="text-base font-bold tracking-tight text-white sm:text-lg">美股 &amp; 加密货币 · 全账户多空人数比雷达</h1>
-          <p class="text-[11px] text-slate-400">全账户多空人数比 · Binance + OKX + Bybit 按持仓量加权合并 · 统一过滤 OI ≥ $50M</p>
+          <p class="text-[11px] text-slate-400">筛选条件：<span class="text-cyan-300 font-medium">持仓量 ≥ $50M</span> · 数据源：<span class="text-slate-200 font-medium">Binance + OKX + Bybit</span>（按持仓量加权合并）</p>
         </div>
       </div>
 
@@ -109,7 +105,7 @@
           <div class="flex items-center gap-2">
             <span class="h-2 w-2 rounded-full bg-rose-400"></span>
             <h2 class="text-sm font-bold text-rose-300">散户拥挤做多</h2>
-            <span class="text-[11px] text-rose-300/70 font-mono-num" id="longRuleHint">&ge; 2.50 · 从大到小</span>
+            <span class="text-[11px] text-rose-300/70 font-mono-num" id="longRuleHint">警戒 &ge; 3.00</span>
           </div>
           <div class="flex items-center gap-2">
             <button id="clearLongNewBtn" class="hidden rounded bg-amber-400/15 px-2 py-0.5 text-[10px] font-medium text-amber-300 ring-1 ring-amber-400/30 hover:bg-amber-400/25 transition">标为已读</button>
@@ -144,7 +140,7 @@
           <div class="flex items-center gap-2">
             <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
             <h2 class="text-sm font-bold text-emerald-300">散户拥挤做空</h2>
-            <span class="text-[11px] text-emerald-300/70 font-mono-num" id="shortRuleHint">&le; 0.60 · 从小到大</span>
+            <span class="text-[11px] text-emerald-300/70 font-mono-num" id="shortRuleHint">警戒 &le; 0.60</span>
           </div>
           <div class="flex items-center gap-2">
             <button id="clearShortNewBtn" class="hidden rounded bg-amber-400/15 px-2 py-0.5 text-[10px] font-medium text-amber-300 ring-1 ring-amber-400/30 hover:bg-amber-400/25 transition">标为已读</button>
@@ -211,6 +207,42 @@
       <div id="detailInsight" class="mt-3 rounded-lg border border-slate-800 bg-slate-950/70 p-2.5 text-xs leading-relaxed text-slate-300"></div>
     </section>
 
+    <!-- Full Watchlist Table (Restored Below Trend Chart) -->
+    <section class="rounded-xl border border-slate-800 bg-slate-900/50 overflow-hidden">
+      <div class="border-b border-slate-800 px-4 py-2.5 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <h2 class="text-sm font-semibold text-white">全部纳管标的</h2>
+          <span id="allTableCount" class="rounded bg-slate-800 px-2 py-0.5 text-[11px] font-mono-num text-slate-300">0 只</span>
+        </div>
+        <span class="text-[11px] text-slate-500">同步上方筛选与搜索结果</span>
+      </div>
+
+      <div class="overflow-x-auto max-h-[480px] overflow-y-auto">
+        <table class="w-full text-left text-xs">
+          <thead class="sticky top-0 z-10 border-b border-slate-800 bg-slate-950 text-slate-400 whitespace-nowrap">
+            <tr>
+              <th class="px-4 py-2.5 font-medium">标的 / 类型 / 数据源</th>
+              <th class="px-2.5 py-2.5 font-medium cursor-pointer hover:text-white select-none" data-sort="lsRatio">
+                全账户多空比 <span class="sort-ind text-cyan-400"></span>
+              </th>
+              <th class="px-2.5 py-2.5 font-medium hidden sm:table-cell">多 / 空人数占比</th>
+              <th class="px-2.5 py-2.5 font-medium cursor-pointer hover:text-white select-none" data-sort="change">
+                <span id="allChgLabel">1D 变化</span> <span class="sort-ind text-cyan-400"></span>
+              </th>
+              <th class="px-2.5 py-2.5 font-medium cursor-pointer hover:text-white select-none" data-sort="oiUsd">
+                持仓量(OI) <span class="sort-ind text-cyan-400"></span>
+              </th>
+              <th class="px-4 py-2.5 font-medium text-right">告警状态</th>
+            </tr>
+          </thead>
+          <tbody id="allTableBody" class="divide-y divide-slate-800/70"></tbody>
+        </table>
+      </div>
+      <div id="emptyAllState" class="hidden py-10 text-center text-xs text-slate-500">
+        没有符合当前条件的标的。
+      </div>
+    </section>
+
     <!-- Threshold Rules & Push Config (Below Trend Chart) -->
     <section class="rounded-xl border border-slate-800 bg-slate-900/50 p-4">
       <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
@@ -229,9 +261,9 @@
             <div>
               <div class="flex justify-between mb-1">
                 <span class="text-slate-300">散户拥挤做多阈值 (全账户人数比 &ge;)</span>
-                <span id="valLongMax" class="font-mono-num font-semibold text-rose-400">2.50</span>
+                <span id="valLongMax" class="font-mono-num font-semibold text-rose-400">3.00</span>
               </div>
-              <input id="inputLongMax" type="range" min="1.5" max="5.0" step="0.1" value="2.5" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
+              <input id="inputLongMax" type="range" min="1.5" max="5.0" step="0.1" value="3.0" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
             </div>
 
             <div>
@@ -391,7 +423,7 @@
       shortLimit: 5,
       acknowledgedNew: { long: new Set(), short: new Set() },
       thresholds: {
-        longMax: 2.5,
+        longMax: 3.0,
         shortMin: 0.6,
         spikePct: 30,
         minOiUsd: 50000000
@@ -399,7 +431,7 @@
     };
 
     try {
-      const saved = localStorage.getItem('ndx_perp_thresholds_v3');
+      const saved = localStorage.getItem('ndx_perp_thresholds_v4');
       if (saved) Object.assign(state.thresholds, JSON.parse(saved));
     } catch (e) {}
 
@@ -609,18 +641,22 @@
       const chgTitle = TF_CHG_LABELS[state.timeframe] || '1D 变化';
       const lChgEl = document.getElementById('longChgHeader');
       const sChgEl = document.getElementById('shortChgHeader');
+      const aChgEl = document.getElementById('allChgLabel');
       if (lChgEl) lChgEl.textContent = chgTitle;
       if (sChgEl) sChgEl.textContent = chgTitle;
+      if (aChgEl) aChgEl.textContent = chgTitle;
       const validPool = state.assets
         .filter(a => !state.oiFilterEnabled || (Number(a.oiUsd) || 0) >= state.thresholds.minOiUsd)
         .filter(matchesCategoryAndSearch);
 
-      // 1. Long Ranking (ALL validPool sorted Descending, no 2.50 gate)
-      const crowdedLong = [...validPool]
+      // 1. Long Ranking (filtered by >= longMax, sorted Descending)
+      const crowdedLong = validPool
+        .filter(a => getMetric(a, state.timeframe).lsRatio >= state.thresholds.longMax)
         .sort((a, b) => getMetric(b, state.timeframe).lsRatio - getMetric(a, state.timeframe).lsRatio);
 
-      // 2. Short Ranking (ALL validPool sorted Ascending, no 0.60 gate)
-      const crowdedShort = [...validPool]
+      // 2. Short Ranking (filtered by <= shortMin, sorted Ascending)
+      const crowdedShort = validPool
+        .filter(a => getMetric(a, state.timeframe).lsRatio <= state.thresholds.shortMin)
         .sort((a, b) => getMetric(a, state.timeframe).lsRatio - getMetric(b, state.timeframe).lsRatio);
 
       const longTop5 = crowdedLong.slice(0, 5);
@@ -632,7 +668,7 @@
       const newShortSet = computeNewSet(shortTop5, 'short');
 
       // Render Long Panel (default 5, +5 per click)
-      document.getElementById('longRuleHint').textContent = `全量从大到小 · 警戒 ≥ ${state.thresholds.longMax.toFixed(2)}`;
+      document.getElementById('longRuleHint').textContent = `警戒 ≥ ${state.thresholds.longMax.toFixed(2)}`;
       document.getElementById('longCountBadge').textContent = `${crowdedLong.length} 只`;
       document.getElementById('clearLongNewBtn').classList.toggle('hidden', newLongSet.size === 0);
       const longVisible = crowdedLong.slice(0, state.longLimit);
@@ -656,7 +692,7 @@
       }
 
       // Render Short Panel (default 5, +5 per click)
-      document.getElementById('shortRuleHint').textContent = `全量从小到大 · 警戒 ≤ ${state.thresholds.shortMin.toFixed(2)}`;
+      document.getElementById('shortRuleHint').textContent = `警戒 ≤ ${state.thresholds.shortMin.toFixed(2)}`;
       document.getElementById('shortCountBadge').textContent = `${crowdedShort.length} 只`;
       document.getElementById('clearShortNewBtn').classList.toggle('hidden', newShortSet.size === 0);
       const shortVisible = crowdedShort.slice(0, state.shortLimit);
@@ -678,6 +714,65 @@
       } else {
         shortExpandWrap.classList.add('hidden');
       }
+
+      // 3. Full Table (inherits top category & search filter)
+      const allFiltered = [...validPool];
+      allFiltered.sort((a, b) => {
+        const ma = getMetric(a, state.timeframe);
+        const mb = getMetric(b, state.timeframe);
+        const valA = state.sortBy === 'oiUsd' ? a.oiUsd : ma[state.sortBy];
+        const valB = state.sortBy === 'oiUsd' ? b.oiUsd : mb[state.sortBy];
+        return state.sortDir === 'desc' ? valB - valA : valA - valB;
+      });
+
+      const allCountEl = document.getElementById('allTableCount');
+      const allEmptyEl = document.getElementById('emptyAllState');
+      const allBodyEl = document.getElementById('allTableBody');
+      if (allCountEl) allCountEl.textContent = `${allFiltered.length} 只`;
+      if (allEmptyEl) allEmptyEl.classList.toggle('hidden', allFiltered.length > 0);
+      if (allBodyEl) {
+        allBodyEl.innerHTML = allFiltered.map(a => {
+          const m = getMetric(a, state.timeframe);
+          const pct = ratioToPercentages(m.lsRatio);
+          const sig = evaluateSignal(a);
+          const isSelected = a.symbol === state.selectedSymbol;
+          const ratioColor = m.lsRatio >= state.thresholds.longMax ? 'text-rose-400 font-bold' : (m.lsRatio <= state.thresholds.shortMin ? 'text-emerald-400 font-bold' : 'text-slate-100 font-semibold');
+          const chgColor = m.change > 0 ? 'text-emerald-400' : (m.change < 0 ? 'text-rose-400' : 'text-slate-400');
+          const chgPrefix = m.change > 0 ? '+' : '';
+          return `
+            <tr data-symbol="${a.symbol}" class="asset-row cursor-pointer transition ${isSelected ? 'bg-cyan-500/10' : 'hover:bg-slate-800/50'}">
+              <td class="px-4 py-2.5">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="font-mono-num font-semibold text-white">${a.symbol.replace('USDT', '')}</span>
+                  ${assetClassBadgeHtml(a)}
+                  ${sourceBadgeHtml(a.source)}
+                </div>
+                <div class="text-[11px] text-slate-500 font-mono-num">${a.name} · ${formatPrice(a.price)}</div>
+              </td>
+              <td class="px-2.5 py-2.5 font-mono-num text-sm ${ratioColor}">${m.lsRatio.toFixed(2)}</td>
+              <td class="px-2.5 py-2.5 hidden sm:table-cell">
+                <div class="flex items-center justify-between text-[10px] font-mono-num mb-1">
+                  <span class="text-rose-400">多 ${pct.longPct}%</span>
+                  <span class="text-emerald-400">空 ${pct.shortPct}%</span>
+                </div>
+                <div class="h-1.5 w-24 rounded-full bg-emerald-500/40 overflow-hidden">
+                  <div class="h-full bg-rose-500" style="width: ${pct.longPct}%"></div>
+                </div>
+              </td>
+              <td class="px-2.5 py-2.5 font-mono-num ${chgColor}">${chgPrefix}${m.change.toFixed(1)}%</td>
+              <td class="px-2.5 py-2.5 font-mono-num text-slate-300">${formatOi(a.oiUsd)}</td>
+              <td class="px-4 py-2.5 text-right">
+                <span class="inline-flex items-center whitespace-nowrap rounded-md px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset ${sig.badgeClass}">${sig.label}</span>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      document.querySelectorAll('[data-sort]').forEach(th => {
+        const ind = th.querySelector('.sort-ind');
+        if (ind) ind.textContent = th.dataset.sort === state.sortBy ? (state.sortDir === 'desc' ? '↓' : '↑') : '';
+      });
 
       // 4. Bottom KPI Summary Cards
       let l2Count = 0, l1Count = 0, sumRatio = 0, stockCnt = 0, cryptoCnt = 0;
@@ -751,10 +846,29 @@
     function renderChart(asset, m) {
       const ctx = document.getElementById('trendChart').getContext('2d');
       const hist = m.hist || { labels: ['最新'], ls: [m.lsRatio], price: [asset.price] };
-      const longLine = new Array(hist.labels.length).fill(state.thresholds.longMax);
-      const shortLine = new Array(hist.labels.length).fill(state.thresholds.shortMin);
+      const lsVals = (hist.ls || []).map(Number).filter(Number.isFinite);
+      const prVals = (hist.price || []).map(Number).filter(Number.isFinite);
+
+      const lsMinRaw = lsVals.length ? Math.min(...lsVals) : 0;
+      const lsMaxRaw = lsVals.length ? Math.max(...lsVals) : 1;
+      const lsSpan = Math.max(0.06, lsMaxRaw - lsMinRaw);
+      const lsPad = lsSpan * 0.22;
+      const yMin = Math.max(0, Number((lsMinRaw - lsPad).toFixed(3)));
+      const yMax = Number((lsMaxRaw + lsPad).toFixed(3));
+
+      const prMinRaw = prVals.length ? Math.min(...prVals) : 0;
+      const prMaxRaw = prVals.length ? Math.max(...prVals) : 1;
+      const prSpan = Math.max(prMaxRaw * 0.005, prMaxRaw - prMinRaw);
+      const prPad = prSpan * 0.18;
+      const y1Min = Math.max(0, prMinRaw - prPad);
+      const y1Max = prMaxRaw + prPad;
 
       if (trendChartInstance) trendChartInstance.destroy();
+
+      const grad = ctx.createLinearGradient(0, 0, 0, 260);
+      grad.addColorStop(0, 'rgba(129, 140, 248, 0.30)');
+      grad.addColorStop(0.65, 'rgba(129, 140, 248, 0.08)');
+      grad.addColorStop(1, 'rgba(129, 140, 248, 0.0)');
 
       trendChartInstance = new Chart(ctx, {
         type: 'line',
@@ -764,40 +878,36 @@
             {
               label: '全账户多空人数比',
               data: hist.ls,
-              borderColor: '#f43f5e',
-              backgroundColor: 'rgba(244, 63, 94, 0.14)',
-              borderWidth: 2.5,
-              tension: 0.3,
+              borderColor: '#818cf8',
+              backgroundColor: grad,
+              borderWidth: 2.6,
+              tension: 0.35,
               fill: true,
+              pointRadius: 2.5,
+              pointBackgroundColor: '#818cf8',
+              pointBorderColor: '#0f172a',
+              pointBorderWidth: 1.5,
+              pointHoverRadius: 5.5,
+              pointHoverBackgroundColor: '#c7d2fe',
+              pointHoverBorderColor: '#6366f1',
+              pointHoverBorderWidth: 2,
               yAxisID: 'y'
             },
             {
               label: '合约价格 ($)',
               data: hist.price,
-              borderColor: '#38bdf8',
+              borderColor: '#f59e0b',
+              backgroundColor: 'rgba(245, 158, 11, 0.08)',
               borderWidth: 1.8,
-              borderDash: [4, 4],
+              borderDash: [5, 4],
+              tension: 0.3,
+              fill: false,
               pointRadius: 0,
-              tension: 0.25,
+              pointHoverRadius: 4.5,
+              pointHoverBackgroundColor: '#fbbf24',
+              pointHoverBorderColor: '#0f172a',
+              pointHoverBorderWidth: 1.5,
               yAxisID: 'y1'
-            },
-            {
-              label: '做多警戒线',
-              data: longLine,
-              borderColor: 'rgba(244, 63, 94, 0.5)',
-              borderWidth: 1.2,
-              borderDash: [3, 3],
-              pointRadius: 0,
-              yAxisID: 'y'
-            },
-            {
-              label: '做空警戒线',
-              data: shortLine,
-              borderColor: 'rgba(16, 185, 129, 0.5)',
-              borderWidth: 1.2,
-              borderDash: [3, 3],
-              pointRadius: 0,
-              yAxisID: 'y'
             }
           ]
         },
@@ -807,13 +917,71 @@
           interaction: { mode: 'index', intersect: false },
           plugins: {
             legend: {
-              labels: { color: '#cbd5e1', font: { size: 11 }, filter: item => !item.text.includes('警戒线') }
+              position: 'top',
+              align: 'start',
+              labels: {
+                color: '#cbd5e1',
+                font: { size: 11, weight: '500' },
+                usePointStyle: true,
+                pointStyle: 'circle',
+                boxWidth: 7,
+                boxHeight: 7,
+                padding: 16
+              }
+            },
+            tooltip: {
+              backgroundColor: 'rgba(15, 23, 42, 0.96)',
+              titleColor: '#e2e8f0',
+              bodyColor: '#cbd5e1',
+              borderColor: 'rgba(148, 163, 184, 0.25)',
+              borderWidth: 1,
+              padding: 10,
+              cornerRadius: 8,
+              displayColors: true,
+              usePointStyle: true,
+              callbacks: {
+                label: (item) => {
+                  const v = Number(item.parsed.y);
+                  if (item.dataset.yAxisID === 'y') return ` 多空人数比: ${v.toFixed(2)}`;
+                  return ` 合约价格: ${formatPrice(v)}`;
+                }
+              }
             }
           },
           scales: {
-            x: { ticks: { color: '#64748b', font: { size: 10 }, maxRotation: 0 }, grid: { color: 'rgba(30, 41, 59, 0.5)' } },
-            y: { type: 'linear', position: 'left', ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: 'rgba(30, 41, 59, 0.5)' } },
-            y1: { type: 'linear', position: 'right', ticks: { color: '#64748b', font: { size: 10 } }, grid: { drawOnChartArea: false } }
+            x: {
+              ticks: { color: '#64748b', font: { size: 10 }, maxRotation: 0, autoSkip: true, maxTicksLimit: 8 },
+              grid: { display: false },
+              border: { color: 'rgba(51, 65, 85, 0.5)' }
+            },
+            y: {
+              type: 'linear',
+              position: 'left',
+              min: yMin,
+              max: yMax,
+              ticks: {
+                color: '#a5b4fc',
+                font: { size: 10, weight: '500' },
+                maxTicksLimit: 6,
+                callback: (v) => Number(v).toFixed(2)
+              },
+              grid: { color: 'rgba(51, 65, 85, 0.35)', borderDash: [3, 3] },
+              border: { display: false }
+            },
+            y1: {
+              type: 'linear',
+              position: 'right',
+              min: y1Min,
+              max: y1Max,
+              ticks: {
+                color: '#fcd34d',
+                font: { size: 10 },
+                maxTicksLimit: 6,
+                callback: (v) => formatPrice(v)
+              },
+              grid: { drawOnChartArea: false },
+              border: { display: false }
+            }
           }
         }
       });
@@ -831,9 +999,9 @@
       const btn = document.getElementById('fetchLiveBtn');
       const icon = document.getElementById('refreshIcon');
       const label = document.getElementById('fetchLiveLabel');
-      btn.disabled = true;
+      if (btn) btn.disabled = true;
       if (icon) icon.classList.add('animate-spin');
-      label.textContent = '正在同步最新数据...';
+      if (label) label.textContent = '正在同步最新数据...';
 
       try {
         const res = await fetch('./data/latest_data.json?t=' + Date.now(), { cache: 'no-store' });
@@ -856,9 +1024,9 @@
         document.getElementById('dataSourceBadge').textContent = '暂未读取到后台快照，请等待 GitHub Actions 采集完成（约 1 分钟）后点击刷新。';
         renderAll();
       } finally {
-        btn.disabled = false;
+        if (btn) btn.disabled = false;
         if (icon) icon.classList.remove('animate-spin');
-        label.textContent = '手动刷新最新数据';
+        if (label) label.textContent = '手动刷新最新数据';
       }
     }
 
@@ -1019,7 +1187,7 @@
     });
 
     function saveThresholds() {
-      try { localStorage.setItem('ndx_perp_thresholds_v3', JSON.stringify(state.thresholds)); } catch (e) {}
+      try { localStorage.setItem('ndx_perp_thresholds_v4', JSON.stringify(state.thresholds)); } catch (e) {}
       renderAll();
     }
 
@@ -1051,7 +1219,6 @@
       try { await navigator.clipboard.writeText(text); showToast('阈值配置已复制到剪贴板'); } catch (e) {}
     });
 
-    document.getElementById('fetchLiveBtn').addEventListener('click', () => loadPublishedSnapshot(true));
 
     window.addEventListener('DOMContentLoaded', () => {
       document.getElementById('inputLongMax').value = state.thresholds.longMax;
