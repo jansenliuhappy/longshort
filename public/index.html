@@ -176,8 +176,17 @@
         </div>
       </div>
 
-      <div class="mt-3 h-64 w-full">
+      <div class="mt-3 h-60 w-full">
         <canvas id="trendChart"></canvas>
+      </div>
+      <div class="mt-2 pt-2 border-t border-slate-800/70">
+        <div class="flex items-center justify-between mb-1 px-1">
+          <span class="text-[11px] font-medium text-slate-400">持仓量变化 (OI)</span>
+          <span id="oiStripSummary" class="text-[11px] font-mono-num text-slate-300">--</span>
+        </div>
+        <div class="h-20 w-full">
+          <canvas id="oiChart"></canvas>
+        </div>
       </div>
 
       <div id="detailInsight" class="mt-3 rounded-lg border border-slate-800 bg-slate-950/70 p-2.5 text-xs leading-relaxed text-slate-300"></div>
@@ -535,7 +544,14 @@
             </div>
           </td>
           <td class="px-2 py-2.5 font-mono-num ${chgColor}">${chgPrefix}${m.change.toFixed(1)}%</td>
-          <td class="px-3.5 py-2.5 text-right font-mono-num text-slate-300">${formatOi(a.oiUsd)}</td>
+          <td class="px-3.5 py-2.5 text-right font-mono-num">
+          <div class="text-slate-200">${formatOi(a.oiUsd)}</div>
+          ${(() => {
+            const oiChg = Number(a[`oiChange${state.timeframe}`] ?? a.oiChange1d ?? 0);
+            const c = oiChg > 0 ? 'text-cyan-400' : (oiChg < 0 ? 'text-amber-400' : 'text-slate-500');
+            return `<div class="text-[10px] ${c}">${oiChg > 0 ? '+' : ''}${oiChg.toFixed(1)}%</div>`;
+          })()}
+        </td>
         </tr>
       `;
     }
@@ -715,7 +731,14 @@
                 </div>
               </td>
               <td class="px-2.5 py-2.5 font-mono-num ${chgColor}">${chgPrefix}${m.change.toFixed(1)}%</td>
-              <td class="px-2.5 py-2.5 font-mono-num text-slate-300">${formatOi(a.oiUsd)}</td>
+              <td class="px-2.5 py-2.5 font-mono-num">
+                <div class="text-slate-200">${formatOi(a.oiUsd)}</div>
+                ${(() => {
+                  const oiChg = Number(a[`oiChange${state.timeframe}`] ?? a.oiChange1d ?? 0);
+                  const c = oiChg > 0 ? 'text-cyan-400' : (oiChg < 0 ? 'text-amber-400' : 'text-slate-500');
+                  return `<div class="text-[10px] ${c}">${oiChg > 0 ? '+' : ''}${oiChg.toFixed(1)}%</div>`;
+                })()}
+              </td>
               <td class="px-4 py-2.5 text-right">
                 <span class="inline-flex items-center whitespace-nowrap rounded-md px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset ${sig.badgeClass}">${sig.label}</span>
               </td>
@@ -874,9 +897,18 @@
           insight += `<div class="mt-2 pt-2 border-t border-slate-700/70 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-mono-num text-slate-300"><span class="text-slate-400">按OI加权明细:</span>${parts.join('')}</div>`;
         }
       }
+      const oiChgNow = Number(asset[`oiChange${state.timeframe}`] ?? asset.oiChange1d ?? 0);
+      let quadTag = '';
+      if (m.lsRatio >= state.thresholds.longMax && oiChgNow > 0) quadTag = `<span class="text-rose-300 font-semibold">新多扎堆 / 筹码拥挤加剧</span>（OI ${oiChgNow >= 0 ? '+' : ''}${oiChgNow.toFixed(1)}%，警惕多杀多踩踏）`;
+      else if (m.lsRatio >= state.thresholds.longMax && oiChgNow <= 0) quadTag = `<span class="text-amber-300 font-semibold">存量多头扛单 / 资金微离场</span>（OI ${oiChgNow.toFixed(1)}%）`;
+      else if (m.lsRatio <= state.thresholds.shortMin && oiChgNow > 0) quadTag = `<span class="text-emerald-300 font-semibold">空头主动加仓 / 轧空蓄势</span>（OI +${oiChgNow.toFixed(1)}%）`;
+      else if (m.lsRatio <= state.thresholds.shortMin && oiChgNow <= 0) quadTag = `<span class="text-slate-300 font-semibold">空头止盈 / 情绪缓和</span>（OI ${oiChgNow.toFixed(1)}%）`;
+      else quadTag = `<span class="text-cyan-300 font-medium">仓位与人数比均衡</span>（OI ${oiChgNow >= 0 ? '+' : ''}${oiChgNow.toFixed(1)}%）`;
+      insight += `<div class="mt-1.5 text-[11px] text-slate-400">持仓量联动判读：${quadTag}</div>`;
       document.getElementById('detailInsight').innerHTML = insight;
 
       renderChart(asset, m);
+      renderOiChart(asset, m);
       ensureShortTimeframeLoaded(asset, state.timeframe);
     }
 
@@ -1033,6 +1065,81 @@
                 callback: (v) => formatPrice(v)
               },
               grid: { drawOnChartArea: false },
+              border: { display: false }
+            }
+          }
+        }
+      });
+    }
+
+
+    let oiChartInstance = null;
+    function renderOiChart(asset, m) {
+      const canvas = document.getElementById('oiChart');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const hist = m.hist || { labels: ['最新'], ls: [m.lsRatio], price: [asset.price] };
+      const oiArr = Array.isArray(hist.oi) && hist.oi.length === hist.labels.length
+        ? hist.oi.map(Number)
+        : hist.labels.map(() => Number(asset.oiUsd) || 0);
+
+      const barColors = oiArr.map((v, i) => {
+        if (i === 0) return 'rgba(56, 189, 248, 0.45)';
+        return v >= oiArr[i - 1] ? 'rgba(34, 211, 238, 0.70)' : 'rgba(245, 158, 11, 0.65)';
+      });
+      const oiChg = Number(asset[`oiChange${state.timeframe}`] ?? asset.oiChange1d ?? 0);
+      const sumEl = document.getElementById('oiStripSummary');
+      if (sumEl) {
+        sumEl.innerHTML = `当前 <strong class="text-white">${formatOi(asset.oiUsd)}</strong> · 变化 <strong class="${oiChg >= 0 ? 'text-cyan-400' : 'text-amber-400'}">${oiChg >= 0 ? '+' : ''}${oiChg.toFixed(1)}%</strong>`;
+      }
+
+      if (oiChartInstance) oiChartInstance.destroy();
+      oiChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: hist.labels,
+          datasets: [{
+            label: '持仓量 (OI)',
+            data: oiArr,
+            backgroundColor: barColors,
+            borderRadius: 3,
+            maxBarThickness: 28
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: 'rgba(15, 23, 42, 0.96)',
+              borderColor: 'rgba(148, 163, 184, 0.25)',
+              borderWidth: 1,
+              cornerRadius: 8,
+              callbacks: {
+                label: (item) => {
+                  const idx = item.dataIndex;
+                  const val = Number(item.parsed.y);
+                  if (idx > 0 && oiArr[idx - 1] > 0) {
+                    const pct = (val - oiArr[idx - 1]) / oiArr[idx - 1] * 100;
+                    return ` OI: ${formatOi(val)} (${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%)`;
+                  }
+                  return ` OI: ${formatOi(val)}`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: { display: false },
+            y: {
+              position: 'right',
+              ticks: {
+                color: '#64748b',
+                font: { size: 9 },
+                maxTicksLimit: 3,
+                callback: (v) => formatOi(v)
+              },
+              grid: { color: 'rgba(51, 65, 85, 0.25)' },
               border: { display: false }
             }
           }
