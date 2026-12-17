@@ -461,7 +461,7 @@ def fetch_okx_period(inst_id: str, periods: List[str], price: float, oi_usd: flo
 
 
 def fetch_bybit_klines_close(symbol: str, interval: str, limit: int = 14) -> List[float]:
-    by_int = "D" if interval.lower() == "1d" else "240"
+    by_int = {"1d": "D", "4h": "240", "1h": "60", "15m": "15", "5m": "5"}.get(interval.lower(), "240")
     try:
         r = bybit_get("/v5/market/kline", {"category": "linear", "symbol": symbol, "interval": by_int, "limit": str(limit)})
         if r.status_code == 200 and r.json().get("retCode") == 0:
@@ -476,7 +476,7 @@ def fetch_bybit_period(symbol: str, period: str, price: float, oi_usd: float, li
     try:
         r_ls = bybit_get(
             "/v5/market/account-ratio",
-            {"category": "linear", "symbol": symbol, "period": period.lower(), "limit": str(limit)},
+            {"category": "linear", "symbol": symbol, "period": {"1d": "1d", "4h": "4h", "1h": "1h", "15m": "15min", "5m": "5min"}.get(period.lower(), period.lower()), "limit": str(limit)},
         )
         if r_ls.status_code != 200 or r_ls.json().get("retCode") != 0:
             return None
@@ -647,70 +647,75 @@ def process_single_ticker(
 
     o_price = fetch_okx_price(o_id) if (o_id and o_oi > 0) else 0.0
 
-    b4h, b1d = None, None
-    if b_sym and b_oi > 0:
-        b4h = fetch_binance_period(b_sym, "4h", b_price, b_oi)
-        b1d = fetch_binance_period(b_sym, "1d", b_price, b_oi)
+    tf_specs = [
+        ("1d", ["1D", "4H"]),
+        ("4h", ["4H", "1H"]),
+        ("1h", ["1H", "15m"]),
+        ("15m", ["15m", "5m"]),
+        ("5m", ["5m"]),
+    ]
+    b_map, o_map, by_map = {}, {}, {}
+    for tf_k, okx_cands in tf_specs:
+        if b_sym and b_oi > 0:
+            b_map[tf_k] = fetch_binance_period(b_sym, tf_k, b_price, b_oi)
+        if o_id and o_oi > 0:
+            o_map[tf_k] = fetch_okx_period(o_id, okx_cands, o_price, o_oi)
+        if by_sym and by_oi > 0:
+            by_map[tf_k] = fetch_bybit_period(by_sym, tf_k, by_price, by_oi)
 
-    o4h, o1d = None, None
-    if o_id and o_oi > 0:
-        o4h = fetch_okx_period(o_id, ["4H", "1H"], o_price, o_oi)
-        o1d = fetch_okx_period(o_id, ["1D", "4H"], o_price, o_oi)
-
-    by4h, by1d = None, None
-    if by_sym and by_oi > 0:
-        by4h = fetch_bybit_period(by_sym, "4h", by_price, by_oi)
-        by1d = fetch_bybit_period(by_sym, "1d", by_price, by_oi)
-
-    if not any([b4h, b1d, o4h, o1d, by4h, by1d]):
+    has_b = any(b_map.values())
+    has_o = any(o_map.values())
+    has_by = any(by_map.values())
+    if not (has_b or has_o or has_by):
         return None
 
-    eff_b_oi = b_oi if (b4h or b1d) else 0.0
-    eff_o_oi = o_oi if (o4h or o1d) else 0.0
-    eff_by_oi = by_oi if (by4h or by1d) else 0.0
+    eff_b_oi = b_oi if has_b else 0.0
+    eff_o_oi = o_oi if has_o else 0.0
+    eff_by_oi = by_oi if has_by else 0.0
     total_oi = eff_b_oi + eff_o_oi + eff_by_oi
     if total_oi < min_oi_usd:
         return None
 
-    d4h = merge_period_list([("Binance", b4h, eff_b_oi), ("OKX", o4h, eff_o_oi), ("Bybit", by4h, eff_by_oi)])
-    d1d = merge_period_list([("Binance", b1d, eff_b_oi), ("OKX", o1d, eff_o_oi), ("Bybit", by1d, eff_by_oi)])
-    if not d4h and not d1d:
+    merged = {}
+    for tf_k, _ in tf_specs:
+        merged[tf_k] = merge_period_list([
+            ("Binance", b_map.get(tf_k), eff_b_oi),
+            ("OKX", o_map.get(tf_k), eff_o_oi),
+            ("Bybit", by_map.get(tf_k), eff_by_oi),
+        ])
+    fallback_d = merged.get("1d") or merged.get("4h") or merged.get("1h") or merged.get("15m") or merged.get("5m")
+    if not fallback_d:
         return None
-    d4h = d4h or d1d
-    d1d = d1d or d4h
+    for tf_k, _ in tf_specs:
+        if not merged[tf_k]:
+            merged[tf_k] = fallback_d
+
+    def build_venue_entry(v_map: Dict[str, Any], v_oi: float, v_price: float) -> Dict[str, Any]:
+        fb = v_map.get("1d") or v_map.get("4h") or next((v for v in v_map.values() if v), None)
+        return {
+            "lsRatio1d": (v_map.get("1d") or fb)["lsRatio"],
+            "lsRatio4h": (v_map.get("4h") or fb)["lsRatio"],
+            "lsRatio1h": (v_map.get("1h") or fb)["lsRatio"],
+            "lsRatio15m": (v_map.get("15m") or fb)["lsRatio"],
+            "lsRatio5m": (v_map.get("5m") or fb)["lsRatio"],
+            "longPct": fb["longPct"],
+            "shortPct": fb["shortPct"],
+            "oiUsd": v_oi,
+            "price": v_price,
+        }
 
     venues: Dict[str, Any] = {}
-    if b4h or b1d:
-        venues["binance"] = {
-            "lsRatio4h": (b4h or b1d)["lsRatio"],
-            "lsRatio1d": (b1d or b4h)["lsRatio"],
-            "longPct": (b1d or b4h)["longPct"],
-            "shortPct": (b1d or b4h)["shortPct"],
-            "oiUsd": eff_b_oi,
-            "price": b_price,
-        }
-    if o4h or o1d:
-        venues["okx"] = {
-            "lsRatio4h": (o4h or o1d)["lsRatio"],
-            "lsRatio1d": (o1d or o4h)["lsRatio"],
-            "longPct": (o1d or o4h)["longPct"],
-            "shortPct": (o1d or o4h)["shortPct"],
-            "oiUsd": eff_o_oi,
-            "price": o_price,
-        }
-    if by4h or by1d:
-        venues["bybit"] = {
-            "lsRatio4h": (by4h or by1d)["lsRatio"],
-            "lsRatio1d": (by1d or by4h)["lsRatio"],
-            "longPct": (by1d or by4h)["longPct"],
-            "shortPct": (by1d or by4h)["shortPct"],
-            "oiUsd": eff_by_oi,
-            "price": by_price,
-        }
+    if has_b:
+        venues["binance"] = build_venue_entry(b_map, eff_b_oi, b_price)
+    if has_o:
+        venues["okx"] = build_venue_entry(o_map, eff_o_oi, o_price)
+    if has_by:
+        venues["bybit"] = build_venue_entry(by_map, eff_by_oi, by_price)
 
+    d1d = merged["1d"]
     meta = meta_map.get(ticker, {})
     asset_class = meta.get("assetClass") or info.get("assetClass") or "US_STOCK"
-    return {
+    rec = {
         "symbol": b_sym or f"{ticker}USDT",
         "okxId": o_id or f"{ticker}-USDT-SWAP",
         "name": meta.get("name", ticker),
@@ -721,18 +726,17 @@ def process_single_ticker(
         "source": d1d["source"],
         "price": d1d["price"],
         "oiUsd": round(total_oi, 2),
-        "lsRatio4h": d4h["lsRatio"],
-        "longPct4h": d4h["longPct"],
-        "shortPct4h": d4h["shortPct"],
-        "change4h": d4h["changePct"],
-        "lsRatio1d": d1d["lsRatio"],
-        "longPct1d": d1d["longPct"],
-        "shortPct1d": d1d["shortPct"],
-        "change1d": d1d["changePct"],
-        "hist4h": d4h["hist"],
-        "hist1d": d1d["hist"],
         "venues": venues,
     }
+    for tf_k, _ in tf_specs:
+        dm = merged[tf_k]
+        suf = tf_k
+        rec[f"lsRatio{suf}"] = dm["lsRatio"]
+        rec[f"longPct{suf}"] = dm["longPct"]
+        rec[f"shortPct{suf}"] = dm["shortPct"]
+        rec[f"change{suf}"] = dm["changePct"]
+        rec[f"hist{suf}"] = dm["hist"]
+    return rec
 
 
 # -------------------------
@@ -766,7 +770,7 @@ def should_send_alert(state: Dict[str, float], key: str, cooldown_hours: float, 
     return (now_ts - state.get(key, 0.0)) >= cooldown_hours * 3600
 
 
-def send_feishu(webhook_url: str, title: str, lines: List[str], is_urgent: bool = False) -> None:
+def send_feishu(webhook_url: str, title: str, lines: List[str], is_urgent: bool = False, template: Optional[str] = None) -> None:
     if not webhook_url:
         return
     payload = {
@@ -774,7 +778,7 @@ def send_feishu(webhook_url: str, title: str, lines: List[str], is_urgent: bool 
         "card": {
             "header": {
                 "title": {"tag": "plain_text", "content": title},
-                "template": "red" if is_urgent else "orange",
+                "template": template or ("red" if is_urgent else "orange"),
             },
             "elements": [{"tag": "markdown", "content": "\n".join(lines)}],
         },
@@ -838,7 +842,7 @@ def build_digest_html(records: List[Dict[str, Any]], tf: str) -> str:
 
     return f"""
     <html><body style="font-family:Arial,sans-serif;color:#222;">
-      <h2>美股 Top300 &amp; 主流币全账户多空人数比早报 ({tf.upper()} · OI≥$10M)</h2>
+      <h2>美股 Top300 &amp; 主流币全账户多空人数比早报 ({tf.upper()} · OI≥$50M)</h2>
       <p>生成时间 (UTC): {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M')} · 共覆盖 {len(records)} 只合约</p>
       <h3 style="color:#d93025;">散户拥挤做多 Top 5（从大到小）</h3>
       <table style="border-collapse:collapse;font-size:13px;">
@@ -894,12 +898,12 @@ def main() -> None:
     records.sort(key=lambda x: x["oiUsd"], reverse=True)
 
     if not records:
-        print("本次未拉取到任何满足 OI >= $10M 的真实合约数据，保留旧快照。")
+        print(f"本次未拉取到任何满足 OI >= ${min_oi:,.0f} 的真实合约数据，保留旧快照。")
         return
 
     # 追踪 Top 5 散户做多 / 散户做空新入榜标的（24 小时内新进入 Top 5 标记为 NEW）
     tf_key = "lsRatio1d" if cfg.get("timeframe", "1d").lower() == "1d" else "lsRatio4h"
-    long_max = float(cfg.get("thresholds", {}).get("longMax", 2.5))
+    long_max = float(cfg.get("thresholds", {}).get("longMax", 3.0))
     short_min = float(cfg.get("thresholds", {}).get("shortMin", 0.6))
     top5_long_syms = [r["symbol"] for r in sorted(records, key=lambda x: x[tf_key], reverse=True)[:5]]
     top5_short_syms = [r["symbol"] for r in sorted(records, key=lambda x: x[tf_key])[:5]]
@@ -908,6 +912,8 @@ def main() -> None:
     prev_long = top5_state.get("long", {}) if isinstance(top5_state, dict) else {}
     prev_short = top5_state.get("short", {}) if isinstance(top5_state, dict) else {}
     new_long_map, new_short_map = {}, {}
+    fresh_top5_long_syms = [s for s in top5_long_syms if not is_bootstrap and s not in prev_long]
+    fresh_top5_short_syms = [s for s in top5_short_syms if not is_bootstrap and s not in prev_short]
     for sym in top5_long_syms:
         new_long_map[sym] = prev_long.get(sym, now_ts if not is_bootstrap else 0.0)
     for sym in top5_short_syms:
@@ -1005,8 +1011,53 @@ def main() -> None:
             except Exception as exc:
                 print(f"[Alert] L1 通知跳过或失败（不影响站点发布）: {exc}", file=sys.stderr)
 
+    # Top 5 新进榜推送（不区分股票/ETF/加密，首次进入做多或做空 Top 5 即推送一次）
+    rec_by_sym = {r["symbol"]: r for r in records}
+    top5_new_alerts = []
+    for sym in fresh_top5_long_syms:
+        r = rec_by_sym.get(sym)
+        if not r:
+            continue
+        ratio = r["lsRatio1d"] if tf == "1d" else r["lsRatio4h"]
+        chg = r["change1d"] if tf == "1d" else r["change4h"]
+        lp = r.get("longPct1d", r["longPct4h"]) if tf == "1d" else r["longPct4h"]
+        sp = r.get("shortPct1d", r["shortPct4h"]) if tf == "1d" else r["shortPct4h"]
+        cls_label = "加密" if r.get("assetClass") == "CRYPTO" else ("ETF" if r.get("assetClass") == "ETF" else "股票")
+        top5_new_alerts.append(
+            f"- **[新进做多 Top5 · {cls_label}] {r['symbol']} ({r['name']})** | "
+            f"全账户多空比: **{ratio:.2f}** (多 {lp}% / 空 {sp}%) | "
+            f"变化: {chg:+.1f}% | OI: ${r['oiUsd']:,.0f} ({r['source']})"
+        )
+    for sym in fresh_top5_short_syms:
+        r = rec_by_sym.get(sym)
+        if not r:
+            continue
+        ratio = r["lsRatio1d"] if tf == "1d" else r["lsRatio4h"]
+        chg = r["change1d"] if tf == "1d" else r["change4h"]
+        lp = r.get("longPct1d", r["longPct4h"]) if tf == "1d" else r["longPct4h"]
+        sp = r.get("shortPct1d", r["shortPct4h"]) if tf == "1d" else r["shortPct4h"]
+        cls_label = "加密" if r.get("assetClass") == "CRYPTO" else ("ETF" if r.get("assetClass") == "ETF" else "股票")
+        top5_new_alerts.append(
+            f"- **[新进做空 Top5 · {cls_label}] {r['symbol']} ({r['name']})** | "
+            f"全账户多空比: **{ratio:.2f}** (多 {lp}% / 空 {sp}%) | "
+            f"变化: {chg:+.1f}% | OI: ${r['oiUsd']:,.0f} ({r['source']})"
+        )
+
+    if top5_new_alerts:
+        title = f"🆕 [Top5 新进榜] 做多/做空拥挤榜出现新标的 ({tf.upper()})"
+        for fn in (
+            lambda: send_feishu(feishu_url, title, top5_new_alerts, is_urgent=False, template="blue"),
+            lambda: send_wecom(wecom_url, title, top5_new_alerts),
+            lambda: send_slack(slack_url, title, top5_new_alerts),
+            lambda: send_email(title, "<h3>Top 5 新进榜通知（全市场股票/ETF/加密）</h3><ul>" + "".join(f"<li>{x.lstrip('- ')}</li>" for x in top5_new_alerts) + "</ul>"),
+        ):
+            try:
+                fn()
+            except Exception as exc:
+                print(f"[Alert] Top5 新进榜通知跳过或失败（不影响站点发布）: {exc}", file=sys.stderr)
+
     save_json(STATE_PATH, state)
-    print(f"检测完成：L2={len(l2_alerts)}, L1={len(l1_alerts)}")
+    print(f"检测完成：L2={len(l2_alerts)}, L1={len(l1_alerts)}, Top5新进榜={len(top5_new_alerts)}")
 
 
 if __name__ == "__main__":
