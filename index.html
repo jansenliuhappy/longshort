@@ -1,0 +1,1749 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>美股加密货币多空人数比</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+    :root {
+      --bg-base: #040914;
+      --surface-1: rgba(11, 18, 33, 0.78);
+      --surface-2: rgba(15, 23, 42, 0.65);
+      --border-subtle: rgba(148, 163, 184, 0.12);
+      --border-highlight: rgba(148, 163, 184, 0.22);
+    }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background-color: var(--bg-base);
+      background-image:
+        radial-gradient(ellipse 80% 50% at 15% -10%, rgba(14, 165, 233, 0.10), transparent 60%),
+        radial-gradient(ellipse 60% 40% at 85% -10%, rgba(16, 185, 129, 0.06), transparent 60%);
+      background-attachment: fixed;
+      color: #e2e8f0;
+    }
+    .font-mono-num {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .glass-card {
+      background: var(--surface-1);
+      border: 1px solid var(--border-subtle);
+      box-shadow: 0 1px 0 0 rgba(255, 255, 255, 0.03) inset, 0 12px 32px -18px rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    .glass-card-short {
+      background: var(--surface-1);
+      border: 1px solid rgba(16, 185, 129, 0.22);
+      box-shadow: 0 1px 0 0 rgba(52, 211, 153, 0.08) inset, 0 12px 32px -18px rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    .glass-card-long {
+      background: var(--surface-1);
+      border: 1px solid rgba(244, 63, 94, 0.22);
+      box-shadow: 0 1px 0 0 rgba(251, 113, 133, 0.08) inset, 0 12px 32px -18px rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    .dot-pulse {
+      animation: dotPulse 2.4s ease-in-out infinite;
+    }
+    @keyframes dotPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.55; transform: scale(0.92); }
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.5); }
+    ::-webkit-scrollbar-thumb { background: rgba(71, 85, 105, 0.7); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.9); }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: rgba(30, 41, 59, 0.9);
+      height: 5px;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 999px;
+      background: #38bdf8;
+      border: 2px solid #040914;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.22);
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.12); }
+    input[type="range"]::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border-radius: 999px;
+      background: #38bdf8;
+      border: 2px solid #040914;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.22);
+      cursor: pointer;
+    }
+    #inputLongMax::-webkit-slider-thumb { background: #fb7185; box-shadow: 0 0 0 2px rgba(251, 113, 133, 0.25); }
+    #inputLongMax::-moz-range-thumb { background: #fb7185; box-shadow: 0 0 0 2px rgba(251, 113, 133, 0.25); }
+    #inputShortMin::-webkit-slider-thumb { background: #34d399; box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.25); }
+    #inputShortMin::-moz-range-thumb { background: #34d399; box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.25); }
+    .asset-row { transition: background-color 140ms ease; }
+  </style>
+</head>
+<body class="min-h-screen text-slate-200 antialiased selection:bg-cyan-500/30">
+
+  <!-- Compact Header Bar -->
+  <header class="mx-auto max-w-7xl px-4 pt-5 pb-3.5 sm:px-6">
+    <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+      <div class="flex items-center gap-3">
+        <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-sky-500/20 to-cyan-400/10 text-sky-400 ring-1 ring-sky-400/30 shadow-sm">
+          <i data-lucide="radar" class="h-4 w-4"></i>
+        </div>
+        <div>
+          <h1 class="text-[17px] font-bold tracking-tight text-white sm:text-xl">美股加密货币多空人数比</h1>
+          <p class="mt-0.5 text-[11px] text-slate-400">筛选条件：<span class="text-sky-300 font-medium">币圈期货持仓量 ≥ $50M</span> · 数据源：<span class="text-slate-200 font-medium">Binance + OKX + Bybit</span>（按币圈期货持仓量加权合并）</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="inline-flex items-center gap-2 rounded-xl bg-slate-900/80 px-3 py-1.5 ring-1 ring-slate-700/70 backdrop-blur-sm hover:ring-sky-500/40 transition">
+          <span class="text-[11px] text-slate-400">周期</span>
+          <select id="timeframeSelect" class="bg-transparent text-xs font-semibold text-sky-300 focus:outline-none cursor-pointer">
+            <option value="1d" class="bg-slate-900 text-slate-100" selected>1D 日线</option>
+            <option value="4h" class="bg-slate-900 text-slate-100">4H 趋势</option>
+            <option value="1h" class="bg-slate-900 text-slate-100">1H 小时</option>
+            <option value="15m" class="bg-slate-900 text-slate-100">15m 分钟</option>
+            <option value="5m" class="bg-slate-900 text-slate-100">5m 分钟</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-7xl px-4 pb-12 sm:px-6 space-y-5">
+
+    <!-- Filter & Search Bar -->
+    <section class="glass-card flex flex-wrap items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5">
+      <div class="inline-flex items-center gap-1 rounded-xl bg-slate-950/75 p-1 ring-1 ring-slate-800/90" id="categoryTabs">
+        <button data-cat="us_stock" class="cat-tab rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all bg-sky-400 text-slate-950 shadow-sm">只看股票</button>
+        <button data-cat="crypto" class="cat-tab rounded-lg px-3.5 py-1.5 text-xs font-medium transition-all text-slate-400 hover:text-slate-100 hover:bg-slate-800/60">只看加密</button>
+        <button data-cat="all" class="cat-tab rounded-lg px-3.5 py-1.5 text-xs font-medium transition-all text-slate-400 hover:text-slate-100 hover:bg-slate-800/60">全部</button>
+      </div>
+      <div class="relative w-full sm:w-64">
+        <i data-lucide="search" class="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-500"></i>
+        <input id="searchInput" type="text" placeholder="搜索代码或名称 (如 NVDA、BTC)..." class="w-full rounded-xl border border-slate-700/80 bg-slate-950/80 pl-8.5 pr-3 py-2 text-xs text-slate-200 placeholder-slate-500 transition focus:border-sky-400/70 focus:outline-none focus:ring-2 focus:ring-sky-400/15" style="padding-left:2.1rem;" />
+      </div>
+    </section>
+
+    <!-- ABOVE THE FOLD: Dual Side-by-Side Crowded Long & Crowded Short Panels -->
+    <section class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+
+      <!-- Left Panel: Extreme Crowded Short (Ascending) -->
+      <div class="glass-card-short flex flex-col rounded-2xl overflow-hidden">
+        <div class="flex items-center justify-between border-b border-emerald-500/20 bg-gradient-to-r from-emerald-500/15 via-emerald-500/5 to-transparent px-4 py-3">
+          <div class="flex items-center gap-2">
+            <span class="dot-pulse h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]"></span>
+            <h2 class="text-sm font-bold text-emerald-300">散户做空，主力做多</h2>
+            <span class="text-[11px] text-emerald-300/70 font-mono-num" id="shortRuleHint">警戒 &le; 0.60</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="clearShortNewBtn" class="hidden rounded bg-amber-400/15 px-2 py-0.5 text-[10px] font-medium text-amber-300 ring-1 ring-amber-400/30 hover:bg-amber-400/25 transition">标为已读</button>
+            <span id="shortCountBadge" class="rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-semibold font-mono-num text-emerald-300 ring-1 ring-emerald-500/30">0 只</span>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="border-b border-slate-800/80 bg-slate-950/60 text-[11px] text-slate-400 whitespace-nowrap">
+              <tr>
+                <th class="px-3.5 py-2 font-medium">标的 / 来源</th>
+                <th class="px-2 py-2 font-medium">做多人数/做空人数</th>
+                <th class="px-2 py-2 font-medium hidden sm:table-cell">多/空人数占比</th>
+                <th id="shortChgHeader" class="px-2 py-2 font-medium">1D 变化</th>
+                <th class="px-3.5 py-2 font-medium text-right">币圈期货持仓量</th>
+              </tr>
+            </thead>
+            <tbody id="shortTableBody" class="divide-y divide-slate-800/60"></tbody>
+          </table>
+        </div>
+        <div id="shortEmptyState" class="hidden py-8 text-center text-xs text-slate-500">当前无触发散户做空，主力做多的标的</div>
+        <div id="shortExpandWrap" class="hidden border-t border-slate-800/70 bg-slate-950/40 px-4 py-2 flex items-center justify-center gap-4">
+          <button id="shortExpandBtn" class="text-xs font-medium text-emerald-300 hover:text-emerald-200 transition"></button>
+          <button id="shortCollapseBtn" class="hidden text-xs font-medium text-slate-400 hover:text-slate-200 transition">收起至前 5 ↑</button>
+        </div>
+      </div>
+
+      <!-- Right Panel: Extreme Crowded Long (Descending) -->
+      <div class="glass-card-long flex flex-col rounded-2xl overflow-hidden">
+        <div class="flex items-center justify-between border-b border-rose-500/20 bg-gradient-to-r from-rose-500/15 via-rose-500/5 to-transparent px-4 py-3">
+          <div class="flex items-center gap-2">
+            <span class="dot-pulse h-2 w-2 rounded-full bg-rose-400 shadow-[0_0_8px_rgba(251,113,133,0.8)]"></span>
+            <h2 class="text-sm font-bold text-rose-300">散户做多，主力做空</h2>
+            <span class="text-[11px] text-rose-300/70 font-mono-num" id="longRuleHint">警戒 &ge; 3.00</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="clearLongNewBtn" class="hidden rounded bg-amber-400/15 px-2 py-0.5 text-[10px] font-medium text-amber-300 ring-1 ring-amber-400/30 hover:bg-amber-400/25 transition">标为已读</button>
+            <span id="longCountBadge" class="rounded-full bg-rose-500/20 px-2.5 py-0.5 text-[11px] font-semibold font-mono-num text-rose-300 ring-1 ring-rose-500/30">0 只</span>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="border-b border-slate-800/80 bg-slate-950/60 text-[11px] text-slate-400 whitespace-nowrap">
+              <tr>
+                <th class="px-3.5 py-2 font-medium">标的 / 来源</th>
+                <th class="px-2 py-2 font-medium">做多人数/做空人数</th>
+                <th class="px-2 py-2 font-medium hidden sm:table-cell">多/空人数占比</th>
+                <th id="longChgHeader" class="px-2 py-2 font-medium">1D 变化</th>
+                <th class="px-3.5 py-2 font-medium text-right">币圈期货持仓量</th>
+              </tr>
+            </thead>
+            <tbody id="longTableBody" class="divide-y divide-slate-800/60"></tbody>
+          </table>
+        </div>
+        <div id="longEmptyState" class="hidden py-8 text-center text-xs text-slate-500">当前无触发散户做多，主力做空的标的</div>
+        <div id="longExpandWrap" class="hidden border-t border-slate-800/70 bg-slate-950/40 px-4 py-2 flex items-center justify-center gap-4">
+          <button id="longExpandBtn" class="text-xs font-medium text-rose-300 hover:text-rose-200 transition"></button>
+          <button id="longCollapseBtn" class="hidden text-xs font-medium text-slate-400 hover:text-slate-200 transition">收起至前 5 ↑</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Trend Chart Card (Full Width) -->
+    <section class="glass-card rounded-2xl p-5">
+      <div class="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h2 id="detailSymbol" class="font-mono-num text-base font-bold text-white">NVDAUSDT</h2>
+            <span id="detailName" class="text-xs text-slate-400">NVIDIA</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="inline-flex items-center gap-1.5 rounded-lg bg-slate-950/90 px-2.5 py-1 ring-1 ring-slate-800">
+            <span class="text-[11px] text-slate-400">周期</span>
+            <select id="detailTimeframeSelect" class="bg-transparent text-xs font-semibold text-cyan-300 focus:outline-none cursor-pointer">
+              <option value="1d" class="bg-slate-900 text-slate-100" selected>1D 日线</option>
+              <option value="4h" class="bg-slate-900 text-slate-100">4H 趋势</option>
+              <option value="1h" class="bg-slate-900 text-slate-100">1H 小时</option>
+              <option value="15m" class="bg-slate-900 text-slate-100">15m 分钟</option>
+              <option value="5m" class="bg-slate-900 text-slate-100">5m 分钟</option>
+            </select>
+          </div>
+          <div id="detailBadgeContainer"></div>
+        </div>
+      </div>
+
+      <div class="mt-3 rounded-xl border border-slate-800/80 bg-slate-950/50 overflow-hidden divide-y divide-slate-800/60">
+        <!-- Unified Single-Row Live / Hover HUD Bar -->
+        <div id="unifiedChartHud" class="flex flex-wrap items-center gap-x-4 gap-y-1 bg-slate-900/55 px-3.5 py-2 text-[11px] font-mono-num">
+          <span class="text-slate-400">加载中...</span>
+        </div>
+
+        <!-- Panel 1: Price Only -->
+        <div class="px-3 pt-1.5 pb-1">
+          <div class="flex items-center gap-2 mb-0.5 px-0.5">
+            <span class="inline-flex items-center gap-1.5 text-[10px] font-semibold tracking-wide text-amber-300/90">
+              <span class="h-1.5 w-1.5 rounded-full bg-amber-400"></span>价格走势
+            </span>
+            <span id="priceRangeBadge" class="text-[10px] font-mono-num text-slate-400"></span>
+          </div>
+          <div class="h-36 w-full">
+            <canvas id="priceChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Panel 2: Long/Short Ratio Only (with threshold reference lines) -->
+        <div class="px-3 pt-1.5 pb-1">
+          <div class="flex items-center gap-2 mb-0.5 px-0.5">
+            <span class="inline-flex items-center gap-1.5 text-[10px] font-semibold tracking-wide text-sky-300/90">
+              <span class="h-1.5 w-1.5 rounded-full bg-sky-400"></span>做多人数/做空人数
+            </span>
+            <span id="lsRefHint" class="text-[10px] font-mono-num text-slate-500"></span>
+          </div>
+          <div class="h-32 w-full">
+            <canvas id="trendChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Panel 3: Open Interest Bars -->
+        <div class="px-3 pt-1.5 pb-1.5">
+          <div class="flex items-center gap-2 mb-0.5 px-0.5">
+            <span class="inline-flex items-center gap-1.5 text-[10px] font-semibold tracking-wide text-teal-300/90">
+              <span class="h-1.5 w-1.5 rounded-full bg-teal-400"></span>币圈期货持仓量变化
+            </span>
+          </div>
+          <div class="h-20 w-full">
+            <canvas id="oiChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div id="detailInsight" class="mt-3 rounded-lg border border-slate-800 bg-slate-950/70 p-2.5 text-xs leading-relaxed text-slate-300"></div>
+    </section>
+
+    <!-- Full Watchlist Table (Restored Below Trend Chart) -->
+    <section class="glass-card rounded-2xl overflow-hidden">
+      <div class="border-b border-slate-800 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <h2 class="text-sm font-semibold text-white">全部标的</h2>
+          <span id="allTableCount" class="rounded bg-slate-800 px-2 py-0.5 text-[11px] font-mono-num text-slate-300">0 只</span>
+        </div>
+        <div class="relative w-full sm:w-56">
+          <i data-lucide="search" class="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-500"></i>
+          <input id="allTableSearchInput" type="text" placeholder="搜索标的 (如 NVDA、BTC)..." class="w-full rounded-xl border border-slate-700/80 bg-slate-950/80 pl-8 pr-3 py-1.5 text-xs text-slate-200 placeholder-slate-500 transition focus:border-sky-400/70 focus:outline-none focus:ring-2 focus:ring-sky-400/15" />
+        </div>
+      </div>
+
+      <div class="overflow-x-auto max-h-[480px] overflow-y-auto">
+        <table class="w-full text-left text-xs">
+          <thead class="sticky top-0 z-10 border-b border-slate-800/90 bg-slate-950/90 backdrop-blur-md text-[11px] text-slate-400 whitespace-nowrap">
+            <tr>
+              <th class="px-4 py-2.5 font-medium">标的 / 类型 / 数据源</th>
+              <th class="px-2.5 py-2.5 font-medium cursor-pointer hover:text-white select-none" data-sort="lsRatio">
+                做多人数/做空人数 <span class="sort-ind text-cyan-400"></span>
+              </th>
+              <th class="px-2.5 py-2.5 font-medium hidden sm:table-cell">多/空人数占比</th>
+              <th class="px-2.5 py-2.5 font-medium cursor-pointer hover:text-white select-none" data-sort="change">
+                <span id="allChgLabel">1D 变化</span> <span class="sort-ind text-cyan-400"></span>
+              </th>
+              <th class="px-2.5 py-2.5 font-medium cursor-pointer hover:text-white select-none" data-sort="oiUsd">
+                币圈期货持仓量 <span class="sort-ind text-cyan-400"></span>
+              </th>
+              <th class="px-4 py-2.5 font-medium text-right">告警状态</th>
+            </tr>
+          </thead>
+          <tbody id="allTableBody" class="divide-y divide-slate-800/70"></tbody>
+        </table>
+      </div>
+      <div id="emptyAllState" class="hidden py-10 text-center text-xs text-slate-500">
+        没有符合当前条件的标的。
+      </div>
+    </section>
+
+    <!-- Threshold Rules & Push Config (Below Trend Chart) -->
+    <section class="rounded-xl border border-slate-800 bg-slate-900/50 p-4">
+      <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2">
+              <i data-lucide="sliders-horizontal" class="h-4 w-4 text-cyan-400"></i>
+              <h2 class="text-sm font-semibold text-white">全账户多空比告警规则</h2>
+            </div>
+            <button id="exportConfigBtn" class="inline-flex items-center gap-1 rounded-md bg-slate-800 px-2.5 py-1 text-[11px] font-medium text-cyan-300 hover:bg-slate-700 transition">
+              <i data-lucide="copy" class="h-3 w-3"></i>
+              复制 config.json
+            </button>
+          </div>
+<div class="space-y-3.5 text-xs">
+            <div>
+              <div class="flex justify-between mb-1">
+                <span class="text-slate-300">散户做多，主力做空阈值 (全账户人数比 &ge;)</span>
+                <span id="valLongMax" class="font-mono-num font-semibold text-rose-400">3.00</span>
+              </div>
+              <input id="inputLongMax" type="range" min="1.5" max="5.0" step="0.1" value="3.0" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
+            </div>
+
+            <div>
+              <div class="flex justify-between mb-1">
+                <span class="text-slate-300">散户做空，主力做多阈值 (全账户人数比 &le;)</span>
+                <span id="valShortMin" class="font-mono-num font-semibold text-emerald-400">0.60</span>
+              </div>
+              <input id="inputShortMin" type="range" min="0.2" max="1.0" step="0.05" value="0.6" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
+            </div>
+
+            <div>
+              <div class="flex justify-between mb-1">
+                <span class="text-slate-300">单周期陡变提示阈值 (|&Delta;%| &ge;)</span>
+                <span id="valSpikePct" class="font-mono-num font-semibold text-amber-300">25%</span>
+              </div>
+              <input id="inputSpikePct" type="range" min="10" max="60" step="5" value="25" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
+            </div>
+
+            <div>
+              <div class="flex justify-between mb-1">
+                <span class="text-slate-300">最低币圈期货持仓量门槛 (&ge;)</span>
+                <span id="valMinOi" class="font-mono-num font-semibold text-cyan-300">$50M</span>
+              </div>
+              <input id="inputMinOi" type="range" min="10" max="200" step="10" value="50" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Password-Gated Push Config (Lark / Feishu / Email) -->
+        <div class="lg:border-l lg:border-slate-800/90 lg:pl-6 space-y-2.5 flex flex-col justify-center">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
+              <i data-lucide="lock" id="pushLockIcon" class="h-3.5 w-3.5 text-amber-400"></i>
+              推送通道配置（Lark / 飞书 / 邮件）
+            </span>
+            <span id="pushLockStatus" class="rounded bg-slate-800 px-2 py-0.5 text-[10px] text-slate-400">已锁定</span>
+          </div>
+
+          <!-- Locked Gate -->
+          <div id="pushLockGate" class="flex gap-2">
+            <input id="pushUnlockInput" type="password" placeholder="输入访问口令解锁配置..." class="flex-1 min-w-0 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:border-cyan-500 focus:outline-none" />
+            <button id="pushUnlockBtn" class="shrink-0 rounded-lg bg-cyan-500/20 px-3 py-1.5 text-xs font-semibold text-cyan-300 ring-1 ring-cyan-500/30 hover:bg-cyan-500/30 transition">
+              解锁
+            </button>
+          </div>
+
+          <!-- Unlocked Push Controls -->
+          <div id="pushUnlockedPanel" class="hidden space-y-2.5">
+            <div class="flex items-center gap-1.5 text-[11px]">
+              <button type="button" data-push-tab="lark" class="push-tab rounded px-2.5 py-1 font-medium bg-amber-500/20 text-amber-300 ring-1 ring-amber-500/30">Lark / 飞书</button>
+              <button type="button" data-push-tab="email" class="push-tab rounded px-2.5 py-1 font-medium bg-slate-800 text-slate-400 hover:text-white">邮件 Email</button>
+              <button type="button" id="pushRelockBtn" class="ml-auto text-[11px] text-slate-500 hover:text-slate-300">重新锁定</button>
+            </div>
+
+            <!-- Lark / Feishu Tab -->
+            <div id="pushTabLark" class="space-y-1.5">
+              <div class="flex gap-2">
+                <input id="larkWebhookInput" type="password" placeholder="粘贴 https://open.larksuite.com/.../hook/..." class="flex-1 min-w-0 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:border-cyan-500 focus:outline-none" />
+                <button id="testLarkBtn" class="shrink-0 rounded-lg bg-amber-500/20 px-3 py-1.5 text-xs font-semibold text-amber-300 ring-1 ring-amber-500/30 hover:bg-amber-500/30 transition">
+                  测试推送
+                </button>
+              </div>
+              <p class="text-[11px] text-slate-500">
+                支持随时测试推送极值 Top 5 到群；如需关机后 24h 自动推送，请将地址填入 <a href="https://github.com/jansenliuhappy/longshort/settings/secrets/actions/new" target="_blank" rel="noopener" class="text-cyan-400 underline">GitHub Secrets</a> 的 <code class="text-slate-300">FEISHU_WEBHOOK</code>。
+              </p>
+            </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="mx-auto max-w-7xl px-4 pb-8 sm:px-6">
+    <div class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/70 pt-4 text-[11px] text-slate-500">
+      <span>美股加密货币多空人数比 · Binance + OKX + Bybit 加权合并</span>
+      <span>每 30 分钟自动更新 · 仅供数据参考，不构成投资建议</span>
+    </div>
+  </footer>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2 rounded-lg border border-cyan-500/30 bg-slate-900 px-3.5 py-2 text-xs text-cyan-300 shadow-lg">
+    <i data-lucide="check-circle-2" class="h-4 w-4"></i>
+    <span id="toastMsg">已完成</span>
+  </div>
+
+  <script>
+    const state = {
+      assets: [],
+      timeframe: '1d', // Default to 1D daily chart
+      selectedSymbol: '',
+      oiFilterEnabled: true,
+      quietMode: true,
+      categoryMode: 'us_stock',
+      searchQuery: '',
+      sortBy: 'oiUsd',
+      sortDir: 'desc',
+      longLimit: 5,
+      shortLimit: 5,
+      acknowledgedNew: { long: new Set(), short: new Set() },
+      thresholds: {
+        longMax: 3.0,
+        shortMin: 0.6,
+        spikePct: 25,
+        minOiUsd: 50000000
+      }
+    };
+
+    try {
+      const saved = localStorage.getItem('ndx_perp_thresholds_v7');
+      if (saved) Object.assign(state.thresholds, JSON.parse(saved));
+    } catch (e) {}
+
+    let trendChartInstance = null;
+
+    const NDX_TICKERS = new Set(["AAPL", "GOOGL", "GOOG", "NVDA", "MSFT", "AMZN", "SPCX", "META", "TSLA", "AVGO", "ANT", "WMT", "MU", "AMD", "ASML", "COST", "CSCO", "PLTR", "PANW", "INTC", "CRWD", "AMGN", "TXN", "AMAT", "LRCX", "LIN", "NFLX", "GILD", "PEP", "KLAC", "SHOP", "TMUS", "QCOM", "ARM", "ADI", "ISRG", "VRTX", "MRVL", "FTNT", "APP", "ADP", "SBUX", "STX", "PDD", "WDC", "SNDK", "BKNG", "MAR", "ABNB", "MRNA", "REGN", "MSTR", "QQQ"]);
+
+    function ratioToPercentages(ratio) {
+      const r = Math.max(0.01, Number(ratio) || 1);
+      const longPct = (r / (1 + r)) * 100;
+      const shortPct = 100 - longPct;
+      return { longPct: longPct.toFixed(1), shortPct: shortPct.toFixed(1) };
+    }
+
+    function formatOi(usd) {
+      const v = Number(usd) || 0;
+      if (v >= 1e8) return '$' + (v / 1e8).toFixed(2) + '亿';
+      if (v >= 1e6) return '$' + (v / 1e6).toFixed(1) + 'M';
+      return '$' + (v / 1e3).toFixed(0) + 'K';
+    }
+
+    function formatPrice(p) {
+      const n = Number(p) || 0;
+      if (n >= 1000) return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      if (n >= 1) return '$' + n.toFixed(2);
+      return '$' + n.toFixed(4);
+    }
+
+    const TF_LABELS = { '1d': '1D 日线', '4h': '4H 趋势', '1h': '1H 小时', '15m': '15m 分钟', '5m': '5m 分钟' };
+    const TF_CHG_LABELS = { '1d': '1D 变化', '4h': '4H 变化', '1h': '1H 变化', '15m': '15m 变化', '5m': '5m 变化' };
+
+    function getMetric(asset, tf) {
+      const k = ['1d', '4h', '1h', '15m', '5m'].includes(tf) ? tf : '1d';
+      const ls = asset[`lsRatio${k}`] ?? asset.lsRatio1d ?? asset.lsRatio4h;
+      const chg = asset[`change${k}`] ?? asset.change1d ?? asset.change4h;
+      const hist = asset[`hist${k}`] || asset.hist1d || asset.hist4h;
+      return { lsRatio: Number(ls) || 1, change: Number(chg) || 0, hist };
+    }
+
+    function evaluateSignal(asset) {
+      const m = getMetric(asset, state.timeframe);
+      const t = state.thresholds;
+      const isOverLong = m.lsRatio >= t.longMax;
+      const isOverShort = m.lsRatio <= t.shortMin;
+      const isSpike = Math.abs(m.change) >= t.spikePct;
+
+      if (isOverLong && isSpike) return { level: 'L2', type: 'over_long', spike: true, label: '散户做多+异动', badgeClass: 'bg-rose-500/15 text-rose-400 ring-rose-500/30' };
+      if (isOverLong) return { level: 'L2', type: 'over_long', spike: false, label: '散户做多，主力做空', badgeClass: 'bg-rose-500/15 text-rose-400 ring-rose-500/30' };
+      if (isOverShort && isSpike) return { level: 'L2', type: 'over_short', spike: true, label: '散户做空+异动', badgeClass: 'bg-emerald-500/15 text-emerald-400 ring-emerald-500/30' };
+      if (isOverShort) return { level: 'L2', type: 'over_short', spike: false, label: '散户做空，主力做多', badgeClass: 'bg-emerald-500/15 text-emerald-400 ring-emerald-500/30' };
+      if (isSpike) return { level: 'L1', type: 'spike', spike: true, label: '单周期异动', badgeClass: 'bg-amber-500/15 text-amber-300 ring-amber-500/30' };
+      return { level: 'NONE', type: 'normal', spike: false, label: '正常区间', badgeClass: 'bg-slate-800 text-slate-400 ring-slate-700' };
+    }
+
+    function venueIconHtml(venue, size = 14) {
+      const v = String(venue || '').toLowerCase();
+      if (v === 'binance') {
+        return `<span class="inline-flex items-center justify-center shrink-0" title="Binance" aria-label="Binance"><svg width="${size}" height="${size}" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M8 1.5L10.35 3.85L6.25 7.95L3.9 5.6L8 1.5Z" fill="#F3BA2F"/><path d="M12.1 5.6L14.45 7.95L8 14.4L1.55 7.95L3.9 5.6L8 9.7L12.1 5.6Z" fill="#F3BA2F"/><path d="M8 5.95L9.95 7.9L8 9.85L6.05 7.9L8 5.95Z" fill="#F3BA2F"/></svg></span>`;
+      }
+      if (v === 'okx') {
+        return `<span class="inline-flex items-center justify-center shrink-0" title="OKX" aria-label="OKX"><svg width="${size}" height="${size}" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="0.75" y="0.75" width="14.5" height="14.5" rx="3" fill="#0F172A" stroke="#334155" stroke-width="1"/><rect x="3" y="3" width="3" height="3" rx="0.5" fill="#F8FAFC"/><rect x="10" y="3" width="3" height="3" rx="0.5" fill="#F8FAFC"/><rect x="6.5" y="6.5" width="3" height="3" rx="0.5" fill="#22D3EE"/><rect x="3" y="10" width="3" height="3" rx="0.5" fill="#F8FAFC"/><rect x="10" y="10" width="3" height="3" rx="0.5" fill="#F8FAFC"/></svg></span>`;
+      }
+      if (v === 'bybit') {
+        return `<span class="inline-flex items-center justify-center shrink-0" title="Bybit" aria-label="Bybit"><svg width="${size}" height="${size}" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="0.75" y="0.75" width="14.5" height="14.5" rx="3" fill="#18181B" stroke="#F7A600" stroke-width="1"/><path d="M4.2 3.8H8.1C9.5 3.8 10.4 4.5 10.4 5.7C10.4 6.5 9.9 7.1 9.1 7.4C10.1 7.7 10.7 8.4 10.7 9.4C10.7 10.7 9.7 11.6 8.2 11.6H4.2V3.8ZM6.1 6.8H7.8C8.4 6.8 8.7 6.5 8.7 6C8.7 5.5 8.4 5.2 7.8 5.2H6.1V6.8ZM6.1 10.2H8C8.6 10.2 9 9.8 9 9.2C9 8.6 8.6 8.2 8 8.2H6.1V10.2Z" fill="#F8FAFC"/><rect x="11.5" y="3.8" width="1.6" height="7.8" rx="0.6" fill="#F7A600"/></svg></span>`;
+      }
+      return `<span class="text-[10px] text-slate-400">${venue}</span>`;
+    }
+
+    function sourceBadgeHtml(src) {
+      const s = src || 'OKX';
+      const tokens = s.split('+').map(t => t.trim()).filter(Boolean);
+      const icons = tokens.map(t => {
+        const low = t.toLowerCase();
+        if (low.startsWith('binance')) return venueIconHtml('binance', 14);
+        if (low.startsWith('okx')) return venueIconHtml('okx', 14);
+        if (low.startsWith('bybit')) return venueIconHtml('bybit', 14);
+        return `<span class="text-[10px] text-slate-400">${t}</span>`;
+      });
+      return `<span class="inline-flex items-center gap-1 rounded bg-slate-800/80 px-1.5 py-0.5 ring-1 ring-inset ring-slate-700/70" title="${s}">${icons.join('')}</span>`;
+    }
+
+    function assetClassBadgeHtml(asset) {
+      const cls = asset.assetClass || (asset.universe === 'ETF' ? 'ETF' : 'US_STOCK');
+      if (cls === 'CRYPTO') return '<span class="rounded bg-violet-500/15 px-1 py-0.5 text-[10px] text-violet-300">加密</span>';
+      if (cls === 'ETF') return '<span class="rounded bg-sky-500/15 px-1 py-0.5 text-[10px] text-sky-300">ETF</span>';
+      return '<span class="rounded bg-indigo-500/15 px-1 py-0.5 text-[10px] text-indigo-300">美股</span>';
+    }
+
+    function getSeenTop5Store() {
+      try {
+        const raw = localStorage.getItem('ndx_perp_seen_top5_v1');
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return null;
+    }
+
+    function saveSeenTop5Store(longSyms, shortSyms) {
+      try {
+        localStorage.setItem('ndx_perp_seen_top5_v1', JSON.stringify({ long: longSyms, short: shortSyms, savedAt: Date.now() }));
+      } catch (e) {}
+    }
+
+    function computeNewSet(top5Assets, side) {
+      const top5Syms = top5Assets.map(a => a.symbol);
+      const store = getSeenTop5Store();
+      const newSet = new Set();
+      top5Assets.forEach(a => {
+        const backendNew = side === 'long' ? Boolean(a.isNewTop5Long) : Boolean(a.isNewTop5Short);
+        const localNew = store && Array.isArray(store[side]) && !store[side].includes(a.symbol);
+        if ((backendNew || localNew) && !state.acknowledgedNew[side].has(a.symbol)) {
+          newSet.add(a.symbol);
+        }
+      });
+      return newSet;
+    }
+
+    function buildCompactRow(a, isLongSide, isNew = false) {
+      const m = getMetric(a, state.timeframe);
+      const pct = ratioToPercentages(m.lsRatio);
+      const isSelected = a.symbol === state.selectedSymbol;
+      const ratioColor = isLongSide ? 'text-rose-400 font-bold' : 'text-emerald-400 font-bold';
+      const chgColor = m.change > 0 ? 'text-emerald-400' : (m.change < 0 ? 'text-rose-400' : 'text-slate-400');
+      const chgPrefix = m.change > 0 ? '+' : '';
+      const newBadge = isNew
+        ? '<span class="inline-flex items-center rounded bg-amber-400 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-slate-950 shadow-sm">NEW</span>'
+        : '';
+      return `
+        <tr data-symbol="${a.symbol}" class="asset-row cursor-pointer transition ${isSelected ? 'bg-cyan-500/10' : 'hover:bg-slate-800/50'}">
+          <td class="px-3.5 py-2.5">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="font-mono-num font-semibold text-white">${a.symbol.replace('USDT', '')}</span>
+              ${newBadge}
+              ${assetClassBadgeHtml(a)}
+            </div>
+            <div class="text-[11px] text-slate-500 font-mono-num">${a.name} · ${formatPrice(a.price)}</div>
+          </td>
+          <td class="px-2 py-2.5 font-mono-num text-sm ${ratioColor}">${m.lsRatio.toFixed(2)}</td>
+          <td class="px-2 py-2.5 hidden sm:table-cell">
+            <div class="flex items-center justify-between text-[10px] font-mono-num mb-1">
+              <span class="text-rose-400">${pct.longPct}%</span>
+              <span class="text-emerald-400">${pct.shortPct}%</span>
+            </div>
+            <div class="h-1.5 w-20 rounded-full bg-emerald-500/40 overflow-hidden">
+              <div class="h-full bg-rose-500" style="width: ${pct.longPct}%"></div>
+            </div>
+          </td>
+          <td class="px-2 py-2.5 font-mono-num ${chgColor}">${chgPrefix}${m.change.toFixed(1)}%</td>
+          <td class="px-3.5 py-2.5 text-right font-mono-num">
+          <div class="text-slate-200">${formatOi(a.oiUsd)}</div>
+          ${(() => {
+            const oiChg = Number(a[`oiChange${state.timeframe}`] ?? a.oiChange1d ?? 0);
+            const c = oiChg > 0 ? 'text-cyan-400' : (oiChg < 0 ? 'text-amber-400' : 'text-slate-500');
+            return `<div class="text-[10px] ${c}">${oiChg > 0 ? '+' : ''}${oiChg.toFixed(1)}%</div>`;
+          })()}
+        </td>
+        </tr>
+      `;
+    }
+
+    const SECTOR_TICKER_MAP = {
+      ai_hw: new Set(["NVDA","AMD","INTC","AVGO","MU","SNDK","TSM","ASML","ARM","MRVL","QCOM","AMAT","LRCX","KLAC","TXN","ADI","STX","WDC","SMCI","DELL","HPE","ANET","ON"]),
+      ai_app: new Set(["ANT","PLTR","APP","MSFT","GOOGL","GOOG","META","ORCL","CRM","NOW","SNOW","DDOG","CRWD","PANW","FTNT","TAO","FET","RENDER","WLD","IO","NEAR","ARKM","VIRTUAL","AI16Z","ACT"]),
+      mag7: new Set(["AAPL","MSFT","GOOGL","GOOG","AMZN","NVDA","META","TSLA"]),
+      crypto_stock: new Set(["MSTR","COIN","CRCL","HOOD","MARA","RIOT","CLSK","HUT","SQ","PYPL"]),
+      major_crypto: new Set(["BTC","ETH","SOL","BNB","XRP","ADA","AVAX","TON","TRX","LTC","BCH","LINK","DOT"]),
+      meme: new Set(["DOGE","PEPE","WIF","BONK","SHIB","FLOKI","PENGU","TRUMP","FARTCOIN","POPCAT","BOME","NEIRO","PNUT","MEME","TURBO","BRETT","SPX","MOODENG","GOAT"]),
+      l1_defi: new Set(["HYPE","SUI","APT","ARB","OP","SEI","TIA","INJ","AAVE","UNI","ONDO","ENA","MKR","LDO","PENDLE","JUP","EIGEN","RAY","DYDX","GMX","CRV","COMP","SNX","SUSHI"]),
+      etf: new Set(["QQQ","SPY","IWM","DIA","TQQQ","SQQQ","SOXX","SMH"])
+    };
+
+    const SECTOR_LABELS = {
+      ai_hw: 'AI硬件',
+      ai_app: 'AI应用',
+      mag7: 'Mag7',
+      crypto_stock: '加密股',
+      major_crypto: '主流币',
+      meme: 'Meme',
+      l1_defi: '公链/DeFi',
+      etf: 'ETF'
+    };
+
+    function getAssetSectors(a) {
+      if (Array.isArray(a.sectors) && a.sectors.length) return a.sectors;
+      const ticker = String(a.symbol || '').replace('USDT', '').toUpperCase();
+      const out = [];
+      for (const [k, s] of Object.entries(SECTOR_TICKER_MAP)) {
+        if (s.has(ticker)) out.push(k);
+      }
+      const cls = a.assetClass || (a.universe === 'ETF' ? 'ETF' : 'US_STOCK');
+      if (cls === 'ETF' && !out.includes('etf')) out.push('etf');
+      return out;
+    }
+
+    function matchesCategoryAndSearch(a) {
+      const q = state.searchQuery.trim().toLowerCase();
+      if (q && !a.symbol.toLowerCase().includes(q) && !(a.name || '').toLowerCase().includes(q)) return false;
+      const cls = a.assetClass || (a.universe === 'ETF' ? 'ETF' : 'US_STOCK');
+      const ticker = a.symbol.replace('USDT', '');
+      const isNdx = Boolean(a.isNdx) || a.universe === 'NDX100' || NDX_TICKERS.has(ticker);
+      let catOk = true;
+      if (state.categoryMode === 'crypto') catOk = cls === 'CRYPTO';
+      else if (state.categoryMode === 'ndx') catOk = isNdx;
+      else if (state.categoryMode === 'us_stock') catOk = cls !== 'CRYPTO';
+      if (!catOk) return false;
+      if (state.sectorTag && state.sectorTag !== 'all') {
+        const secs = getAssetSectors(a);
+        if (!secs.includes(state.sectorTag)) return false;
+      }
+      return true;
+    }
+
+    function renderAll() {
+      const chgTitle = TF_CHG_LABELS[state.timeframe] || '1D 变化';
+      const lChgEl = document.getElementById('longChgHeader');
+      const sChgEl = document.getElementById('shortChgHeader');
+      const aChgEl = document.getElementById('allChgLabel');
+      if (lChgEl) lChgEl.textContent = chgTitle;
+      if (sChgEl) sChgEl.textContent = chgTitle;
+      if (aChgEl) aChgEl.textContent = chgTitle;
+      const validPool = state.assets
+        .filter(a => !state.oiFilterEnabled || (Number(a.oiUsd) || 0) >= state.thresholds.minOiUsd)
+        .filter(matchesCategoryAndSearch);
+
+      // 1. Long Ranking (filtered by >= longMax, sorted Descending)
+      const crowdedLong = validPool
+        .filter(a => getMetric(a, state.timeframe).lsRatio >= state.thresholds.longMax)
+        .sort((a, b) => getMetric(b, state.timeframe).lsRatio - getMetric(a, state.timeframe).lsRatio);
+
+      // 2. Short Ranking (filtered by <= shortMin, sorted Ascending)
+      const crowdedShort = validPool
+        .filter(a => getMetric(a, state.timeframe).lsRatio <= state.thresholds.shortMin)
+        .sort((a, b) => getMetric(a, state.timeframe).lsRatio - getMetric(b, state.timeframe).lsRatio);
+
+      const longTop5 = crowdedLong.slice(0, 5);
+      const shortTop5 = crowdedShort.slice(0, 5);
+      if (validPool.length > 0 && !getSeenTop5Store()) {
+        saveSeenTop5Store(longTop5.map(a => a.symbol), shortTop5.map(a => a.symbol));
+      }
+      const newLongSet = computeNewSet(longTop5, 'long');
+      const newShortSet = computeNewSet(shortTop5, 'short');
+
+      // Render Long Panel (default 5, +5 per click)
+      document.getElementById('longRuleHint').textContent = `警戒 ≥ ${state.thresholds.longMax.toFixed(2)}`;
+      document.getElementById('longCountBadge').textContent = `${crowdedLong.length} 只`;
+      document.getElementById('clearLongNewBtn').classList.toggle('hidden', newLongSet.size === 0);
+      const longVisible = crowdedLong.slice(0, state.longLimit);
+      document.getElementById('longTableBody').innerHTML = longVisible.map(a => buildCompactRow(a, true, newLongSet.has(a.symbol))).join('');
+      document.getElementById('longEmptyState').classList.toggle('hidden', crowdedLong.length > 0);
+      const longExpandWrap = document.getElementById('longExpandWrap');
+      if (crowdedLong.length > 5) {
+        longExpandWrap.classList.remove('hidden');
+        const remLong = crowdedLong.length - longVisible.length;
+        const expBtn = document.getElementById('longExpandBtn');
+        const colBtn = document.getElementById('longCollapseBtn');
+        if (remLong > 0) {
+          expBtn.classList.remove('hidden');
+          expBtn.textContent = `再展开 ${Math.min(5, remLong)} 只 (剩余 ${remLong} 只) ↓`;
+        } else {
+          expBtn.classList.add('hidden');
+        }
+        colBtn.classList.toggle('hidden', state.longLimit <= 5);
+      } else {
+        longExpandWrap.classList.add('hidden');
+      }
+
+      // Render Short Panel (default 5, +5 per click)
+      document.getElementById('shortRuleHint').textContent = `警戒 ≤ ${state.thresholds.shortMin.toFixed(2)}`;
+      document.getElementById('shortCountBadge').textContent = `${crowdedShort.length} 只`;
+      document.getElementById('clearShortNewBtn').classList.toggle('hidden', newShortSet.size === 0);
+      const shortVisible = crowdedShort.slice(0, state.shortLimit);
+      document.getElementById('shortTableBody').innerHTML = shortVisible.map(a => buildCompactRow(a, false, newShortSet.has(a.symbol))).join('');
+      document.getElementById('shortEmptyState').classList.toggle('hidden', crowdedShort.length > 0);
+      const shortExpandWrap = document.getElementById('shortExpandWrap');
+      if (crowdedShort.length > 5) {
+        shortExpandWrap.classList.remove('hidden');
+        const remShort = crowdedShort.length - shortVisible.length;
+        const expBtn = document.getElementById('shortExpandBtn');
+        const colBtn = document.getElementById('shortCollapseBtn');
+        if (remShort > 0) {
+          expBtn.classList.remove('hidden');
+          expBtn.textContent = `再展开 ${Math.min(5, remShort)} 只 (剩余 ${remShort} 只) ↓`;
+        } else {
+          expBtn.classList.add('hidden');
+        }
+        colBtn.classList.toggle('hidden', state.shortLimit <= 5);
+      } else {
+        shortExpandWrap.classList.add('hidden');
+      }
+
+      // 3. Full Table (inherits top category & search filter)
+      const allFiltered = [...validPool];
+      allFiltered.sort((a, b) => {
+        const ma = getMetric(a, state.timeframe);
+        const mb = getMetric(b, state.timeframe);
+        const valA = state.sortBy === 'oiUsd' ? a.oiUsd : ma[state.sortBy];
+        const valB = state.sortBy === 'oiUsd' ? b.oiUsd : mb[state.sortBy];
+        return state.sortDir === 'desc' ? valB - valA : valA - valB;
+      });
+
+      const allCountEl = document.getElementById('allTableCount');
+      const allEmptyEl = document.getElementById('emptyAllState');
+      const allBodyEl = document.getElementById('allTableBody');
+      if (allCountEl) allCountEl.textContent = `${allFiltered.length} 只`;
+      if (allEmptyEl) allEmptyEl.classList.toggle('hidden', allFiltered.length > 0);
+      if (allBodyEl) {
+        allBodyEl.innerHTML = allFiltered.map(a => {
+          const m = getMetric(a, state.timeframe);
+          const pct = ratioToPercentages(m.lsRatio);
+          const sig = evaluateSignal(a);
+          const isSelected = a.symbol === state.selectedSymbol;
+          const ratioColor = m.lsRatio >= state.thresholds.longMax ? 'text-rose-400 font-bold' : (m.lsRatio <= state.thresholds.shortMin ? 'text-emerald-400 font-bold' : 'text-slate-100 font-semibold');
+          const chgColor = m.change > 0 ? 'text-emerald-400' : (m.change < 0 ? 'text-rose-400' : 'text-slate-400');
+          const chgPrefix = m.change > 0 ? '+' : '';
+          return `
+            <tr data-symbol="${a.symbol}" class="asset-row cursor-pointer transition ${isSelected ? 'bg-cyan-500/10' : 'hover:bg-slate-800/50'}">
+              <td class="px-4 py-2.5">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="font-mono-num font-semibold text-white">${a.symbol.replace('USDT', '')}</span>
+                  ${assetClassBadgeHtml(a)}
+                  ${sourceBadgeHtml(a.source)}
+                </div>
+                <div class="text-[11px] text-slate-500 font-mono-num">${a.name} · ${formatPrice(a.price)}</div>
+              </td>
+              <td class="px-2.5 py-2.5 font-mono-num text-sm ${ratioColor}">${m.lsRatio.toFixed(2)}</td>
+              <td class="px-2.5 py-2.5 hidden sm:table-cell">
+                <div class="flex items-center justify-between text-[10px] font-mono-num mb-1">
+                  <span class="text-rose-400">多 ${pct.longPct}%</span>
+                  <span class="text-emerald-400">空 ${pct.shortPct}%</span>
+                </div>
+                <div class="h-1.5 w-24 rounded-full bg-emerald-500/40 overflow-hidden">
+                  <div class="h-full bg-rose-500" style="width: ${pct.longPct}%"></div>
+                </div>
+              </td>
+              <td class="px-2.5 py-2.5 font-mono-num ${chgColor}">${chgPrefix}${m.change.toFixed(1)}%</td>
+              <td class="px-2.5 py-2.5 font-mono-num">
+                <div class="text-slate-200">${formatOi(a.oiUsd)}</div>
+                ${(() => {
+                  const oiChg = Number(a[`oiChange${state.timeframe}`] ?? a.oiChange1d ?? 0);
+                  const c = oiChg > 0 ? 'text-cyan-400' : (oiChg < 0 ? 'text-amber-400' : 'text-slate-500');
+                  return `<div class="text-[10px] ${c}">${oiChg > 0 ? '+' : ''}${oiChg.toFixed(1)}%</div>`;
+                })()}
+              </td>
+              <td class="px-4 py-2.5 text-right">
+                <span class="inline-flex items-center whitespace-nowrap rounded-md px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset ${sig.badgeClass}">${sig.label}</span>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      document.querySelectorAll('[data-sort]').forEach(th => {
+        const ind = th.querySelector('.sort-ind');
+        if (ind) ind.textContent = th.dataset.sort === state.sortBy ? (state.sortDir === 'desc' ? '↓' : '↑') : '';
+      });
+
+      // 5. Detail Chart Selection
+      const selectedAsset = validPool.find(a => a.symbol === state.selectedSymbol)
+        || crowdedShort[0]
+        || crowdedLong[0]
+        || validPool[0];
+      if (selectedAsset) {
+        state.selectedSymbol = selectedAsset.symbol;
+        renderDetail(selectedAsset);
+      }
+    }
+
+
+    const liveShortTfCache = new Map();
+    async function ensureShortTimeframeLoaded(asset, tf) {
+      if (!asset || (tf !== '15m' && tf !== '5m')) return;
+      if (asset[`hist${tf}`] && Array.isArray(asset[`hist${tf}`].ls) && asset[`hist${tf}`].ls.length >= 2) return;
+      const cacheKey = `${asset.symbol}_${tf}`;
+      if (liveShortTfCache.has(cacheKey)) {
+        const cached = liveShortTfCache.get(cacheKey);
+        if (cached) {
+          asset[`lsRatio${tf}`] = cached.lsRatio;
+          asset[`change${tf}`] = cached.change;
+          asset[`hist${tf}`] = cached.hist;
+        }
+        return;
+      }
+      const sym = asset.symbol;
+      const okxId = asset.okxId || `${sym.replace('USDT', '')}-USDT-SWAP`;
+      const byPeriod = tf === '15m' ? '15min' : '5min';
+      const byInt = tf === '15m' ? '15' : '5';
+      const okxBar = tf === '15m' ? '15m' : '5m';
+      let result = null;
+      // 1) Try OKX public CORS API first (instant, no proxy needed)
+      try {
+        const [rLs, rKl] = await Promise.all([
+          fetch(`https://www.okx.com/api/v5/rubik/stat/contracts/long-short-account-ratio-contract?instId=${encodeURIComponent(okxId)}&period=${okxBar}&limit=14`),
+          fetch(`https://www.okx.com/api/v5/market/candles?instId=${encodeURIComponent(okxId)}&bar=${okxBar}&limit=14`)
+        ]);
+        const jLs = rLs.ok ? await rLs.json() : null;
+        const jKl = rKl.ok ? await rKl.json() : null;
+        if (jLs && jLs.code === '0' && Array.isArray(jLs.data) && jLs.data.length >= 2) {
+          const rows = [...jLs.data].reverse();
+          const ls = rows.map(x => Number(Number(x[1]).toFixed(2)));
+          const labels = rows.map(x => {
+            const d = new Date(Number(x[0]));
+            return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+          });
+          let price = rows.map(() => Number(asset.price) || 0);
+          if (jKl && jKl.code === '0' && Array.isArray(jKl.data) && jKl.data.length === rows.length) {
+            price = [...jKl.data].reverse().map(k => Number(k[4]));
+          }
+          const last = ls[ls.length - 1], prev = ls[ls.length - 2];
+          result = { lsRatio: last, change: prev > 0 ? Number(((last - prev) / prev * 100).toFixed(1)) : 0, hist: { labels, ls, price } };
+        }
+      } catch (e) {}
+
+      // 2) Fallback: Vercel Tokyo Bybit proxy
+      if (!result) {
+        try {
+          const [rLs, rKl] = await Promise.all([
+            fetch(`https://longshort-olive.vercel.app/api/bybit?path=${encodeURIComponent(`/v5/market/account-ratio?category=linear&symbol=${sym}&period=${byPeriod}&limit=14`)}`),
+            fetch(`https://longshort-olive.vercel.app/api/bybit?path=${encodeURIComponent(`/v5/market/kline?category=linear&symbol=${sym}&interval=${byInt}&limit=14`)}`)
+          ]);
+          const jLs = rLs.ok ? await rLs.json() : null;
+          const jKl = rKl.ok ? await rKl.json() : null;
+          const raw = jLs && jLs.retCode === 0 && jLs.result && Array.isArray(jLs.result.list) ? jLs.result.list : [];
+          if (raw.length >= 2) {
+            const rows = [...raw].reverse();
+            const ls = rows.map(x => Number((Number(x.buyRatio) / Math.max(0.001, Number(x.sellRatio))).toFixed(2)));
+            const labels = rows.map(x => {
+              const d = new Date(Number(x.timestamp));
+              return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+            });
+            const kRaw = jKl && jKl.retCode === 0 && jKl.result && Array.isArray(jKl.result.list) ? jKl.result.list : [];
+            const price = kRaw.length === rows.length ? [...kRaw].reverse().map(k => Number(k[4])) : rows.map(() => Number(asset.price) || 0);
+            const last = ls[ls.length - 1], prev = ls[ls.length - 2];
+            result = { lsRatio: last, change: prev > 0 ? Number(((last - prev) / prev * 100).toFixed(1)) : 0, hist: { labels, ls, price } };
+          }
+        } catch (e) {}
+      }
+
+      liveShortTfCache.set(cacheKey, result);
+      if (result) {
+        asset[`lsRatio${tf}`] = result.lsRatio;
+        asset[`change${tf}`] = result.change;
+        asset[`hist${tf}`] = result.hist;
+        if (state.selectedSymbol === asset.symbol && state.timeframe === tf) {
+          renderDetail(asset);
+        }
+      }
+    }
+
+    function renderDetail(asset) {
+      const m = getMetric(asset, state.timeframe);
+      const pct = ratioToPercentages(m.lsRatio);
+      const sig = evaluateSignal(asset);
+
+      document.getElementById('detailSymbol').textContent = asset.symbol;
+      document.getElementById('detailName').textContent = asset.name;
+      document.getElementById('detailBadgeContainer').innerHTML = `
+        <span class="inline-flex items-center whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${sig.badgeClass}">${sig.label}</span>
+      `;
+
+      let insight = '';
+      if (m.lsRatio >= state.thresholds.longMax) {
+        insight = `<strong class="text-rose-400">全账户极值预警（拥挤做多）：</strong>${asset.name} 当前做多账户占比达 <span class="font-mono-num text-white">${pct.longPct}%</span>（多空比 <span class="font-mono-num text-white">${m.lsRatio.toFixed(2)}</span>，变化 ${m.change >= 0 ? '+' : ''}${m.change}%），已突破警戒线 ${state.thresholds.longMax.toFixed(2)}。`;
+      } else if (m.lsRatio <= state.thresholds.shortMin) {
+        insight = `<strong class="text-emerald-400">全账户极值预警（拥挤做空）：</strong>${asset.name} 当前做空账户占比达 <span class="font-mono-num text-white">${pct.shortPct}%</span>（多空比降至 <span class="font-mono-num text-white">${m.lsRatio.toFixed(2)}</span>），已跌破警戒线 ${state.thresholds.shortMin.toFixed(2)}。`;
+      } else {
+        insight = `<strong class="text-cyan-300">趋势平稳：</strong>当前全账户多空人数比 <span class="font-mono-num text-white">${m.lsRatio.toFixed(2)}</span>（做多 ${pct.longPct}% / 做空 ${pct.shortPct}%），处于正常波动区间。`;
+      }
+
+      if (asset.venues && Object.keys(asset.venues).length > 1) {
+        const parts = [];
+        const pickR = (v) => v[`lsRatio${state.timeframe}`] ?? v.lsRatio1d ?? v.lsRatio4h;
+        if (asset.venues.binance) parts.push(`<span class="inline-flex items-center gap-1">${venueIconHtml('binance', 13)}<span>${Number(pickR(asset.venues.binance)).toFixed(2)} (${formatOi(asset.venues.binance.oiUsd)})</span></span>`);
+        if (asset.venues.okx) parts.push(`<span class="inline-flex items-center gap-1">${venueIconHtml('okx', 13)}<span>${Number(pickR(asset.venues.okx)).toFixed(2)} (${formatOi(asset.venues.okx.oiUsd)})</span></span>`);
+        if (asset.venues.bybit) parts.push(`<span class="inline-flex items-center gap-1">${venueIconHtml('bybit', 13)}<span>${Number(pickR(asset.venues.bybit)).toFixed(2)} (${formatOi(asset.venues.bybit.oiUsd)})</span></span>`);
+        if (parts.length) {
+          insight += `<div class="mt-2 pt-2 border-t border-slate-700/70 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-mono-num text-slate-300"><span class="text-slate-400">按币圈期货持仓量加权明细:</span>${parts.join('')}</div>`;
+        }
+      }
+      document.getElementById('detailInsight').innerHTML = insight;
+
+      renderChart(asset, m);
+      renderOiChart(asset, m);
+      ensureShortTimeframeLoaded(asset, state.timeframe);
+    }
+
+    function niceStep(span, targetTicks = 4) {
+      const raw = Math.max(span, 1e-6) / targetTicks;
+      const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+      const norm = raw / mag;
+      if (norm <= 1) return 1 * mag;
+      if (norm <= 2) return 2 * mag;
+      if (norm <= 2.5) return 2.5 * mag;
+      if (norm <= 5) return 5 * mag;
+      return 10 * mag;
+    }
+
+    let priceChartInstance = null;
+    let syncHoverIdx = -1;
+    let syncCtxData = { labels: [], price: [], ls: [], oi: [], latestPrice: 0, latestLs: 0, latestOi: 0, oiChg: 0, pct: { longPct: 0, shortPct: 0 } };
+
+    function updateStripSummaries(idx = -1) {
+      const hudEl = document.getElementById('unifiedChartHud');
+      const rangeEl = document.getElementById('priceRangeBadge');
+      const lsHintEl = document.getElementById('lsRefHint');
+
+      const hasIdx = idx >= 0 && idx < syncCtxData.labels.length;
+      const dateStr = hasIdx ? syncCtxData.labels[idx] : (syncCtxData.labels[syncCtxData.labels.length - 1] || '');
+      const pv = hasIdx ? Number(syncCtxData.price[idx]) : syncCtxData.latestPrice;
+      const lv = hasIdx ? Number(syncCtxData.ls[idx]) : syncCtxData.latestLs;
+      const ov = hasIdx ? Number(syncCtxData.oi[idx]) : syncCtxData.latestOi;
+      const pct = ratioToPercentages(lv);
+
+      let pChgStr = '';
+      if (hasIdx && idx > 0 && Number(syncCtxData.price[idx - 1]) > 0) {
+        const dp = (pv - Number(syncCtxData.price[idx - 1])) / Number(syncCtxData.price[idx - 1]) * 100;
+        pChgStr = ` <span class="${dp >= 0 ? 'text-emerald-400' : 'text-rose-400'}">(${dp >= 0 ? '+' : ''}${dp.toFixed(1)}%)</span>`;
+      }
+
+      let oiChg = syncCtxData.oiChg;
+      if (hasIdx && idx > 0 && Number(syncCtxData.oi[idx - 1]) > 0) {
+        oiChg = (ov - Number(syncCtxData.oi[idx - 1])) / Number(syncCtxData.oi[idx - 1]) * 100;
+      }
+
+      if (hudEl) {
+        const dateChip = dateStr
+          ? `<span class="rounded bg-slate-800/90 px-1.5 py-0.5 text-[10px] font-semibold text-slate-300">${hasIdx ? dateStr : '最新 ' + dateStr}</span>`
+          : '';
+        hudEl.innerHTML = [
+          dateChip,
+          `<span class="inline-flex items-center gap-1"><span class="text-slate-500">价格</span><strong class="text-amber-300">${formatPrice(pv)}</strong>${pChgStr}</span>`,
+          `<span class="text-slate-700">|</span>`,
+          `<span class="inline-flex items-center gap-1"><span class="text-slate-500">多空比</span><strong class="text-sky-300">${Number.isFinite(lv) ? lv.toFixed(2) : '--'}</strong><span class="text-slate-400">(多 <span class="text-rose-300">${pct.longPct}%</span> / 空 <span class="text-emerald-300">${pct.shortPct}%</span>)</span></span>`,
+          `<span class="text-slate-700">|</span>`,
+          `<span class="inline-flex items-center gap-1"><span class="text-slate-500">持仓量</span><strong class="text-slate-100">${formatOi(ov)}</strong><span class="${oiChg >= 0 ? 'text-teal-400' : 'text-slate-400'}">(${oiChg >= 0 ? '+' : ''}${oiChg.toFixed(1)}%)</span></span>`
+        ].filter(Boolean).join('');
+      }
+
+      if (rangeEl) {
+        const firstP = syncCtxData.price.find(v => Number.isFinite(v) && v > 0);
+        const lastP = syncCtxData.latestPrice;
+        if (firstP && firstP > 0 && Number.isFinite(lastP)) {
+          const spanPct = (lastP - firstP) / firstP * 100;
+          const cnt = syncCtxData.labels.length;
+          rangeEl.innerHTML = `区间 ${cnt} 根 <strong class="${spanPct >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${spanPct >= 0 ? '+' : ''}${spanPct.toFixed(1)}%</strong>`;
+        } else {
+          rangeEl.textContent = '';
+        }
+      }
+
+      if (lsHintEl) {
+        lsHintEl.innerHTML = `警戒线 <span class="text-emerald-400/80">${state.thresholds.shortMin.toFixed(2)}</span> / <span class="text-rose-400/80">${state.thresholds.longMax.toFixed(2)}</span>`;
+      }
+    }
+
+    const lsThresholdPlugin = {
+      id: 'lsThresholdPlugin',
+      afterDatasetsDraw(chart) {
+        const { ctx: c, chartArea, scales } = chart;
+        if (!chartArea || !scales.y) return;
+        const lines = [
+          { val: Number(state.thresholds.shortMin), color: 'rgba(52, 211, 153, 0.50)', text: state.thresholds.shortMin.toFixed(2) },
+          { val: Number(state.thresholds.longMax), color: 'rgba(251, 113, 133, 0.50)', text: state.thresholds.longMax.toFixed(2) },
+        ];
+        c.save();
+        c.setLineDash([4, 4]);
+        c.lineWidth = 1;
+        c.font = '600 9px ui-monospace, SFMono-Regular, Menlo, monospace';
+        c.textBaseline = 'bottom';
+        lines.forEach(ln => {
+          if (!Number.isFinite(ln.val) || ln.val < scales.y.min || ln.val > scales.y.max) return;
+          const y = scales.y.getPixelForValue(ln.val);
+          if (y < chartArea.top + 4 || y > chartArea.bottom - 2) return;
+          c.strokeStyle = ln.color;
+          c.beginPath();
+          c.moveTo(chartArea.left, y);
+          c.lineTo(chartArea.right, y);
+          c.stroke();
+          c.fillStyle = ln.color;
+          c.fillText(ln.text, chartArea.left + 4, y - 2);
+        });
+        c.restore();
+      }
+    };
+
+    const syncCrosshairPlugin = {
+      id: 'syncCrosshairPlugin',
+      afterDatasetsDraw(chart) {
+        if (syncHoverIdx < 0) return;
+        const { ctx: c, chartArea, scales } = chart;
+        if (!chartArea || !scales.x) return;
+        const x = scales.x.getPixelForValue(syncHoverIdx);
+        if (!Number.isFinite(x) || x < chartArea.left || x > chartArea.right) return;
+        c.save();
+        c.beginPath();
+        c.setLineDash([3, 3]);
+        c.strokeStyle = 'rgba(148, 163, 184, 0.50)';
+        c.lineWidth = 1;
+        c.moveTo(x, chartArea.top);
+        c.lineTo(x, chartArea.bottom);
+        c.stroke();
+        c.setLineDash([]);
+
+        // Draw synchronized active dot on line charts (so blue L/S dot & gold price dot always appear together)
+        if (chart.config.type === 'line') {
+          const meta = chart.getDatasetMeta(0);
+          const pt = meta && meta.data && meta.data[syncHoverIdx];
+          if (pt && Number.isFinite(pt.x) && Number.isFinite(pt.y)) {
+            const color = chart.data.datasets[0].borderColor || '#38bdf8';
+            c.beginPath();
+            c.arc(pt.x, pt.y, 4.8, 0, Math.PI * 2);
+            c.fillStyle = color;
+            c.fill();
+            c.lineWidth = 2;
+            c.strokeStyle = '#040914';
+            c.stroke();
+          }
+        }
+        c.restore();
+      }
+    };
+
+    function bindSyncHover(canvasId) {
+      const el = document.getElementById(canvasId);
+      if (!el || el.dataset.syncBound) return;
+      el.dataset.syncBound = '1';
+      el.addEventListener('mouseleave', () => {
+        if (syncHoverIdx !== -1) {
+          syncHoverIdx = -1;
+          updateStripSummaries(-1);
+          [priceChartInstance, trendChartInstance, oiChartInstance].forEach(ch => ch && ch.draw());
+        }
+      });
+    }
+
+    function handleSyncChartHover(event, elements, chart) {
+      const newIdx = elements && elements.length ? elements[0].index : -1;
+      if (newIdx !== syncHoverIdx) {
+        syncHoverIdx = newIdx;
+        updateStripSummaries(newIdx);
+        [priceChartInstance, trendChartInstance, oiChartInstance].forEach(ch => {
+          if (ch && ch !== chart) ch.draw();
+        });
+      }
+    }
+
+    function makeEndDotPlugin(color) {
+      return {
+        id: 'endDot_' + color,
+        afterDatasetsDraw(chart) {
+          const { ctx: c, chartArea } = chart;
+          if (!chartArea) return;
+          const meta = chart.getDatasetMeta(0);
+          if (!meta || !meta.data.length) return;
+          const pt = meta.data[meta.data.length - 1];
+          if (!pt || !Number.isFinite(pt.x) || !Number.isFinite(pt.y)) return;
+          c.save();
+          c.beginPath();
+          c.arc(pt.x, pt.y, 3.8, 0, Math.PI * 2);
+          c.fillStyle = color;
+          c.fill();
+          c.lineWidth = 1.6;
+          c.strokeStyle = '#040914';
+          c.stroke();
+          c.restore();
+        }
+      };
+    }
+
+    function renderChart(asset, m) {
+      const hist = m.hist || { labels: ['最新'], ls: [m.lsRatio], price: [asset.price] };
+      const labels = hist.labels || ['最新'];
+      const prVals = (hist.price || []).map(Number);
+      const lsVals = (hist.ls || []).map(Number);
+      const oiVals = Array.isArray(hist.oi) && hist.oi.length === labels.length
+        ? hist.oi.map(Number)
+        : labels.map(() => Number(asset.oiUsd) || 0);
+
+      syncHoverIdx = -1;
+      syncCtxData = {
+        labels,
+        price: prVals,
+        ls: lsVals,
+        oi: oiVals,
+        latestPrice: Number(asset.price) || 0,
+        latestLs: Number(m.lsRatio) || 0,
+        latestOi: Number(asset.oiUsd) || 0,
+        oiChg: Number(asset[`oiChange${state.timeframe}`] ?? asset.oiChange1d ?? 0),
+        pct: ratioToPercentages(m.lsRatio)
+      };
+      updateStripSummaries(-1);
+
+      const commonRightFit = (axis) => { axis.width = 68; };
+
+      // 1. Price Chart (Gold Solid)
+      const pCanvas = document.getElementById('priceChart');
+      if (pCanvas) {
+        const pCtx = pCanvas.getContext('2d');
+        const validPr = prVals.filter(Number.isFinite);
+        const prMinRaw = validPr.length ? Math.min(...validPr) : 0;
+        const prMaxRaw = validPr.length ? Math.max(...validPr) : 1;
+        const prSpan = Math.max(prMaxRaw * 0.01, prMaxRaw - prMinRaw);
+        const y1Min = Math.max(0, prMinRaw - prSpan * 0.08);
+        const y1Max = prMaxRaw + prSpan * 0.08;
+
+        if (priceChartInstance) priceChartInstance.destroy();
+        const pGrad = pCtx.createLinearGradient(0, 0, 0, 144);
+        pGrad.addColorStop(0, 'rgba(251, 191, 36, 0.18)');
+        pGrad.addColorStop(1, 'rgba(251, 191, 36, 0.0)');
+
+        priceChartInstance = new Chart(pCtx, {
+          type: 'line',
+          data: {
+            labels,
+            datasets: [{
+              label: '价格',
+              data: prVals,
+              borderColor: '#fbbf24',
+              backgroundColor: pGrad,
+              borderWidth: 2.1,
+              tension: 0.28,
+              fill: true,
+              pointRadius: 0,
+              pointHitRadius: 12,
+              pointHoverRadius: 4.5,
+              pointHoverBackgroundColor: '#fbbf24',
+              pointHoverBorderColor: '#040914',
+              pointHoverBorderWidth: 2
+            }]
+          },
+          plugins: [syncCrosshairPlugin, makeEndDotPlugin('#fbbf24')],
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            onHover: handleSyncChartHover,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                enabled: false
+              }
+            },
+            scales: {
+              x: { display: false, offset: true },
+              y: {
+                type: 'linear',
+                position: 'right',
+                min: y1Min,
+                max: y1Max,
+                afterFit: commonRightFit,
+                ticks: {
+                  count: 4,
+                  color: '#fbbf24',
+                  font: { size: 10, weight: '600' },
+                  padding: 6,
+                  callback: (v) => formatPrice(v)
+                },
+                grid: { color: 'rgba(148, 163, 184, 0.07)' },
+                border: { display: false }
+              }
+            }
+          }
+        });
+        bindSyncHover('priceChart');
+      }
+
+      // 2. Long/Short Ratio Chart (Sky Blue Solid)
+      const lCanvas = document.getElementById('trendChart');
+      if (lCanvas) {
+        const lCtx = lCanvas.getContext('2d');
+        const validLs = lsVals.filter(Number.isFinite);
+        const lsMinRaw = validLs.length ? Math.min(...validLs) : 0;
+        const lsMaxRaw = validLs.length ? Math.max(...validLs) : 1;
+        const lsSpan = Math.max(0.1, lsMaxRaw - lsMinRaw);
+        const lsStep = niceStep(lsSpan * 1.25, 3);
+        const yMin = Math.max(0, Math.floor((lsMinRaw - lsSpan * 0.14) / lsStep) * lsStep);
+        const yMax = Math.ceil((lsMaxRaw + lsSpan * 0.14) / lsStep) * lsStep;
+
+        if (trendChartInstance) trendChartInstance.destroy();
+        const lGrad = lCtx.createLinearGradient(0, 0, 0, 144);
+        lGrad.addColorStop(0, 'rgba(56, 189, 248, 0.22)');
+        lGrad.addColorStop(1, 'rgba(56, 189, 248, 0.0)');
+
+        trendChartInstance = new Chart(lCtx, {
+          type: 'line',
+          data: {
+            labels,
+            datasets: [{
+              label: '做多人数/做空人数',
+              data: lsVals,
+              borderColor: '#38bdf8',
+              backgroundColor: lGrad,
+              borderWidth: 2.2,
+              tension: 0.32,
+              fill: true,
+              pointRadius: 0,
+              pointHitRadius: 12,
+              pointHoverRadius: 4.5,
+              pointHoverBackgroundColor: '#38bdf8',
+              pointHoverBorderColor: '#040914',
+              pointHoverBorderWidth: 2
+            }]
+          },
+          plugins: [lsThresholdPlugin, syncCrosshairPlugin, makeEndDotPlugin('#38bdf8')],
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            onHover: handleSyncChartHover,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                enabled: false
+              }
+            },
+            scales: {
+              x: {
+                offset: true,
+                ticks: { color: '#64748b', font: { size: 10 }, maxRotation: 0, autoSkip: true, maxTicksLimit: 16, autoSkipPadding: 10 },
+                grid: { display: false },
+                border: { color: 'rgba(148, 163, 184, 0.12)' }
+              },
+              y: {
+                type: 'linear',
+                position: 'right',
+                min: yMin,
+                max: yMax,
+                afterFit: commonRightFit,
+                ticks: {
+                  count: 4,
+                  color: '#38bdf8',
+                  font: { size: 10, weight: '600' },
+                  padding: 6,
+                  callback: (v) => Number(v).toFixed(2)
+                },
+                grid: { color: 'rgba(148, 163, 184, 0.07)' },
+                border: { display: false }
+              }
+            }
+          }
+        });
+        bindSyncHover('trendChart');
+      }
+    }
+
+    let oiChartInstance = null;
+    function renderOiChart(asset, m) {
+      const canvas = document.getElementById('oiChart');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const hist = m.hist || { labels: ['最新'], ls: [m.lsRatio], price: [asset.price] };
+      const oiArr = Array.isArray(hist.oi) && hist.oi.length === hist.labels.length
+        ? hist.oi.map(Number)
+        : hist.labels.map(() => Number(asset.oiUsd) || 0);
+
+      const barColors = oiArr.map((v, i) => {
+        if (i === 0) return 'rgba(56, 189, 248, 0.40)';
+        return v >= oiArr[i - 1] ? 'rgba(45, 212, 191, 0.58)' : 'rgba(100, 116, 139, 0.45)';
+      });
+
+      const validOi = oiArr.filter(v => Number.isFinite(v) && v > 0);
+      const oiMinVal = validOi.length ? Math.min(...validOi) : 0;
+      const oiMaxVal = validOi.length ? Math.max(...validOi) : 1;
+      const oiSpan = oiMaxVal - oiMinVal;
+      const oiYMin = oiSpan > 0 ? Math.max(0, oiMinVal - oiSpan * 0.25) : Math.max(0, oiMinVal * 0.85);
+      const oiYMax = oiSpan > 0 ? oiMaxVal + oiSpan * 0.15 : (oiMaxVal * 1.15 || 1);
+
+      if (oiChartInstance) oiChartInstance.destroy();
+      oiChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: hist.labels,
+          datasets: [{
+            label: '币圈期货持仓量',
+            data: oiArr,
+            backgroundColor: barColors,
+            borderRadius: 3,
+            maxBarThickness: 28
+          }]
+        },
+        plugins: [syncCrosshairPlugin],
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          onHover: handleSyncChartHover,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              enabled: false
+            }
+          },
+          scales: {
+            x: { display: false, offset: true },
+            y: {
+              position: 'right',
+              beginAtZero: false,
+              min: oiYMin,
+              max: oiYMax,
+              afterFit: (axis) => { axis.width = 68; },
+              ticks: {
+                color: '#2dd4bf',
+                font: { size: 9, weight: '600' },
+                count: 4,
+                padding: 6,
+                callback: (v) => formatOi(v)
+              },
+              grid: { color: 'rgba(51, 65, 85, 0.25)' },
+              border: { display: false }
+            }
+          }
+        }
+      });
+      bindSyncHover('oiChart');
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      t.classList.remove('hidden');
+      t.classList.add('flex');
+      setTimeout(() => { t.classList.add('hidden'); t.classList.remove('flex'); }, 2600);
+    }
+
+    async function loadPublishedSnapshot(showSuccessToast = false) {
+      const btn = document.getElementById('fetchLiveBtn');
+      const icon = document.getElementById('refreshIcon');
+      const label = document.getElementById('fetchLiveLabel');
+      if (btn) btn.disabled = true;
+      if (icon) icon.classList.add('animate-spin');
+      if (label) label.textContent = '正在同步最新数据...';
+
+      try {
+        const res = await fetch('./data/latest_data.json?t=' + Date.now(), { cache: 'no-store' });
+        if (!res.ok) throw new Error('Snapshot not ready');
+        const snap = await res.json();
+        const list = Array.isArray(snap) ? snap : (Array.isArray(snap.assets) ? snap.assets : []);
+        if (list.length === 0) throw new Error('Empty snapshot');
+        state.assets = list;
+        const updatedText = snap.updatedAt ? new Date(snap.updatedAt).toLocaleString() : '刚刚';
+        const bCount = snap.binanceCount ?? list.filter(x => (x.source || '').includes('Binance')).length;
+        const oCount = snap.okxCount ?? list.filter(x => (x.source || '').includes('OKX')).length;
+        const byCount = snap.bybitCount ?? list.filter(x => (x.source || '').includes('Bybit')).length;
+        const sCount = snap.stockCount ?? list.filter(x => x.assetClass !== 'CRYPTO').length;
+        const cCount = snap.cryptoCount ?? list.filter(x => x.assetClass === 'CRYPTO').length;
+        const _el_liveStatusText = document.getElementById('liveStatusText'); if (_el_liveStatusText) _el_liveStatusText.textContent = '真实行情已同步 (BN+OKX+Bybit)';
+        const _el_dataSourceBadge = document.getElementById('dataSourceBadge'); if (_el_dataSourceBadge) _el_dataSourceBadge.textContent = `更新时间: ${updatedText} · 共 ${list.length} 只 (美股 ${sCount} · 加密 ${cCount} | BN ${bCount} · OKX ${oCount} · Bybit ${byCount})`;
+        renderAll();
+        if (showSuccessToast) showToast(`已同步最新实盘数据（共 ${list.length} 只）`);
+      } catch (e) {
+        const _el_dataSourceBadge = document.getElementById('dataSourceBadge'); if (_el_dataSourceBadge) _el_dataSourceBadge.textContent = '暂未读取到后台快照，请等待 GitHub Actions 采集完成（约 1 分钟）后点击刷新。';
+        renderAll();
+      } finally {
+        if (btn) btn.disabled = false;
+        if (icon) icon.classList.remove('animate-spin');
+        if (label) label.textContent = '手动刷新最新数据';
+      }
+    }
+
+    // Event Delegation for Clicking Any Row
+    document.addEventListener('click', (e) => {
+      const row = e.target.closest('.asset-row');
+      if (row) {
+        state.selectedSymbol = row.dataset.symbol;
+        renderAll();
+      }
+    });
+
+    document.getElementById('longExpandBtn').addEventListener('click', () => {
+      state.longLimit += 5;
+      renderAll();
+    });
+    document.getElementById('longCollapseBtn').addEventListener('click', () => {
+      state.longLimit = 5;
+      renderAll();
+    });
+    document.getElementById('shortExpandBtn').addEventListener('click', () => {
+      state.shortLimit += 5;
+      renderAll();
+    });
+    document.getElementById('shortCollapseBtn').addEventListener('click', () => {
+      state.shortLimit = 5;
+      renderAll();
+    });
+
+    function loadAckFromStorage() {
+      try {
+        const raw = localStorage.getItem('ndx_perp_ack_new_v1');
+        if (raw) {
+          const obj = JSON.parse(raw);
+          if (Array.isArray(obj.long)) state.acknowledgedNew.long = new Set(obj.long);
+          if (Array.isArray(obj.short)) state.acknowledgedNew.short = new Set(obj.short);
+        }
+      } catch (e) {}
+    }
+    loadAckFromStorage();
+
+    function saveAckToStorage() {
+      try {
+        localStorage.setItem('ndx_perp_ack_new_v1', JSON.stringify({
+          long: Array.from(state.acknowledgedNew.long),
+          short: Array.from(state.acknowledgedNew.short)
+        }));
+      } catch (e) {}
+    }
+
+    function acknowledgeSide(side) {
+      const validPool = state.assets
+        .filter(a => !state.oiFilterEnabled || (Number(a.oiUsd) || 0) >= state.thresholds.minOiUsd)
+        .filter(matchesCategoryAndSearch);
+      const longTop5 = [...validPool]
+        .sort((a, b) => getMetric(b, state.timeframe).lsRatio - getMetric(a, state.timeframe).lsRatio)
+        .slice(0, 5).map(a => a.symbol);
+      const shortTop5 = [...validPool]
+        .sort((a, b) => getMetric(a, state.timeframe).lsRatio - getMetric(b, state.timeframe).lsRatio)
+        .slice(0, 5).map(a => a.symbol);
+      (side === 'long' ? longTop5 : shortTop5).forEach(s => state.acknowledgedNew[side].add(s));
+      saveAckToStorage();
+      const store = getSeenTop5Store() || { long: [], short: [] };
+      const merged = new Set([...(store[side] || []), ...(side === 'long' ? longTop5 : shortTop5)]);
+      store[side] = Array.from(merged);
+      saveSeenTop5Store(store.long, store.short);
+      renderAll();
+      showToast('已清除当前 NEW 标记');
+    }
+    document.getElementById('clearLongNewBtn').addEventListener('click', () => acknowledgeSide('long'));
+    document.getElementById('clearShortNewBtn').addEventListener('click', () => acknowledgeSide('short'));
+
+    function setTimeframe(tf) {
+      state.timeframe = tf || '1d';
+      const topSel = document.getElementById('timeframeSelect');
+      const detSel = document.getElementById('detailTimeframeSelect');
+      if (topSel) topSel.value = state.timeframe;
+      if (detSel) detSel.value = state.timeframe;
+      renderAll();
+    }
+    document.getElementById('timeframeSelect').addEventListener('change', (e) => setTimeframe(e.target.value));
+    document.getElementById('detailTimeframeSelect').addEventListener('change', (e) => setTimeframe(e.target.value));
+
+    document.querySelectorAll('.cat-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.categoryMode = btn.dataset.cat;
+        document.querySelectorAll('.cat-tab').forEach(b => {
+          b.className = b === btn
+            ? 'cat-tab rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all bg-sky-400 text-slate-950 shadow-sm'
+            : 'cat-tab rounded-lg px-3.5 py-1.5 text-xs font-medium transition-all text-slate-400 hover:text-slate-100 hover:bg-slate-800/60';
+        });
+        renderAll();
+      });
+    });
+
+    const SECTOR_DEFS = [
+      { key: 'all', label: '全部赛道', scopes: ['all', 'us_stock', 'crypto'] },
+      { key: 'ai_hw', label: 'AI 算力/硬件', scopes: ['all', 'us_stock'] },
+      { key: 'ai_app', label: 'AI 应用/大模型', scopes: ['all', 'us_stock', 'crypto'] },
+      { key: 'mag7', label: '科技七巨头', scopes: ['all', 'us_stock'] },
+      { key: 'crypto_stock', label: '加密概念股', scopes: ['all', 'us_stock'] },
+      { key: 'major_crypto', label: '主流币', scopes: ['all', 'crypto'] },
+      { key: 'meme', label: 'Meme', scopes: ['all', 'crypto'] },
+      { key: 'l1_defi', label: '公链/DeFi', scopes: ['all', 'crypto'] },
+      { key: 'etf', label: '指数 ETF', scopes: ['all', 'us_stock'] },
+    ];
+
+    function renderSectorTabs() {
+      const container = document.getElementById('sectorTabs');
+      if (!container) return;
+      const mode = state.categoryMode || 'all';
+      const visible = SECTOR_DEFS.filter(d => d.scopes.includes(mode));
+      if (!visible.some(d => d.key === state.sectorTag)) {
+        state.sectorTag = 'all';
+      }
+      container.innerHTML = '<span class="text-[11px] text-slate-500 mr-1">赛道:</span>' + visible.map(d => {
+        const active = d.key === state.sectorTag;
+        const cls = active
+          ? 'sector-tab rounded-md px-2 py-1 text-[11px] font-semibold transition bg-slate-700 text-white ring-1 ring-cyan-500/40'
+          : 'sector-tab rounded-md px-2 py-1 text-[11px] font-medium transition bg-slate-800/60 text-slate-400 hover:text-slate-200';
+        return `<button data-sector="${d.key}" class="${cls}">${d.label}</button>`;
+      }).join('');
+      container.querySelectorAll('.sector-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const clicked = btn.dataset.sector;
+          state.sectorTag = (clicked !== 'all' && state.sectorTag === clicked) ? 'all' : clicked;
+            renderAll();
+        });
+      });
+    }
+    renderSectorTabs();
+
+    const topSearchEl = document.getElementById('searchInput');
+    const allSearchEl = document.getElementById('allTableSearchInput');
+    function syncSearchQuery(val, sourceEl) {
+      state.searchQuery = val;
+      if (topSearchEl && topSearchEl !== sourceEl) topSearchEl.value = val;
+      if (allSearchEl && allSearchEl !== sourceEl) allSearchEl.value = val;
+      renderAll();
+    }
+    if (topSearchEl) {
+      topSearchEl.addEventListener('input', (e) => syncSearchQuery(e.target.value, topSearchEl));
+    }
+    if (allSearchEl) {
+      allSearchEl.addEventListener('input', (e) => syncSearchQuery(e.target.value, allSearchEl));
+    }
+
+    document.querySelectorAll('[data-sort]').forEach(th => {
+      th.addEventListener('click', () => {
+        const key = th.dataset.sort;
+        if (state.sortBy === key) state.sortDir = state.sortDir === 'desc' ? 'asc' : 'desc';
+        else { state.sortBy = key; state.sortDir = 'desc'; }
+        renderAll();
+      });
+    });
+
+    function saveThresholds() {
+      try { localStorage.setItem('ndx_perp_thresholds_v7', JSON.stringify(state.thresholds)); } catch (e) {}
+      renderAll();
+    }
+
+    document.getElementById('inputLongMax').addEventListener('input', (e) => {
+      state.thresholds.longMax = Number(e.target.value);
+      document.getElementById('valLongMax').textContent = state.thresholds.longMax.toFixed(2);
+      saveThresholds();
+    });
+    document.getElementById('inputShortMin').addEventListener('input', (e) => {
+      state.thresholds.shortMin = Number(e.target.value);
+      document.getElementById('valShortMin').textContent = state.thresholds.shortMin.toFixed(2);
+      saveThresholds();
+    });
+    document.getElementById('inputSpikePct').addEventListener('input', (e) => {
+      state.thresholds.spikePct = Number(e.target.value);
+      document.getElementById('valSpikePct').textContent = state.thresholds.spikePct + '%';
+      saveThresholds();
+    });
+    document.getElementById('inputMinOi').addEventListener('input', (e) => {
+      const m = Number(e.target.value);
+      state.thresholds.minOiUsd = m * 1000000;
+      document.getElementById('valMinOi').textContent = `$${m}M`;
+      saveThresholds();
+    });
+
+    document.getElementById('exportConfigBtn').addEventListener('click', async () => {
+      const text = JSON.stringify({ timeframe: state.timeframe, thresholds: state.thresholds }, null, 2);
+      try { await navigator.clipboard.writeText(text); showToast('阈值配置已复制到剪贴板'); } catch (e) {}
+    });
+
+
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('inputLongMax').value = state.thresholds.longMax;
+      document.getElementById('valLongMax').textContent = state.thresholds.longMax.toFixed(2);
+      document.getElementById('inputShortMin').value = state.thresholds.shortMin;
+      document.getElementById('valShortMin').textContent = state.thresholds.shortMin.toFixed(2);
+      document.getElementById('inputSpikePct').value = state.thresholds.spikePct;
+      document.getElementById('valSpikePct').textContent = state.thresholds.spikePct + '%';
+      const oiM = Math.max(50, Math.round(state.thresholds.minOiUsd / 1000000));
+      document.getElementById('inputMinOi').value = oiM;
+      document.getElementById('valMinOi').textContent = `$${oiM}M`;
+
+      if (window.lucide) lucide.createIcons();
+      const params = new URLSearchParams(window.location.search);
+      const qTf = (params.get('tf') || '').toLowerCase();
+      if (['1d', '4h', '1h', '15m', '5m'].includes(qTf)) {
+        state.timeframe = qTf;
+        const ts = document.getElementById('timeframeSelect');
+        const ds = document.getElementById('detailTimeframeSelect');
+        if (ts) ts.value = qTf;
+        if (ds) ds.value = qTf;
+      }
+      const qSym = (params.get('symbol') || '').toUpperCase();
+      if (qSym) state.selectedSymbol = qSym;
+      loadPublishedSnapshot(false);
+    });
+
+    const PUSH_PW_HASH = '4c617e204d9c1bf3abcb445df3a808c9f5c18c18668b29c3399d38946bc35bd8';
+    let unlockedPassword = '';
+
+    async function sha256Hex(str) {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function openUnlockedPanel(pw) {
+      unlockedPassword = pw;
+      document.getElementById('pushLockGate').classList.add('hidden');
+      document.getElementById('pushUnlockedPanel').classList.remove('hidden');
+      document.getElementById('pushLockStatus').textContent = '已解锁';
+      document.getElementById('pushLockStatus').className = 'rounded bg-emerald-500/15 px-2 py-0.5 text-[10px] text-emerald-300';
+      try {
+        const savedLark = localStorage.getItem('ndx_perp_lark_webhook_v1');
+        if (savedLark) document.getElementById('larkWebhookInput').value = savedLark;
+      } catch (e) {}
+    }
+
+    async function tryUnlockPush() {
+      const val = document.getElementById('pushUnlockInput').value;
+      const hash = await sha256Hex(val);
+      if (hash === PUSH_PW_HASH) {
+        openUnlockedPanel(val);
+        showToast('口令验证通过，已解锁推送配置');
+      } else {
+        showToast('口令错误，无法解锁推送配置');
+      }
+    }
+
+    document.getElementById('pushUnlockBtn').addEventListener('click', tryUnlockPush);
+    document.getElementById('pushUnlockInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') tryUnlockPush();
+    });
+    document.getElementById('pushRelockBtn').addEventListener('click', () => {
+      unlockedPassword = '';
+      document.getElementById('pushUnlockInput').value = '';
+      document.getElementById('pushUnlockedPanel').classList.add('hidden');
+      document.getElementById('pushLockGate').classList.remove('hidden');
+      document.getElementById('pushLockStatus').textContent = '已锁定';
+      document.getElementById('pushLockStatus').className = 'rounded bg-slate-800 px-2 py-0.5 text-[10px] text-slate-400';
+    });
+
+    document.querySelectorAll('.push-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const tab = btn.dataset.pushTab;
+        document.querySelectorAll('.push-tab').forEach(b => {
+          b.className = b === btn
+            ? 'push-tab rounded px-2.5 py-1 font-medium bg-amber-500/20 text-amber-300 ring-1 ring-amber-500/30'
+            : 'push-tab rounded px-2.5 py-1 font-medium bg-slate-800 text-slate-400 hover:text-white';
+        });
+        document.getElementById('pushTabLark').classList.toggle('hidden', tab !== 'lark');
+        document.getElementById('pushTabEmail').classList.toggle('hidden', tab !== 'email');
+      });
+    });
+
+    document.getElementById('larkWebhookInput').addEventListener('input', (e) => {
+      try { localStorage.setItem('ndx_perp_lark_webhook_v1', e.target.value.trim()); } catch (err) {}
+    });
+
+    async function sendWebhookTest(hookUrl, btnEl, channelLabel) {
+      if (!unlockedPassword) {
+        showToast('请先输入口令解锁');
+        return;
+      }
+      btnEl.disabled = true;
+      btnEl.textContent = '发送中...';
+      const validPool = state.assets.filter(a => !state.oiFilterEnabled || (Number(a.oiUsd) || 0) >= state.thresholds.minOiUsd);
+      const longs = validPool
+        .filter(a => getMetric(a, state.timeframe).lsRatio >= state.thresholds.longMax)
+        .sort((a, b) => getMetric(b, state.timeframe).lsRatio - getMetric(a, state.timeframe).lsRatio)
+        .slice(0, 5);
+      const shorts = validPool
+        .filter(a => getMetric(a, state.timeframe).lsRatio <= state.thresholds.shortMin)
+        .sort((a, b) => getMetric(a, state.timeframe).lsRatio - getMetric(b, state.timeframe).lsRatio)
+        .slice(0, 5);
+
+      const fmtList = (arr) => arr.length
+        ? arr.map(a => `- **${a.symbol.replace('USDT','')}** (${a.name})：多空比 **${getMetric(a, state.timeframe).lsRatio.toFixed(2)}** · 币圈期货持仓量 ${formatOi(a.oiUsd)}`).join('\n')
+        : '- 暂无触发标的';
+      const md = `**【散户做多，主力做空 Top 5】**\n${fmtList(longs)}\n\n**【散户做空，主力做多 Top 5】**\n${fmtList(shorts)}`;
+
+      const endpoint = location.hostname.endsWith('.vercel.app') ? '/api/lark' : 'https://longshort-olive.vercel.app/api/lark';
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            password: unlockedPassword,
+            webhookUrl: hookUrl,
+            title: `🚨 多空比雷达实时播报 (${state.timeframe.toUpperCase()})`,
+            markdown: md,
+            isUrgent: true
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && (data.code === 0 || data.StatusCode === 0 || data.ok === true)) {
+          showToast(`已成功推送到你的 ${channelLabel}！`);
+        } else {
+          showToast('发送失败：' + (data.msg || data.error || `HTTP ${res.status}`));
+        }
+      } catch (err) {
+        showToast('网络请求失败，请确认 api/lark.js 已部署到 Vercel');
+      } finally {
+        btnEl.disabled = false;
+        btnEl.textContent = '测试推送';
+      }
+    }
+
+    document.getElementById('testLarkBtn').addEventListener('click', () => {
+      const hook = document.getElementById('larkWebhookInput').value.trim();
+      if (!hook.startsWith('https://open.larksuite.com/open-apis/bot/v2/hook/') && !hook.startsWith('https://open.feishu.cn/open-apis/bot/v2/hook/')) {
+        showToast('请先粘贴正确的 Lark / 飞书 Webhook 地址');
+        return;
+      }
+      sendWebhookTest(hook, document.getElementById('testLarkBtn'), 'Lark / 飞书群');
+    });
+  </script>
+</body>
+</html>
