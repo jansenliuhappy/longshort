@@ -225,11 +225,6 @@
             <h2 id="detailSymbol" class="font-mono-num text-base font-bold text-white">NVDAUSDT</h2>
             <span id="detailName" class="text-xs text-slate-400">NVIDIA</span>
           </div>
-          <div class="mt-1 flex flex-wrap items-center gap-3 text-xs text-slate-400">
-            <span>当前价: <strong id="detailPrice" class="font-mono-num text-slate-200">$0.00</strong></span>
-            <span>多/空人数占比: <strong id="detailLongShortPct" class="font-mono-num text-cyan-400">--</strong></span>
-            <span>周期: <strong id="detailTfLabel" class="font-mono-num text-slate-200">1D 日线</strong></span>
-          </div>
         </div>
         <div class="flex items-center gap-2">
           <div class="inline-flex items-center gap-1.5 rounded-lg bg-slate-950/90 px-2.5 py-1 ring-1 ring-slate-800">
@@ -249,20 +244,20 @@
       <div class="mt-4 space-y-3">
         <!-- Panel 1: Price Only -->
         <div class="rounded-xl border border-amber-500/15 bg-slate-950/45 px-3 pt-2.5 pb-2">
-          <div class="flex items-center justify-between mb-1 px-0.5">
+          <div class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 mb-1 px-0.5">
             <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-amber-300">
               <span class="h-2 w-2 rounded-full bg-amber-400"></span>价格走势
             </span>
             <span id="priceStripSummary" class="text-[11px] font-mono-num text-slate-300">--</span>
           </div>
-          <div class="h-36 w-full">
+          <div class="h-40 w-full">
             <canvas id="priceChart"></canvas>
           </div>
         </div>
 
         <!-- Panel 2: Long/Short Ratio Only -->
         <div class="rounded-xl border border-sky-500/15 bg-slate-950/45 px-3 pt-2.5 pb-1.5">
-          <div class="flex items-center justify-between mb-1 px-0.5">
+          <div class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 mb-1 px-0.5">
             <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-sky-300">
               <span class="h-2 w-2 rounded-full bg-sky-400"></span>做多人数/做空人数
             </span>
@@ -275,7 +270,7 @@
 
         <!-- Panel 3: Open Interest Bars -->
         <div class="rounded-xl border border-teal-500/15 bg-slate-950/45 px-3 pt-2.5 pb-2">
-          <div class="flex items-center justify-between mb-1 px-0.5">
+          <div class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 mb-1 px-0.5">
             <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-teal-300">
               <span class="h-2 w-2 rounded-full bg-teal-400"></span>币圈期货持仓量变化
             </span>
@@ -911,10 +906,7 @@
       const sig = evaluateSignal(asset);
 
       document.getElementById('detailSymbol').textContent = asset.symbol;
-      document.getElementById('detailName').textContent = `${asset.name} · 币圈期货持仓量 ${formatOi(asset.oiUsd)}`;
-      document.getElementById('detailPrice').textContent = formatPrice(asset.price);
-      document.getElementById('detailLongShortPct').textContent = `${pct.longPct}% / ${pct.shortPct}%`;
-      document.getElementById('detailTfLabel').textContent = TF_LABELS[state.timeframe] || '1D 日线';
+      document.getElementById('detailName').textContent = asset.name;
       document.getElementById('detailBadgeContainer').innerHTML = `
         <span class="inline-flex items-center whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${sig.badgeClass}">${sig.label}</span>
       `;
@@ -1086,9 +1078,8 @@
         const prMinRaw = validPr.length ? Math.min(...validPr) : 0;
         const prMaxRaw = validPr.length ? Math.max(...validPr) : 1;
         const prSpan = Math.max(prMaxRaw * 0.01, prMaxRaw - prMinRaw);
-        const prStep = niceStep(prSpan * 1.25, 3);
-        const y1Min = Math.max(0, Math.floor((prMinRaw - prSpan * 0.14) / prStep) * prStep);
-        const y1Max = Math.ceil((prMaxRaw + prSpan * 0.14) / prStep) * prStep;
+        const y1Min = Math.max(0, prMinRaw - prSpan * 0.08);
+        const y1Max = prMaxRaw + prSpan * 0.08;
 
         if (priceChartInstance) priceChartInstance.destroy();
         const pGrad = pCtx.createLinearGradient(0, 0, 0, 144);
@@ -1136,7 +1127,7 @@
                 max: y1Max,
                 afterFit: commonRightFit,
                 ticks: {
-                  stepSize: prStep,
+                  maxTicksLimit: 5,
                   color: '#fbbf24',
                   font: { size: 10, weight: '600' },
                   padding: 6,
@@ -1202,7 +1193,7 @@
             },
             scales: {
               x: {
-                ticks: { color: '#64748b', font: { size: 10 }, maxRotation: 0, autoSkip: true, maxTicksLimit: 8 },
+                ticks: { color: '#64748b', font: { size: 10 }, maxRotation: 0, autoSkip: true, maxTicksLimit: 16, autoSkipPadding: 10 },
                 grid: { display: false },
                 border: { color: 'rgba(148, 163, 184, 0.12)' }
               },
