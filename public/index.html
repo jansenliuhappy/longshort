@@ -1100,31 +1100,96 @@
         if (!chartArea || !scales.x) return;
         const x = scales.x.getPixelForValue(syncHoverIdx);
         if (!Number.isFinite(x) || x < chartArea.left || x > chartArea.right) return;
+
         c.save();
+        // Vertical dashed crosshair
         c.beginPath();
         c.setLineDash([3, 3]);
-        c.strokeStyle = 'rgba(148, 163, 184, 0.50)';
+        c.strokeStyle = 'rgba(148, 163, 184, 0.52)';
         c.lineWidth = 1;
         c.moveTo(x, chartArea.top);
         c.lineTo(x, chartArea.bottom);
         c.stroke();
         c.setLineDash([]);
 
-        // Draw synchronized active dot on line charts (so blue L/S dot & gold price dot always appear together)
-        if (chart.config.type === 'line') {
-          const meta = chart.getDatasetMeta(0);
-          const pt = meta && meta.data && meta.data[syncHoverIdx];
-          if (pt && Number.isFinite(pt.x) && Number.isFinite(pt.y)) {
-            const color = chart.data.datasets[0].borderColor || '#38bdf8';
-            c.beginPath();
-            c.arc(pt.x, pt.y, 4.8, 0, Math.PI * 2);
-            c.fillStyle = color;
-            c.fill();
-            c.lineWidth = 2;
-            c.strokeStyle = '#040914';
-            c.stroke();
-          }
+        const meta = chart.getDatasetMeta(0);
+        const pt = meta && meta.data && meta.data[syncHoverIdx];
+        if (!pt || !Number.isFinite(pt.x) || !Number.isFinite(pt.y)) {
+          c.restore();
+          return;
         }
+
+        const cid = chart.canvas && chart.canvas.id;
+        let labelText = '';
+        let accent = '#38bdf8';
+        let borderCol = 'rgba(56, 189, 248, 0.72)';
+
+        if (cid === 'priceChart') {
+          const pv = Number(syncCtxData.price[syncHoverIdx]);
+          let chg = '';
+          if (syncHoverIdx > 0 && Number(syncCtxData.price[syncHoverIdx - 1]) > 0) {
+            const dp = (pv - Number(syncCtxData.price[syncHoverIdx - 1])) / Number(syncCtxData.price[syncHoverIdx - 1]) * 100;
+            chg = ` (${dp >= 0 ? '+' : ''}${dp.toFixed(1)}%)`;
+          }
+          labelText = `${formatPrice(pv)}${chg}`;
+          accent = '#fbbf24';
+          borderCol = 'rgba(251, 191, 36, 0.75)';
+        } else if (cid === 'trendChart') {
+          const lv = Number(syncCtxData.ls[syncHoverIdx]);
+          const pct = ratioToPercentages(lv);
+          labelText = `${Number.isFinite(lv) ? lv.toFixed(2) : '--'} · 多${pct.longPct}% / 空${pct.shortPct}%`;
+          accent = '#38bdf8';
+          borderCol = 'rgba(56, 189, 248, 0.75)';
+        } else if (cid === 'oiChart') {
+          const ov = Number(syncCtxData.oi[syncHoverIdx]);
+          let chg = '';
+          if (syncHoverIdx > 0 && Number(syncCtxData.oi[syncHoverIdx - 1]) > 0) {
+            const dOi = (ov - Number(syncCtxData.oi[syncHoverIdx - 1])) / Number(syncCtxData.oi[syncHoverIdx - 1]) * 100;
+            chg = ` (${dOi >= 0 ? '+' : ''}${dOi.toFixed(1)}%)`;
+          }
+          labelText = `${formatOi(ov)}${chg}`;
+          accent = '#2dd4bf';
+          borderCol = 'rgba(45, 212, 191, 0.75)';
+        }
+
+        // Active dot on line charts
+        if (chart.config.type === 'line') {
+          c.beginPath();
+          c.arc(pt.x, pt.y, 4.8, 0, Math.PI * 2);
+          c.fillStyle = accent;
+          c.fill();
+          c.lineWidth = 2;
+          c.strokeStyle = '#040914';
+          c.stroke();
+        }
+
+        // Crisp floating callout box right beside the crosshair point on all 3 charts
+        if (labelText) {
+          c.font = '600 10.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+          const tw = c.measureText(labelText).width;
+          const padX = 7, boxH = 20, boxW = tw + padX * 2;
+          let bx = pt.x + 10;
+          if (bx + boxW > chartArea.right - 2) {
+            bx = Math.max(chartArea.left + 2, pt.x - boxW - 10);
+          }
+          let by = chart.config.type === 'bar' ? (pt.y - boxH - 4) : (pt.y - boxH / 2);
+          if (by < chartArea.top + 2) by = chartArea.top + 2;
+          if (by + boxH > chartArea.bottom - 2) by = chartArea.bottom - boxH - 2;
+
+          c.fillStyle = 'rgba(4, 9, 20, 0.92)';
+          c.strokeStyle = borderCol;
+          c.lineWidth = 1;
+          c.beginPath();
+          c.roundRect ? c.roundRect(bx, by, boxW, boxH, 6) : c.rect(bx, by, boxW, boxH);
+          c.fill();
+          c.stroke();
+
+          c.fillStyle = accent;
+          c.textAlign = 'left';
+          c.textBaseline = 'middle';
+          c.fillText(labelText, bx + padX, by + boxH / 2 + 0.5);
+        }
+
         c.restore();
       }
     };
