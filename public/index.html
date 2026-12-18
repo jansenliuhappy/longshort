@@ -246,16 +246,44 @@
         </div>
       </div>
 
-      <div class="mt-3 h-60 w-full">
-        <canvas id="trendChart"></canvas>
-      </div>
-      <div class="mt-2 pt-2 border-t border-slate-800/70">
-        <div class="flex items-center justify-between mb-1 px-1">
-          <span class="text-[11px] font-medium text-slate-400">币圈期货持仓量变化</span>
-          <span id="oiStripSummary" class="text-[11px] font-mono-num text-slate-300">--</span>
+      <div class="mt-4 space-y-3">
+        <!-- Panel 1: Price Only -->
+        <div class="rounded-xl border border-amber-500/15 bg-slate-950/45 px-3 pt-2.5 pb-2">
+          <div class="flex items-center justify-between mb-1 px-0.5">
+            <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-amber-300">
+              <span class="h-2 w-2 rounded-full bg-amber-400"></span>价格走势
+            </span>
+            <span id="priceStripSummary" class="text-[11px] font-mono-num text-slate-300">--</span>
+          </div>
+          <div class="h-36 w-full">
+            <canvas id="priceChart"></canvas>
+          </div>
         </div>
-        <div class="h-24 w-full">
-          <canvas id="oiChart"></canvas>
+
+        <!-- Panel 2: Long/Short Ratio Only -->
+        <div class="rounded-xl border border-sky-500/15 bg-slate-950/45 px-3 pt-2.5 pb-1.5">
+          <div class="flex items-center justify-between mb-1 px-0.5">
+            <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-sky-300">
+              <span class="h-2 w-2 rounded-full bg-sky-400"></span>做多人数/做空人数
+            </span>
+            <span id="lsStripSummary" class="text-[11px] font-mono-num text-slate-300">--</span>
+          </div>
+          <div class="h-36 w-full">
+            <canvas id="trendChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Panel 3: Open Interest Bars -->
+        <div class="rounded-xl border border-teal-500/15 bg-slate-950/45 px-3 pt-2.5 pb-2">
+          <div class="flex items-center justify-between mb-1 px-0.5">
+            <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-teal-300">
+              <span class="h-2 w-2 rounded-full bg-teal-400"></span>币圈期货持仓量变化
+            </span>
+            <span id="oiStripSummary" class="text-[11px] font-mono-num text-slate-300">--</span>
+          </div>
+          <div class="h-24 w-full">
+            <canvas id="oiChart"></canvas>
+          </div>
         </div>
       </div>
 
@@ -928,176 +956,277 @@
       return 10 * mag;
     }
 
-    function renderChart(asset, m) {
-      const ctx = document.getElementById('trendChart').getContext('2d');
-      const hist = m.hist || { labels: ['最新'], ls: [m.lsRatio], price: [asset.price] };
-      const lsVals = (hist.ls || []).map(Number).filter(Number.isFinite);
-      const prVals = (hist.price || []).map(Number).filter(Number.isFinite);
+    let priceChartInstance = null;
+    let syncHoverIdx = -1;
+    let syncCtxData = { labels: [], price: [], ls: [], oi: [], latestPrice: 0, latestLs: 0, latestOi: 0, oiChg: 0, pct: { longPct: 0, shortPct: 0 } };
 
-      const lsMinRaw = lsVals.length ? Math.min(...lsVals) : 0;
-      const lsMaxRaw = lsVals.length ? Math.max(...lsVals) : 1;
-      const lsSpan = Math.max(0.1, lsMaxRaw - lsMinRaw);
-      const lsStep = niceStep(lsSpan * 1.25, 4);
-      const yMin = Math.max(0, Math.floor((lsMinRaw - lsSpan * 0.14) / lsStep) * lsStep);
-      const yMax = Math.ceil((lsMaxRaw + lsSpan * 0.14) / lsStep) * lsStep;
+    function updateStripSummaries(idx = -1) {
+      const pEl = document.getElementById('priceStripSummary');
+      const lEl = document.getElementById('lsStripSummary');
+      const oEl = document.getElementById('oiStripSummary');
+      const hasIdx = idx >= 0 && idx < syncCtxData.labels.length;
+      const dateTag = hasIdx ? `<span class="text-slate-500 mr-2">${syncCtxData.labels[idx]}</span>` : '';
 
-      const prMinRaw = prVals.length ? Math.min(...prVals) : 0;
-      const prMaxRaw = prVals.length ? Math.max(...prVals) : 1;
-      const prSpan = Math.max(prMaxRaw * 0.01, prMaxRaw - prMinRaw);
-      const prStep = niceStep(prSpan * 1.25, 4);
-      const y1Min = Math.max(0, Math.floor((prMinRaw - prSpan * 0.14) / prStep) * prStep);
-      const y1Max = Math.ceil((prMaxRaw + prSpan * 0.14) / prStep) * prStep;
+      if (pEl) {
+        const pv = hasIdx ? Number(syncCtxData.price[idx]) : syncCtxData.latestPrice;
+        pEl.innerHTML = `${dateTag}当前 <strong class="text-amber-300">${formatPrice(pv)}</strong>`;
+      }
+      if (lEl) {
+        const lv = hasIdx ? Number(syncCtxData.ls[idx]) : syncCtxData.latestLs;
+        const pct = ratioToPercentages(lv);
+        lEl.innerHTML = `${dateTag}比值 <strong class="text-sky-300">${Number.isFinite(lv) ? lv.toFixed(2) : '--'}</strong> · 多 <span class="text-rose-300">${pct.longPct}%</span> / 空 <span class="text-emerald-300">${pct.shortPct}%</span>`;
+      }
+      if (oEl) {
+        const ov = hasIdx ? Number(syncCtxData.oi[idx]) : syncCtxData.latestOi;
+        let chg = syncCtxData.oiChg;
+        if (hasIdx && idx > 0 && Number(syncCtxData.oi[idx - 1]) > 0) {
+          chg = (ov - Number(syncCtxData.oi[idx - 1])) / Number(syncCtxData.oi[idx - 1]) * 100;
+        }
+        oEl.innerHTML = `${dateTag}当前 <strong class="text-white">${formatOi(ov)}</strong> · 变化 <strong class="${chg >= 0 ? 'text-teal-400' : 'text-slate-400'}">${chg >= 0 ? '+' : ''}${chg.toFixed(1)}%</strong>`;
+      }
+    }
 
-      if (trendChartInstance) trendChartInstance.destroy();
+    const syncCrosshairPlugin = {
+      id: 'syncCrosshairPlugin',
+      afterDatasetsDraw(chart) {
+        if (syncHoverIdx < 0) return;
+        const { ctx: c, chartArea, scales } = chart;
+        if (!chartArea || !scales.x) return;
+        const x = scales.x.getPixelForValue(syncHoverIdx);
+        if (!Number.isFinite(x) || x < chartArea.left || x > chartArea.right) return;
+        c.save();
+        c.beginPath();
+        c.setLineDash([3, 3]);
+        c.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+        c.lineWidth = 1;
+        c.moveTo(x, chartArea.top);
+        c.lineTo(x, chartArea.bottom);
+        c.stroke();
+        c.restore();
+      }
+    };
 
-      const grad = ctx.createLinearGradient(0, 0, 0, 240);
-      grad.addColorStop(0, 'rgba(56, 189, 248, 0.22)');
-      grad.addColorStop(0.6, 'rgba(56, 189, 248, 0.05)');
-      grad.addColorStop(1, 'rgba(56, 189, 248, 0.0)');
+    function bindSyncHover(canvasId) {
+      const el = document.getElementById(canvasId);
+      if (!el || el.dataset.syncBound) return;
+      el.dataset.syncBound = '1';
+      el.addEventListener('mouseleave', () => {
+        if (syncHoverIdx !== -1) {
+          syncHoverIdx = -1;
+          updateStripSummaries(-1);
+          [priceChartInstance, trendChartInstance, oiChartInstance].forEach(ch => ch && ch.draw());
+        }
+      });
+    }
 
-      const endDotPlugin = {
-        id: 'endDotPlugin',
+    function handleSyncChartHover(event, elements, chart) {
+      const newIdx = elements && elements.length ? elements[0].index : -1;
+      if (newIdx !== syncHoverIdx) {
+        syncHoverIdx = newIdx;
+        updateStripSummaries(newIdx);
+        [priceChartInstance, trendChartInstance, oiChartInstance].forEach(ch => {
+          if (ch && ch !== chart) ch.draw();
+        });
+      }
+    }
+
+    function makeEndDotPlugin(color) {
+      return {
+        id: 'endDot_' + color,
         afterDatasetsDraw(chart) {
           const { ctx: c, chartArea } = chart;
           if (!chartArea) return;
+          const meta = chart.getDatasetMeta(0);
+          if (!meta || !meta.data.length) return;
+          const pt = meta.data[meta.data.length - 1];
+          if (!pt || !Number.isFinite(pt.x) || !Number.isFinite(pt.y)) return;
           c.save();
-          chart.data.datasets.forEach((ds, idx) => {
-            const meta = chart.getDatasetMeta(idx);
-            if (!meta || meta.hidden || !meta.data.length) return;
-            const lastPt = meta.data[meta.data.length - 1];
-            if (!lastPt || !Number.isFinite(lastPt.x) || !Number.isFinite(lastPt.y)) return;
-            const isLs = ds.yAxisID === 'y';
-            c.beginPath();
-            c.arc(lastPt.x, lastPt.y, 4, 0, Math.PI * 2);
-            c.fillStyle = isLs ? '#38bdf8' : '#fbbf24';
-            c.fill();
-            c.lineWidth = 1.8;
-            c.strokeStyle = '#040914';
-            c.stroke();
-          });
+          c.beginPath();
+          c.arc(pt.x, pt.y, 3.8, 0, Math.PI * 2);
+          c.fillStyle = color;
+          c.fill();
+          c.lineWidth = 1.6;
+          c.strokeStyle = '#040914';
+          c.stroke();
           c.restore();
         }
       };
+    }
 
-      trendChartInstance = new Chart(ctx, {
-        type: 'line',
-        data: {
-          labels: hist.labels,
-          datasets: [
-            {
-              label: `做多人数/做空人数 ${Number(m.lsRatio || 0).toFixed(2)}（左轴·蓝实线）`,
-              data: hist.ls,
-              borderColor: '#38bdf8',
-              backgroundColor: grad,
-              borderWidth: 2.6,
-              tension: 0.32,
-              fill: true,
-              pointRadius: 0,
-              pointHitRadius: 12,
-              pointHoverRadius: 5,
-              pointHoverBackgroundColor: '#38bdf8',
-              pointHoverBorderColor: '#020617',
-              pointHoverBorderWidth: 2,
-              yAxisID: 'y'
-            },
-            {
-              label: `价格 ${formatPrice(asset.price)}（右轴·金虚线）`,
-              data: hist.price,
+    function renderChart(asset, m) {
+      const hist = m.hist || { labels: ['最新'], ls: [m.lsRatio], price: [asset.price] };
+      const labels = hist.labels || ['最新'];
+      const prVals = (hist.price || []).map(Number);
+      const lsVals = (hist.ls || []).map(Number);
+      const oiVals = Array.isArray(hist.oi) && hist.oi.length === labels.length
+        ? hist.oi.map(Number)
+        : labels.map(() => Number(asset.oiUsd) || 0);
+
+      syncHoverIdx = -1;
+      syncCtxData = {
+        labels,
+        price: prVals,
+        ls: lsVals,
+        oi: oiVals,
+        latestPrice: Number(asset.price) || 0,
+        latestLs: Number(m.lsRatio) || 0,
+        latestOi: Number(asset.oiUsd) || 0,
+        oiChg: Number(asset[`oiChange${state.timeframe}`] ?? asset.oiChange1d ?? 0),
+        pct: ratioToPercentages(m.lsRatio)
+      };
+      updateStripSummaries(-1);
+
+      const commonRightFit = (axis) => { axis.width = 68; };
+
+      // 1. Price Chart (Gold Solid)
+      const pCanvas = document.getElementById('priceChart');
+      if (pCanvas) {
+        const pCtx = pCanvas.getContext('2d');
+        const validPr = prVals.filter(Number.isFinite);
+        const prMinRaw = validPr.length ? Math.min(...validPr) : 0;
+        const prMaxRaw = validPr.length ? Math.max(...validPr) : 1;
+        const prSpan = Math.max(prMaxRaw * 0.01, prMaxRaw - prMinRaw);
+        const prStep = niceStep(prSpan * 1.25, 3);
+        const y1Min = Math.max(0, Math.floor((prMinRaw - prSpan * 0.14) / prStep) * prStep);
+        const y1Max = Math.ceil((prMaxRaw + prSpan * 0.14) / prStep) * prStep;
+
+        if (priceChartInstance) priceChartInstance.destroy();
+        const pGrad = pCtx.createLinearGradient(0, 0, 0, 144);
+        pGrad.addColorStop(0, 'rgba(251, 191, 36, 0.18)');
+        pGrad.addColorStop(1, 'rgba(251, 191, 36, 0.0)');
+
+        priceChartInstance = new Chart(pCtx, {
+          type: 'line',
+          data: {
+            labels,
+            datasets: [{
+              label: '价格',
+              data: prVals,
               borderColor: '#fbbf24',
-              backgroundColor: 'transparent',
-              borderWidth: 1.9,
-              borderDash: [5, 4],
+              backgroundColor: pGrad,
+              borderWidth: 2.1,
               tension: 0.28,
-              fill: false,
+              fill: true,
               pointRadius: 0,
               pointHitRadius: 12,
               pointHoverRadius: 4.5,
               pointHoverBackgroundColor: '#fbbf24',
-              pointHoverBorderColor: '#020617',
-              pointHoverBorderWidth: 2,
-              yAxisID: 'y1'
-            }
-          ]
-        },
-        plugins: [endDotPlugin],
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          interaction: { mode: 'index', intersect: false },
-          plugins: {
-            legend: {
-              position: 'top',
-              align: 'start',
-              labels: {
-                color: '#cbd5e1',
-                font: { size: 11, weight: '500' },
-                usePointStyle: true,
-                pointStyle: 'line',
-                boxWidth: 18,
-                padding: 16
-              }
-            },
-            tooltip: {
-              backgroundColor: 'rgba(2, 6, 23, 0.94)',
-              titleColor: '#94a3b8',
-              titleFont: { size: 11, weight: '500' },
-              bodyColor: '#f1f5f9',
-              bodyFont: { size: 12, weight: '600' },
-              borderColor: 'rgba(148, 163, 184, 0.18)',
-              borderWidth: 1,
-              padding: 10,
-              cornerRadius: 8,
-              displayColors: true,
-              usePointStyle: true,
-              boxPadding: 5,
-              callbacks: {
-                label: (item) => {
-                  const v = Number(item.parsed.y);
-                  if (item.dataset.yAxisID === 'y') return ` 做多人数/做空人数: ${v.toFixed(2)}`;
-                  return ` 价格: ${formatPrice(v)}`;
-                }
-              }
-            }
+              pointHoverBorderColor: '#040914',
+              pointHoverBorderWidth: 2
+            }]
           },
-          scales: {
-            x: {
-              ticks: { color: '#64748b', font: { size: 10 }, maxRotation: 0, autoSkip: true, maxTicksLimit: 8 },
-              grid: { display: false },
-              border: { color: 'rgba(148, 163, 184, 0.12)' }
+          plugins: [syncCrosshairPlugin, makeEndDotPlugin('#fbbf24')],
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            onHover: handleSyncChartHover,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                enabled: false
+              }
             },
-            y: {
-              type: 'linear',
-              position: 'left',
-              min: yMin,
-              max: yMax,
-              ticks: {
-                stepSize: lsStep,
-                color: '#38bdf8',
-                font: { size: 10, weight: '600' },
-                padding: 6,
-                callback: (v) => Number(v).toFixed(2)
-              },
-              grid: { color: 'rgba(148, 163, 184, 0.08)' },
-              border: { display: false }
-            },
-            y1: {
-              type: 'linear',
-              position: 'right',
-              min: y1Min,
-              max: y1Max,
-              ticks: {
-                stepSize: prStep,
-                color: '#fbbf24',
-                font: { size: 10, weight: '600' },
-                padding: 6,
-                callback: (v) => formatPrice(v)
-              },
-              grid: { drawOnChartArea: false },
-              border: { display: false }
+            scales: {
+              x: { display: false },
+              y: {
+                type: 'linear',
+                position: 'right',
+                min: y1Min,
+                max: y1Max,
+                afterFit: commonRightFit,
+                ticks: {
+                  stepSize: prStep,
+                  color: '#fbbf24',
+                  font: { size: 10, weight: '600' },
+                  padding: 6,
+                  callback: (v) => formatPrice(v)
+                },
+                grid: { color: 'rgba(148, 163, 184, 0.07)' },
+                border: { display: false }
+              }
             }
           }
-        }
-      });
+        });
+        bindSyncHover('priceChart');
+      }
+
+      // 2. Long/Short Ratio Chart (Sky Blue Solid)
+      const lCanvas = document.getElementById('trendChart');
+      if (lCanvas) {
+        const lCtx = lCanvas.getContext('2d');
+        const validLs = lsVals.filter(Number.isFinite);
+        const lsMinRaw = validLs.length ? Math.min(...validLs) : 0;
+        const lsMaxRaw = validLs.length ? Math.max(...validLs) : 1;
+        const lsSpan = Math.max(0.1, lsMaxRaw - lsMinRaw);
+        const lsStep = niceStep(lsSpan * 1.25, 3);
+        const yMin = Math.max(0, Math.floor((lsMinRaw - lsSpan * 0.14) / lsStep) * lsStep);
+        const yMax = Math.ceil((lsMaxRaw + lsSpan * 0.14) / lsStep) * lsStep;
+
+        if (trendChartInstance) trendChartInstance.destroy();
+        const lGrad = lCtx.createLinearGradient(0, 0, 0, 144);
+        lGrad.addColorStop(0, 'rgba(56, 189, 248, 0.22)');
+        lGrad.addColorStop(1, 'rgba(56, 189, 248, 0.0)');
+
+        trendChartInstance = new Chart(lCtx, {
+          type: 'line',
+          data: {
+            labels,
+            datasets: [{
+              label: '做多人数/做空人数',
+              data: lsVals,
+              borderColor: '#38bdf8',
+              backgroundColor: lGrad,
+              borderWidth: 2.2,
+              tension: 0.32,
+              fill: true,
+              pointRadius: 0,
+              pointHitRadius: 12,
+              pointHoverRadius: 4.5,
+              pointHoverBackgroundColor: '#38bdf8',
+              pointHoverBorderColor: '#040914',
+              pointHoverBorderWidth: 2
+            }]
+          },
+          plugins: [syncCrosshairPlugin, makeEndDotPlugin('#38bdf8')],
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            onHover: handleSyncChartHover,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                enabled: false
+              }
+            },
+            scales: {
+              x: {
+                ticks: { color: '#64748b', font: { size: 10 }, maxRotation: 0, autoSkip: true, maxTicksLimit: 8 },
+                grid: { display: false },
+                border: { color: 'rgba(148, 163, 184, 0.12)' }
+              },
+              y: {
+                type: 'linear',
+                position: 'right',
+                min: yMin,
+                max: yMax,
+                afterFit: commonRightFit,
+                ticks: {
+                  stepSize: lsStep,
+                  color: '#38bdf8',
+                  font: { size: 10, weight: '600' },
+                  padding: 6,
+                  callback: (v) => Number(v).toFixed(2)
+                },
+                grid: { color: 'rgba(148, 163, 184, 0.07)' },
+                border: { display: false }
+              }
+            }
+          }
+        });
+        bindSyncHover('trendChart');
+      }
     }
 
     let oiChartInstance = null;
@@ -1114,11 +1243,6 @@
         if (i === 0) return 'rgba(56, 189, 248, 0.40)';
         return v >= oiArr[i - 1] ? 'rgba(45, 212, 191, 0.58)' : 'rgba(100, 116, 139, 0.45)';
       });
-      const oiChg = Number(asset[`oiChange${state.timeframe}`] ?? asset.oiChange1d ?? 0);
-      const sumEl = document.getElementById('oiStripSummary');
-      if (sumEl) {
-        sumEl.innerHTML = `当前 <strong class="text-white">${formatOi(asset.oiUsd)}</strong> · 变化 <strong class="${oiChg >= 0 ? 'text-teal-400' : 'text-slate-400'}">${oiChg >= 0 ? '+' : ''}${oiChg.toFixed(1)}%</strong>`;
-      }
 
       const validOi = oiArr.filter(v => Number.isFinite(v) && v > 0);
       const oiMinVal = validOi.length ? Math.min(...validOi) : 0;
@@ -1140,27 +1264,16 @@
             maxBarThickness: 28
           }]
         },
+        plugins: [syncCrosshairPlugin],
         options: {
           responsive: true,
           maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          onHover: handleSyncChartHover,
           plugins: {
             legend: { display: false },
             tooltip: {
-              backgroundColor: 'rgba(15, 23, 42, 0.96)',
-              borderColor: 'rgba(148, 163, 184, 0.25)',
-              borderWidth: 1,
-              cornerRadius: 8,
-              callbacks: {
-                label: (item) => {
-                  const idx = item.dataIndex;
-                  const val = Number(item.parsed.y);
-                  if (idx > 0 && oiArr[idx - 1] > 0) {
-                    const pct = (val - oiArr[idx - 1]) / oiArr[idx - 1] * 100;
-                    return ` 币圈期货持仓量: ${formatOi(val)} (${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%)`;
-                  }
-                  return ` 币圈期货持仓量: ${formatOi(val)}`;
-                }
-              }
+              enabled: false
             }
           },
           scales: {
@@ -1170,9 +1283,10 @@
               beginAtZero: false,
               min: oiYMin,
               max: oiYMax,
+              afterFit: (axis) => { axis.width = 68; },
               ticks: {
-                color: '#64748b',
-                font: { size: 9 },
+                color: '#2dd4bf',
+                font: { size: 9, weight: '600' },
                 maxTicksLimit: 3,
                 padding: 6,
                 callback: (v) => formatOi(v)
@@ -1183,6 +1297,7 @@
           }
         }
       });
+      bindSyncHover('oiChart');
     }
 
     function showToast(msg) {
