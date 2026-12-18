@@ -271,7 +271,7 @@
             </span>
             <span id="priceRangeBadge" class="text-[10px] font-mono-num text-slate-400"></span>
           </div>
-          <div class="h-32 sm:h-40 w-full">
+          <div class="h-32 sm:h-36 w-full">
             <canvas id="priceChart"></canvas>
           </div>
         </div>
@@ -282,9 +282,8 @@
             <span class="inline-flex items-center gap-1.5 text-[10px] font-semibold tracking-wide text-sky-300/90">
               <span class="h-1.5 w-1.5 rounded-full bg-sky-400"></span>做多人数/做空人数
             </span>
-            <span id="lsRefHint" class="text-[10px] font-mono-num text-slate-500"></span>
           </div>
-          <div class="h-28 sm:h-36 w-full">
+          <div class="h-[148px] sm:h-[166px] w-full">
             <canvas id="trendChart"></canvas>
           </div>
         </div>
@@ -1176,7 +1175,7 @@
           const drawTag = (idx, val, isMax) => {
             const pt = meta.data[idx];
             if (!pt || !Number.isFinite(pt.x) || !Number.isFinite(pt.y)) return;
-            const text = `${isMax ? '高' : '低'} ${formatter(val)}`;
+            const text = formatter(val);
             c.save();
             // Crisp vertex dot
             c.beginPath();
@@ -1373,7 +1372,7 @@
               pointHoverBorderWidth: 2
             }]
           },
-          plugins: [lsThresholdPlugin, makeMinMaxPlugin('#38bdf8', (v) => Number(v).toFixed(2)), syncCrosshairPlugin, makeEndDotPlugin('#38bdf8')],
+          plugins: [makeMinMaxPlugin('#38bdf8', (v) => Number(v).toFixed(2)), syncCrosshairPlugin, makeEndDotPlugin('#38bdf8')],
           options: {
             responsive: true,
             maintainAspectRatio: false,
