@@ -96,12 +96,28 @@
     #inputShortMin::-webkit-slider-thumb { background: #34d399; box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.25); }
     #inputShortMin::-moz-range-thumb { background: #34d399; box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.25); }
     .asset-row { transition: background-color 140ms ease; }
+    canvas { touch-action: pan-y; }
+    .heat-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 0.45rem;
+      padding: 0.15rem 0.45rem;
+      line-height: 1.25;
+      min-width: 3.1rem;
+    }
+    @media (max-width: 639px) {
+      .mobile-compact-table th, .mobile-compact-table td {
+        padding-left: 0.6rem !important;
+        padding-right: 0.6rem !important;
+      }
+    }
   </style>
 </head>
 <body class="min-h-screen text-slate-200 antialiased selection:bg-cyan-500/30">
 
   <!-- Compact Header Bar -->
-  <header class="mx-auto max-w-7xl px-4 pt-5 pb-3.5 sm:px-6">
+  <header class="mx-auto max-w-7xl px-3 pt-4 pb-3 sm:px-6 sm:pt-5 sm:pb-3.5">
     <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
       <div class="flex items-center gap-3">
         <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-sky-500/20 to-cyan-400/10 text-sky-400 ring-1 ring-sky-400/30 shadow-sm">
@@ -128,14 +144,14 @@
     </div>
   </header>
 
-  <main class="mx-auto max-w-7xl px-4 pb-12 sm:px-6 space-y-5">
+  <main class="mx-auto max-w-7xl px-3 pb-10 sm:px-6 sm:pb-12 space-y-4 sm:space-y-5">
 
     <!-- Filter & Search Bar -->
     <section class="glass-card flex flex-wrap items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5">
-      <div class="inline-flex items-center gap-1 rounded-xl bg-slate-950/75 p-1 ring-1 ring-slate-800/90" id="categoryTabs">
-        <button data-cat="us_stock" class="cat-tab rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all bg-sky-400 text-slate-950 shadow-sm">只看股票</button>
-        <button data-cat="crypto" class="cat-tab rounded-lg px-3.5 py-1.5 text-xs font-medium transition-all text-slate-400 hover:text-slate-100 hover:bg-slate-800/60">只看加密</button>
-        <button data-cat="all" class="cat-tab rounded-lg px-3.5 py-1.5 text-xs font-medium transition-all text-slate-400 hover:text-slate-100 hover:bg-slate-800/60">全部</button>
+      <div class="flex w-full sm:w-auto items-center gap-1 rounded-xl bg-slate-950/75 p-1 ring-1 ring-slate-800/90" id="categoryTabs">
+        <button data-cat="us_stock" class="cat-tab flex-1 sm:flex-none rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all bg-sky-400 text-slate-950 shadow-sm">只看股票</button>
+        <button data-cat="crypto" class="cat-tab flex-1 sm:flex-none rounded-lg px-3.5 py-1.5 text-xs font-medium transition-all text-slate-400 hover:text-slate-100 hover:bg-slate-800/60">只看加密</button>
+        <button data-cat="all" class="cat-tab flex-1 sm:flex-none rounded-lg px-3.5 py-1.5 text-xs font-medium transition-all text-slate-400 hover:text-slate-100 hover:bg-slate-800/60">全部</button>
       </div>
       <div class="relative w-full sm:w-64">
         <i data-lucide="search" class="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-500"></i>
@@ -161,7 +177,7 @@
         </div>
 
         <div class="overflow-x-auto">
-          <table class="w-full text-left text-xs">
+          <table class="mobile-compact-table w-full text-left text-xs">
             <thead class="border-b border-slate-800/80 bg-slate-950/60 text-[11px] text-slate-400 whitespace-nowrap">
               <tr>
                 <th class="px-3.5 py-2 font-medium">标的 / 来源</th>
@@ -196,7 +212,7 @@
         </div>
 
         <div class="overflow-x-auto">
-          <table class="w-full text-left text-xs">
+          <table class="mobile-compact-table w-full text-left text-xs">
             <thead class="border-b border-slate-800/80 bg-slate-950/60 text-[11px] text-slate-400 whitespace-nowrap">
               <tr>
                 <th class="px-3.5 py-2 font-medium">标的 / 来源</th>
@@ -218,7 +234,7 @@
     </section>
 
     <!-- Trend Chart Card (Full Width) -->
-    <section class="glass-card rounded-2xl p-5">
+    <section class="glass-card rounded-2xl p-3.5 sm:p-5">
       <div class="flex flex-wrap items-start justify-between gap-2">
         <div>
           <div class="flex items-center gap-2 flex-wrap">
@@ -241,42 +257,46 @@
         </div>
       </div>
 
-      <div class="mt-4 space-y-3">
+      <div class="mt-3 rounded-xl border border-slate-800/80 bg-slate-950/50 overflow-hidden divide-y divide-slate-800/60">
+        <!-- Unified Single-Row Live / Hover HUD Bar -->
+        <div id="unifiedChartHud" class="flex flex-wrap items-center gap-x-4 gap-y-1 bg-slate-900/55 px-3.5 py-2 text-[11px] font-mono-num">
+          <span class="text-slate-400">加载中...</span>
+        </div>
+
         <!-- Panel 1: Price Only -->
-        <div class="rounded-xl border border-amber-500/15 bg-slate-950/45 px-3 pt-2.5 pb-2">
-          <div class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 mb-1 px-0.5">
-            <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-amber-300">
-              <span class="h-2 w-2 rounded-full bg-amber-400"></span>价格走势
+        <div class="px-3 pt-1.5 pb-1">
+          <div class="flex items-center gap-2 mb-0.5 px-0.5">
+            <span class="inline-flex items-center gap-1.5 text-[10px] font-semibold tracking-wide text-amber-300/90">
+              <span class="h-1.5 w-1.5 rounded-full bg-amber-400"></span>价格走势
             </span>
-            <span id="priceStripSummary" class="text-[11px] font-mono-num text-slate-300">--</span>
+            <span id="priceRangeBadge" class="text-[10px] font-mono-num text-slate-400"></span>
           </div>
-          <div class="h-40 w-full">
+          <div class="h-32 sm:h-40 w-full">
             <canvas id="priceChart"></canvas>
           </div>
         </div>
 
-        <!-- Panel 2: Long/Short Ratio Only -->
-        <div class="rounded-xl border border-sky-500/15 bg-slate-950/45 px-3 pt-2.5 pb-1.5">
-          <div class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 mb-1 px-0.5">
-            <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-sky-300">
-              <span class="h-2 w-2 rounded-full bg-sky-400"></span>做多人数/做空人数
+        <!-- Panel 2: Long/Short Ratio Only (with threshold reference lines) -->
+        <div class="px-3 pt-1.5 pb-1">
+          <div class="flex items-center gap-2 mb-0.5 px-0.5">
+            <span class="inline-flex items-center gap-1.5 text-[10px] font-semibold tracking-wide text-sky-300/90">
+              <span class="h-1.5 w-1.5 rounded-full bg-sky-400"></span>做多人数/做空人数
             </span>
-            <span id="lsStripSummary" class="text-[11px] font-mono-num text-slate-300">--</span>
+            <span id="lsRefHint" class="text-[10px] font-mono-num text-slate-500"></span>
           </div>
-          <div class="h-36 w-full">
+          <div class="h-28 sm:h-36 w-full">
             <canvas id="trendChart"></canvas>
           </div>
         </div>
 
         <!-- Panel 3: Open Interest Bars -->
-        <div class="rounded-xl border border-teal-500/15 bg-slate-950/45 px-3 pt-2.5 pb-2">
-          <div class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 mb-1 px-0.5">
-            <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-teal-300">
-              <span class="h-2 w-2 rounded-full bg-teal-400"></span>币圈期货持仓量变化
+        <div class="px-3 pt-1.5 pb-1.5">
+          <div class="flex items-center gap-2 mb-0.5 px-0.5">
+            <span class="inline-flex items-center gap-1.5 text-[10px] font-semibold tracking-wide text-teal-300/90">
+              <span class="h-1.5 w-1.5 rounded-full bg-teal-400"></span>币圈期货持仓量变化
             </span>
-            <span id="oiStripSummary" class="text-[11px] font-mono-num text-slate-300">--</span>
           </div>
-          <div class="h-24 w-full">
+          <div class="h-20 sm:h-24 w-full">
             <canvas id="oiChart"></canvas>
           </div>
         </div>
@@ -299,7 +319,7 @@
       </div>
 
       <div class="overflow-x-auto max-h-[480px] overflow-y-auto">
-        <table class="w-full text-left text-xs">
+        <table class="mobile-compact-table w-full text-left text-xs">
           <thead class="sticky top-0 z-10 border-b border-slate-800/90 bg-slate-950/90 backdrop-blur-md text-[11px] text-slate-400 whitespace-nowrap">
             <tr>
               <th class="px-4 py-2.5 font-medium">标的 / 类型 / 数据源</th>
@@ -313,7 +333,7 @@
               <th class="px-2.5 py-2.5 font-medium cursor-pointer hover:text-white select-none" data-sort="oiUsd">
                 币圈期货持仓量 <span class="sort-ind text-cyan-400"></span>
               </th>
-              <th class="px-4 py-2.5 font-medium text-right">告警状态</th>
+              <th class="px-4 py-2.5 font-medium text-right hidden sm:table-cell">告警状态</th>
             </tr>
           </thead>
           <tbody id="allTableBody" class="divide-y divide-slate-800/70"></tbody>
@@ -569,6 +589,25 @@
       return newSet;
     }
 
+    function ratioHeatHtml(ratio, isLongSideHint = null) {
+      const val = Number(ratio) || 0;
+      const lMax = Number(state.thresholds.longMax) || 3.0;
+      const sMin = Number(state.thresholds.shortMin) || 0.6;
+      if (val >= lMax || isLongSideHint === true) {
+        const t = Math.max(0, Math.min(1, (val - lMax) / 3.0));
+        const bgA = (0.12 + 0.24 * t).toFixed(2);
+        const bdA = (0.28 + 0.38 * t).toFixed(2);
+        return `<span class="heat-pill font-mono-num text-sm font-bold text-rose-300" style="background:rgba(244,63,94,${bgA});border:1px solid rgba(251,113,133,${bdA});">${val.toFixed(2)}</span>`;
+      }
+      if (val <= sMin || isLongSideHint === false) {
+        const t = Math.max(0, Math.min(1, (sMin - val) / Math.max(0.25, sMin - 0.15)));
+        const bgA = (0.12 + 0.24 * t).toFixed(2);
+        const bdA = (0.28 + 0.38 * t).toFixed(2);
+        return `<span class="heat-pill font-mono-num text-sm font-bold text-emerald-300" style="background:rgba(16,185,129,${bgA});border:1px solid rgba(52,211,153,${bdA});">${val.toFixed(2)}</span>`;
+      }
+      return `<span class="font-mono-num text-sm font-semibold text-slate-100">${val.toFixed(2)}</span>`;
+    }
+
     function buildCompactRow(a, isLongSide, isNew = false) {
       const m = getMetric(a, state.timeframe);
       const pct = ratioToPercentages(m.lsRatio);
@@ -589,7 +628,7 @@
             </div>
             <div class="text-[11px] text-slate-500 font-mono-num">${a.name} · ${formatPrice(a.price)}</div>
           </td>
-          <td class="px-2 py-2.5 font-mono-num text-sm ${ratioColor}">${m.lsRatio.toFixed(2)}</td>
+          <td class="px-2 py-2.5">${ratioHeatHtml(m.lsRatio, isLongSide)}</td>
           <td class="px-2 py-2.5 hidden sm:table-cell">
             <div class="flex items-center justify-between text-[10px] font-mono-num mb-1">
               <span class="text-rose-400">${pct.longPct}%</span>
@@ -776,7 +815,7 @@
                 </div>
                 <div class="text-[11px] text-slate-500 font-mono-num">${a.name} · ${formatPrice(a.price)}</div>
               </td>
-              <td class="px-2.5 py-2.5 font-mono-num text-sm ${ratioColor}">${m.lsRatio.toFixed(2)}</td>
+              <td class="px-2.5 py-2.5">${ratioHeatHtml(m.lsRatio)}</td>
               <td class="px-2.5 py-2.5 hidden sm:table-cell">
                 <div class="flex items-center justify-between text-[10px] font-mono-num mb-1">
                   <span class="text-rose-400">多 ${pct.longPct}%</span>
@@ -795,7 +834,7 @@
                   return `<div class="text-[10px] ${c}">${oiChg > 0 ? '+' : ''}${oiChg.toFixed(1)}%</div>`;
                 })()}
               </td>
-              <td class="px-4 py-2.5 text-right">
+              <td class="px-4 py-2.5 text-right hidden sm:table-cell">
                 <span class="inline-flex items-center whitespace-nowrap rounded-md px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset ${sig.badgeClass}">${sig.label}</span>
               </td>
             </tr>
@@ -912,25 +951,19 @@
       `;
 
       let insight = '';
-      if (m.lsRatio >= state.thresholds.longMax) {
-        insight = `<strong class="text-rose-400">全账户极值预警（拥挤做多）：</strong>${asset.name} 当前做多账户占比达 <span class="font-mono-num text-white">${pct.longPct}%</span>（多空比 <span class="font-mono-num text-white">${m.lsRatio.toFixed(2)}</span>，变化 ${m.change >= 0 ? '+' : ''}${m.change}%），已突破警戒线 ${state.thresholds.longMax.toFixed(2)}。`;
-      } else if (m.lsRatio <= state.thresholds.shortMin) {
-        insight = `<strong class="text-emerald-400">全账户极值预警（拥挤做空）：</strong>${asset.name} 当前做空账户占比达 <span class="font-mono-num text-white">${pct.shortPct}%</span>（多空比降至 <span class="font-mono-num text-white">${m.lsRatio.toFixed(2)}</span>），已跌破警戒线 ${state.thresholds.shortMin.toFixed(2)}。`;
-      } else {
-        insight = `<strong class="text-cyan-300">趋势平稳：</strong>当前全账户多空人数比 <span class="font-mono-num text-white">${m.lsRatio.toFixed(2)}</span>（做多 ${pct.longPct}% / 做空 ${pct.shortPct}%），处于正常波动区间。`;
-      }
-
       if (asset.venues && Object.keys(asset.venues).length > 1) {
         const parts = [];
         const pickR = (v) => v[`lsRatio${state.timeframe}`] ?? v.lsRatio1d ?? v.lsRatio4h;
-        if (asset.venues.binance) parts.push(`<span class="inline-flex items-center gap-1">${venueIconHtml('binance', 13)}<span>${Number(pickR(asset.venues.binance)).toFixed(2)} (${formatOi(asset.venues.binance.oiUsd)})</span></span>`);
-        if (asset.venues.okx) parts.push(`<span class="inline-flex items-center gap-1">${venueIconHtml('okx', 13)}<span>${Number(pickR(asset.venues.okx)).toFixed(2)} (${formatOi(asset.venues.okx.oiUsd)})</span></span>`);
-        if (asset.venues.bybit) parts.push(`<span class="inline-flex items-center gap-1">${venueIconHtml('bybit', 13)}<span>${Number(pickR(asset.venues.bybit)).toFixed(2)} (${formatOi(asset.venues.bybit.oiUsd)})</span></span>`);
+        if (asset.venues.binance) parts.push(`<span><span class="text-amber-300/90 font-semibold">Binance</span> ${Number(pickR(asset.venues.binance)).toFixed(2)} (${formatOi(asset.venues.binance.oiUsd)})</span>`);
+        if (asset.venues.okx) parts.push(`<span><span class="text-slate-200 font-semibold">OKX</span> ${Number(pickR(asset.venues.okx)).toFixed(2)} (${formatOi(asset.venues.okx.oiUsd)})</span>`);
+        if (asset.venues.bybit) parts.push(`<span><span class="text-amber-400/90 font-semibold">Bybit</span> ${Number(pickR(asset.venues.bybit)).toFixed(2)} (${formatOi(asset.venues.bybit.oiUsd)})</span>`);
         if (parts.length) {
-          insight += `<div class="mt-2 pt-2 border-t border-slate-700/70 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-mono-num text-slate-300"><span class="text-slate-400">按币圈期货持仓量加权明细:</span>${parts.join('')}</div>`;
+          insight = `<div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] font-mono-num text-slate-300"><span class="text-slate-400">按币圈期货持仓量加权明细:</span>${parts.join('<span class="text-slate-700">·</span>')}</div>`;
         }
       }
-      document.getElementById('detailInsight').innerHTML = insight;
+      const insightEl = document.getElementById('detailInsight');
+      insightEl.innerHTML = insight;
+      insightEl.classList.toggle('hidden', !insight);
 
       renderChart(asset, m);
       renderOiChart(asset, m);
@@ -953,30 +986,112 @@
     let syncCtxData = { labels: [], price: [], ls: [], oi: [], latestPrice: 0, latestLs: 0, latestOi: 0, oiChg: 0, pct: { longPct: 0, shortPct: 0 } };
 
     function updateStripSummaries(idx = -1) {
-      const pEl = document.getElementById('priceStripSummary');
-      const lEl = document.getElementById('lsStripSummary');
-      const oEl = document.getElementById('oiStripSummary');
-      const hasIdx = idx >= 0 && idx < syncCtxData.labels.length;
-      const dateTag = hasIdx ? `<span class="text-slate-500 mr-2">${syncCtxData.labels[idx]}</span>` : '';
+      const hudEl = document.getElementById('unifiedChartHud');
+      const rangeEl = document.getElementById('priceRangeBadge');
+      const lsHintEl = document.getElementById('lsRefHint');
 
-      if (pEl) {
-        const pv = hasIdx ? Number(syncCtxData.price[idx]) : syncCtxData.latestPrice;
-        pEl.innerHTML = `${dateTag}当前 <strong class="text-amber-300">${formatPrice(pv)}</strong>`;
+      const hasIdx = idx >= 0 && idx < syncCtxData.labels.length;
+      const dateStr = hasIdx ? syncCtxData.labels[idx] : (syncCtxData.labels[syncCtxData.labels.length - 1] || '');
+      const pv = hasIdx ? Number(syncCtxData.price[idx]) : syncCtxData.latestPrice;
+      const lv = hasIdx ? Number(syncCtxData.ls[idx]) : syncCtxData.latestLs;
+      const ov = hasIdx ? Number(syncCtxData.oi[idx]) : syncCtxData.latestOi;
+      const pct = ratioToPercentages(lv);
+
+      let pChgStr = '';
+      if (hasIdx && idx > 0 && Number(syncCtxData.price[idx - 1]) > 0) {
+        const dp = (pv - Number(syncCtxData.price[idx - 1])) / Number(syncCtxData.price[idx - 1]) * 100;
+        pChgStr = ` <span class="${dp >= 0 ? 'text-emerald-400' : 'text-rose-400'}">(${dp >= 0 ? '+' : ''}${dp.toFixed(1)}%)</span>`;
       }
-      if (lEl) {
-        const lv = hasIdx ? Number(syncCtxData.ls[idx]) : syncCtxData.latestLs;
-        const pct = ratioToPercentages(lv);
-        lEl.innerHTML = `${dateTag}比值 <strong class="text-sky-300">${Number.isFinite(lv) ? lv.toFixed(2) : '--'}</strong> · 多 <span class="text-rose-300">${pct.longPct}%</span> / 空 <span class="text-emerald-300">${pct.shortPct}%</span>`;
+
+      let oiChg = syncCtxData.oiChg;
+      if (hasIdx && idx > 0 && Number(syncCtxData.oi[idx - 1]) > 0) {
+        oiChg = (ov - Number(syncCtxData.oi[idx - 1])) / Number(syncCtxData.oi[idx - 1]) * 100;
       }
-      if (oEl) {
-        const ov = hasIdx ? Number(syncCtxData.oi[idx]) : syncCtxData.latestOi;
-        let chg = syncCtxData.oiChg;
-        if (hasIdx && idx > 0 && Number(syncCtxData.oi[idx - 1]) > 0) {
-          chg = (ov - Number(syncCtxData.oi[idx - 1])) / Number(syncCtxData.oi[idx - 1]) * 100;
+
+      if (hudEl) {
+        const dateChip = dateStr
+          ? `<span class="rounded bg-slate-800/90 px-1.5 py-0.5 text-[10px] font-semibold text-slate-300">${hasIdx ? dateStr : '最新 ' + dateStr}</span>`
+          : '';
+        hudEl.innerHTML = [
+          dateChip,
+          `<span class="inline-flex items-center gap-1"><span class="text-slate-500">价格</span><strong class="text-amber-300">${formatPrice(pv)}</strong>${pChgStr}</span>`,
+          `<span class="hidden sm:inline text-slate-700">|</span>`,
+          `<span class="inline-flex items-center gap-1"><span class="text-slate-500">多空比</span><strong class="text-sky-300">${Number.isFinite(lv) ? lv.toFixed(2) : '--'}</strong><span class="text-slate-400">(多 <span class="text-rose-300">${pct.longPct}%</span> / 空 <span class="text-emerald-300">${pct.shortPct}%</span>)</span></span>`,
+          `<span class="hidden sm:inline text-slate-700">|</span>`,
+          `<span class="inline-flex items-center gap-1"><span class="text-slate-500">持仓量</span><strong class="text-slate-100">${formatOi(ov)}</strong><span class="${oiChg >= 0 ? 'text-teal-400' : 'text-slate-400'}">(${oiChg >= 0 ? '+' : ''}${oiChg.toFixed(1)}%)</span></span>`
+        ].filter(Boolean).join('');
+      }
+
+      if (rangeEl) {
+        const firstP = syncCtxData.price.find(v => Number.isFinite(v) && v > 0);
+        const lastP = syncCtxData.latestPrice;
+        if (firstP && firstP > 0 && Number.isFinite(lastP)) {
+          const spanPct = (lastP - firstP) / firstP * 100;
+          const cnt = syncCtxData.labels.length;
+          rangeEl.innerHTML = `区间 ${cnt} 根 <strong class="${spanPct >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${spanPct >= 0 ? '+' : ''}${spanPct.toFixed(1)}%</strong>`;
+        } else {
+          rangeEl.textContent = '';
         }
-        oEl.innerHTML = `${dateTag}当前 <strong class="text-white">${formatOi(ov)}</strong> · 变化 <strong class="${chg >= 0 ? 'text-teal-400' : 'text-slate-400'}">${chg >= 0 ? '+' : ''}${chg.toFixed(1)}%</strong>`;
+      }
+
+      if (lsHintEl) {
+        lsHintEl.innerHTML = `警戒线 <span class="text-emerald-400/80">${state.thresholds.shortMin.toFixed(2)}</span> / <span class="text-rose-400/80">${state.thresholds.longMax.toFixed(2)}</span>`;
       }
     }
+
+    const lsThresholdPlugin = {
+      id: 'lsThresholdPlugin',
+      beforeDatasetsDraw(chart) {
+        const { ctx: c, chartArea, scales } = chart;
+        if (!chartArea || !scales.y) return;
+        const lMax = Number(state.thresholds.longMax);
+        const sMin = Number(state.thresholds.shortMin);
+        c.save();
+        // Extreme Crowded Long Zone (>= longMax): subtle rose tint
+        if (Number.isFinite(lMax) && scales.y.max > lMax) {
+          const yLine = Math.min(chartArea.bottom, Math.max(chartArea.top, scales.y.getPixelForValue(lMax)));
+          if (yLine > chartArea.top) {
+            c.fillStyle = 'rgba(244, 63, 94, 0.08)';
+            c.fillRect(chartArea.left, chartArea.top, chartArea.right - chartArea.left, yLine - chartArea.top);
+          }
+        }
+        // Extreme Crowded Short Zone (<= shortMin): subtle emerald tint
+        if (Number.isFinite(sMin) && scales.y.min < sMin) {
+          const yLine = Math.min(chartArea.bottom, Math.max(chartArea.top, scales.y.getPixelForValue(sMin)));
+          if (chartArea.bottom > yLine) {
+            c.fillStyle = 'rgba(16, 185, 129, 0.08)';
+            c.fillRect(chartArea.left, yLine, chartArea.right - chartArea.left, chartArea.bottom - yLine);
+          }
+        }
+        c.restore();
+      },
+      afterDatasetsDraw(chart) {
+        const { ctx: c, chartArea, scales } = chart;
+        if (!chartArea || !scales.y) return;
+        const lines = [
+          { val: Number(state.thresholds.shortMin), color: 'rgba(52, 211, 153, 0.58)', text: `警戒 ${state.thresholds.shortMin.toFixed(2)}` },
+          { val: Number(state.thresholds.longMax), color: 'rgba(251, 113, 133, 0.58)', text: `警戒 ${state.thresholds.longMax.toFixed(2)}` },
+        ];
+        c.save();
+        c.setLineDash([4, 4]);
+        c.lineWidth = 1;
+        c.font = '600 9px ui-monospace, SFMono-Regular, Menlo, monospace';
+        c.textBaseline = 'bottom';
+        lines.forEach(ln => {
+          if (!Number.isFinite(ln.val) || ln.val < scales.y.min || ln.val > scales.y.max) return;
+          const y = scales.y.getPixelForValue(ln.val);
+          if (y < chartArea.top + 4 || y > chartArea.bottom - 2) return;
+          c.strokeStyle = ln.color;
+          c.beginPath();
+          c.moveTo(chartArea.left, y);
+          c.lineTo(chartArea.right, y);
+          c.stroke();
+          c.fillStyle = ln.color;
+          c.fillText(ln.text, chartArea.left + 4, y - 2);
+        });
+        c.restore();
+      }
+    };
 
     const syncCrosshairPlugin = {
       id: 'syncCrosshairPlugin',
@@ -1039,6 +1154,68 @@
       }
     }
 
+    function makeMinMaxPlugin(color, formatter) {
+      return {
+        id: 'minMax_' + color.replace('#', ''),
+        afterDatasetsDraw(chart) {
+          const { ctx: c, chartArea } = chart;
+          if (!chartArea) return;
+          const ds = chart.data.datasets[0];
+          const meta = chart.getDatasetMeta(0);
+          if (!ds || !meta || !meta.data.length) return;
+          const raw = ds.data || [];
+          let minVal = Infinity, maxVal = -Infinity, minIdx = -1, maxIdx = -1;
+          for (let i = 0; i < raw.length; i++) {
+            const v = Number(raw[i]);
+            if (!Number.isFinite(v)) continue;
+            if (v <= minVal) { minVal = v; minIdx = i; }
+            if (v >= maxVal) { maxVal = v; maxIdx = i; }
+          }
+          if (minIdx < 0 || maxIdx < 0 || minVal === maxVal) return;
+
+          const drawTag = (idx, val, isMax) => {
+            const pt = meta.data[idx];
+            if (!pt || !Number.isFinite(pt.x) || !Number.isFinite(pt.y)) return;
+            const text = `${isMax ? '高' : '低'} ${formatter(val)}`;
+            c.save();
+            // Crisp vertex dot
+            c.beginPath();
+            c.arc(pt.x, pt.y, 2.8, 0, Math.PI * 2);
+            c.fillStyle = color;
+            c.fill();
+            c.lineWidth = 1.2;
+            c.strokeStyle = '#040914';
+            c.stroke();
+
+            c.font = '600 10px ui-monospace, SFMono-Regular, Menlo, monospace';
+            const tw = c.measureText(text).width;
+            const padX = 4, boxH = 15, boxW = tw + padX * 2;
+            let bx = pt.x - boxW / 2;
+            if (bx < chartArea.left + 2) bx = chartArea.left + 2;
+            if (bx + boxW > chartArea.right - 2) bx = chartArea.right - boxW - 2;
+            let by = isMax ? (pt.y - boxH - 6) : (pt.y + 6);
+            if (by < chartArea.top + 1) by = pt.y + 6;
+            if (by + boxH > chartArea.bottom - 1) by = pt.y - boxH - 6;
+
+            // Subtle dark translucent backing for high contrast
+            c.fillStyle = 'rgba(4, 9, 20, 0.80)';
+            c.beginPath();
+            c.roundRect ? c.roundRect(bx, by, boxW, boxH, 4) : c.rect(bx, by, boxW, boxH);
+            c.fill();
+
+            c.fillStyle = color;
+            c.textAlign = 'center';
+            c.textBaseline = 'middle';
+            c.fillText(text, bx + boxW / 2, by + boxH / 2 + 0.5);
+            c.restore();
+          };
+
+          drawTag(maxIdx, maxVal, true);
+          drawTag(minIdx, minVal, false);
+        }
+      };
+    }
+
     function makeEndDotPlugin(color) {
       return {
         id: 'endDot_' + color,
@@ -1095,8 +1272,8 @@
         const prMinRaw = validPr.length ? Math.min(...validPr) : 0;
         const prMaxRaw = validPr.length ? Math.max(...validPr) : 1;
         const prSpan = Math.max(prMaxRaw * 0.01, prMaxRaw - prMinRaw);
-        const y1Min = Math.max(0, prMinRaw - prSpan * 0.08);
-        const y1Max = prMaxRaw + prSpan * 0.08;
+        const y1Min = Math.max(0, prMinRaw - prSpan * 0.16);
+        const y1Max = prMaxRaw + prSpan * 0.16;
 
         if (priceChartInstance) priceChartInstance.destroy();
         const pGrad = pCtx.createLinearGradient(0, 0, 0, 144);
@@ -1123,7 +1300,7 @@
               pointHoverBorderWidth: 2
             }]
           },
-          plugins: [syncCrosshairPlugin, makeEndDotPlugin('#fbbf24')],
+          plugins: [makeMinMaxPlugin('#fbbf24', formatPrice), syncCrosshairPlugin, makeEndDotPlugin('#fbbf24')],
           options: {
             responsive: true,
             maintainAspectRatio: false,
@@ -1144,7 +1321,7 @@
                 max: y1Max,
                 afterFit: commonRightFit,
                 ticks: {
-                  maxTicksLimit: 5,
+                  count: 4,
                   color: '#fbbf24',
                   font: { size: 10, weight: '600' },
                   padding: 6,
@@ -1168,8 +1345,8 @@
         const lsMaxRaw = validLs.length ? Math.max(...validLs) : 1;
         const lsSpan = Math.max(0.1, lsMaxRaw - lsMinRaw);
         const lsStep = niceStep(lsSpan * 1.25, 3);
-        const yMin = Math.max(0, Math.floor((lsMinRaw - lsSpan * 0.14) / lsStep) * lsStep);
-        const yMax = Math.ceil((lsMaxRaw + lsSpan * 0.14) / lsStep) * lsStep;
+        const yMin = Math.max(0, lsMinRaw - lsSpan * 0.18);
+        const yMax = lsMaxRaw + lsSpan * 0.22;
 
         if (trendChartInstance) trendChartInstance.destroy();
         const lGrad = lCtx.createLinearGradient(0, 0, 0, 144);
@@ -1196,7 +1373,7 @@
               pointHoverBorderWidth: 2
             }]
           },
-          plugins: [syncCrosshairPlugin, makeEndDotPlugin('#38bdf8')],
+          plugins: [lsThresholdPlugin, makeMinMaxPlugin('#38bdf8', (v) => Number(v).toFixed(2)), syncCrosshairPlugin, makeEndDotPlugin('#38bdf8')],
           options: {
             responsive: true,
             maintainAspectRatio: false,
@@ -1222,7 +1399,7 @@
                 max: yMax,
                 afterFit: commonRightFit,
                 ticks: {
-                  stepSize: lsStep,
+                  count: 4,
                   color: '#38bdf8',
                   font: { size: 10, weight: '600' },
                   padding: 6,
@@ -1296,7 +1473,7 @@
               ticks: {
                 color: '#2dd4bf',
                 font: { size: 9, weight: '600' },
-                maxTicksLimit: 3,
+                count: 4,
                 padding: 6,
                 callback: (v) => formatOi(v)
               },
@@ -1437,8 +1614,8 @@
         state.categoryMode = btn.dataset.cat;
         document.querySelectorAll('.cat-tab').forEach(b => {
           b.className = b === btn
-            ? 'cat-tab rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all bg-sky-400 text-slate-950 shadow-sm'
-            : 'cat-tab rounded-lg px-3.5 py-1.5 text-xs font-medium transition-all text-slate-400 hover:text-slate-100 hover:bg-slate-800/60';
+            ? 'cat-tab flex-1 sm:flex-none rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all bg-sky-400 text-slate-950 shadow-sm'
+            : 'cat-tab flex-1 sm:flex-none rounded-lg px-3.5 py-1.5 text-xs font-medium transition-all text-slate-400 hover:text-slate-100 hover:bg-slate-800/60';
         });
         renderAll();
       });
