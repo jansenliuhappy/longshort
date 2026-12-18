@@ -916,14 +916,6 @@
       `;
 
       let insight = '';
-      if (m.lsRatio >= state.thresholds.longMax) {
-        insight = `<strong class="text-rose-400">全账户极值预警（拥挤做多）：</strong>${asset.name} 当前做多账户占比达 <span class="font-mono-num text-white">${pct.longPct}%</span>（多空比 <span class="font-mono-num text-white">${m.lsRatio.toFixed(2)}</span>，变化 ${m.change >= 0 ? '+' : ''}${m.change}%），已突破警戒线 ${state.thresholds.longMax.toFixed(2)}。`;
-      } else if (m.lsRatio <= state.thresholds.shortMin) {
-        insight = `<strong class="text-emerald-400">全账户极值预警（拥挤做空）：</strong>${asset.name} 当前做空账户占比达 <span class="font-mono-num text-white">${pct.shortPct}%</span>（多空比降至 <span class="font-mono-num text-white">${m.lsRatio.toFixed(2)}</span>），已跌破警戒线 ${state.thresholds.shortMin.toFixed(2)}。`;
-      } else {
-        insight = `<strong class="text-cyan-300">趋势平稳：</strong>当前全账户多空人数比 <span class="font-mono-num text-white">${m.lsRatio.toFixed(2)}</span>（做多 ${pct.longPct}% / 做空 ${pct.shortPct}%），处于正常波动区间。`;
-      }
-
       if (asset.venues && Object.keys(asset.venues).length > 1) {
         const parts = [];
         const pickR = (v) => v[`lsRatio${state.timeframe}`] ?? v.lsRatio1d ?? v.lsRatio4h;
@@ -931,10 +923,12 @@
         if (asset.venues.okx) parts.push(`<span class="inline-flex items-center gap-1">${venueIconHtml('okx', 13)}<span>${Number(pickR(asset.venues.okx)).toFixed(2)} (${formatOi(asset.venues.okx.oiUsd)})</span></span>`);
         if (asset.venues.bybit) parts.push(`<span class="inline-flex items-center gap-1">${venueIconHtml('bybit', 13)}<span>${Number(pickR(asset.venues.bybit)).toFixed(2)} (${formatOi(asset.venues.bybit.oiUsd)})</span></span>`);
         if (parts.length) {
-          insight += `<div class="mt-2 pt-2 border-t border-slate-700/70 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-mono-num text-slate-300"><span class="text-slate-400">按币圈期货持仓量加权明细:</span>${parts.join('')}</div>`;
+          insight = `<div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-mono-num text-slate-300"><span class="text-slate-400">按币圈期货持仓量加权明细:</span>${parts.join('')}</div>`;
         }
       }
-      document.getElementById('detailInsight').innerHTML = insight;
+      const insightEl = document.getElementById('detailInsight');
+      insightEl.innerHTML = insight;
+      insightEl.classList.toggle('hidden', !insight);
 
       renderChart(asset, m);
       renderOiChart(asset, m);
@@ -1101,6 +1095,64 @@
       }
     }
 
+    function makeMinMaxPlugin(color, formatter) {
+      return {
+        id: 'minMax_' + color.replace('#', ''),
+        afterDatasetsDraw(chart) {
+          const { ctx: c, chartArea } = chart;
+          if (!chartArea) return;
+          const ds = chart.data.datasets[0];
+          const meta = chart.getDatasetMeta(0);
+          if (!ds || !meta || !meta.data.length) return;
+          const raw = ds.data || [];
+          let minVal = Infinity, maxVal = -Infinity, minIdx = -1, maxIdx = -1;
+          for (let i = 0; i < raw.length; i++) {
+            const v = Number(raw[i]);
+            if (!Number.isFinite(v)) continue;
+            if (v <= minVal) { minVal = v; minIdx = i; }
+            if (v >= maxVal) { maxVal = v; maxIdx = i; }
+          }
+          if (minIdx < 0 || maxIdx < 0 || minVal === maxVal) return;
+
+          const drawTag = (idx, val, isMax) => {
+            const pt = meta.data[idx];
+            if (!pt || !Number.isFinite(pt.x) || !Number.isFinite(pt.y)) return;
+            const text = formatter(val);
+            c.save();
+            // Tiny crisp vertex dot
+            c.beginPath();
+            c.arc(pt.x, pt.y, 2.5, 0, Math.PI * 2);
+            c.fillStyle = color;
+            c.fill();
+
+            // Clean borderless mono label with subtle dark halo for crisp contrast
+            c.font = '600 9.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+            const tw = c.measureText(text).width;
+            let align = 'center';
+            let tx = pt.x;
+            if (pt.x - tw / 2 < chartArea.left + 2) { align = 'left'; tx = chartArea.left + 3; }
+            else if (pt.x + tw / 2 > chartArea.right - 2) { align = 'right'; tx = chartArea.right - 3; }
+            c.textAlign = align;
+            c.textBaseline = isMax ? 'bottom' : 'top';
+            const ty = isMax
+              ? Math.max(chartArea.top + 11, pt.y - 5)
+              : Math.min(chartArea.bottom - 11, pt.y + 5);
+
+            c.lineWidth = 3;
+            c.lineJoin = 'round';
+            c.strokeStyle = 'rgba(4, 9, 20, 0.88)';
+            c.strokeText(text, tx, ty);
+            c.fillStyle = color;
+            c.fillText(text, tx, ty);
+            c.restore();
+          };
+
+          drawTag(maxIdx, maxVal, true);
+          drawTag(minIdx, minVal, false);
+        }
+      };
+    }
+
     function makeEndDotPlugin(color) {
       return {
         id: 'endDot_' + color,
@@ -1157,8 +1209,8 @@
         const prMinRaw = validPr.length ? Math.min(...validPr) : 0;
         const prMaxRaw = validPr.length ? Math.max(...validPr) : 1;
         const prSpan = Math.max(prMaxRaw * 0.01, prMaxRaw - prMinRaw);
-        const y1Min = Math.max(0, prMinRaw - prSpan * 0.08);
-        const y1Max = prMaxRaw + prSpan * 0.08;
+        const y1Min = Math.max(0, prMinRaw - prSpan * 0.16);
+        const y1Max = prMaxRaw + prSpan * 0.16;
 
         if (priceChartInstance) priceChartInstance.destroy();
         const pGrad = pCtx.createLinearGradient(0, 0, 0, 144);
@@ -1185,7 +1237,7 @@
               pointHoverBorderWidth: 2
             }]
           },
-          plugins: [syncCrosshairPlugin, makeEndDotPlugin('#fbbf24')],
+          plugins: [makeMinMaxPlugin('#fbbf24', formatPrice), syncCrosshairPlugin, makeEndDotPlugin('#fbbf24')],
           options: {
             responsive: true,
             maintainAspectRatio: false,
@@ -1258,7 +1310,7 @@
               pointHoverBorderWidth: 2
             }]
           },
-          plugins: [lsThresholdPlugin, syncCrosshairPlugin, makeEndDotPlugin('#38bdf8')],
+          plugins: [lsThresholdPlugin, makeMinMaxPlugin('#38bdf8', (v) => Number(v).toFixed(2)), syncCrosshairPlugin, makeEndDotPlugin('#38bdf8')],
           options: {
             responsive: true,
             maintainAspectRatio: false,
