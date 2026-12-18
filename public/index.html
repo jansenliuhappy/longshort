@@ -989,11 +989,28 @@
         c.save();
         c.beginPath();
         c.setLineDash([3, 3]);
-        c.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+        c.strokeStyle = 'rgba(148, 163, 184, 0.50)';
         c.lineWidth = 1;
         c.moveTo(x, chartArea.top);
         c.lineTo(x, chartArea.bottom);
         c.stroke();
+        c.setLineDash([]);
+
+        // Draw synchronized active dot on line charts (so blue L/S dot & gold price dot always appear together)
+        if (chart.config.type === 'line') {
+          const meta = chart.getDatasetMeta(0);
+          const pt = meta && meta.data && meta.data[syncHoverIdx];
+          if (pt && Number.isFinite(pt.x) && Number.isFinite(pt.y)) {
+            const color = chart.data.datasets[0].borderColor || '#38bdf8';
+            c.beginPath();
+            c.arc(pt.x, pt.y, 4.8, 0, Math.PI * 2);
+            c.fillStyle = color;
+            c.fill();
+            c.lineWidth = 2;
+            c.strokeStyle = '#040914';
+            c.stroke();
+          }
+        }
         c.restore();
       }
     };
@@ -1119,7 +1136,7 @@
               }
             },
             scales: {
-              x: { display: false },
+              x: { display: false, offset: true },
               y: {
                 type: 'linear',
                 position: 'right',
@@ -1193,6 +1210,7 @@
             },
             scales: {
               x: {
+                offset: true,
                 ticks: { color: '#64748b', font: { size: 10 }, maxRotation: 0, autoSkip: true, maxTicksLimit: 16, autoSkipPadding: 10 },
                 grid: { display: false },
                 border: { color: 'rgba(148, 163, 184, 0.12)' }
@@ -1268,7 +1286,7 @@
             }
           },
           scales: {
-            x: { display: false },
+            x: { display: false, offset: true },
             y: {
               position: 'right',
               beginAtZero: false,
