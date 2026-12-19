@@ -171,7 +171,6 @@
                 <th class="px-3.5 py-2 font-medium"><span class="sm:hidden">标的</span><span class="hidden sm:inline">标的 / 来源</span></th>
                 <th class="px-2 py-2 font-medium"><span class="sm:hidden">多空比</span><span class="hidden sm:inline">做多人数/做空人数</span></th>
                 <th class="px-2 py-2 font-medium hidden sm:table-cell">多/空人数占比</th>
-                <th id="shortChgHeader" class="px-2 py-2 font-medium hidden sm:table-cell">1D 变化</th>
                 <th class="px-3.5 py-2 font-medium text-right"><span class="sm:hidden">持仓量</span><span class="hidden sm:inline">币圈期货持仓量</span></th>
               </tr>
             </thead>
@@ -206,7 +205,6 @@
                 <th class="px-3.5 py-2 font-medium"><span class="sm:hidden">标的</span><span class="hidden sm:inline">标的 / 来源</span></th>
                 <th class="px-2 py-2 font-medium"><span class="sm:hidden">多空比</span><span class="hidden sm:inline">做多人数/做空人数</span></th>
                 <th class="px-2 py-2 font-medium hidden sm:table-cell">多/空人数占比</th>
-                <th id="longChgHeader" class="px-2 py-2 font-medium hidden sm:table-cell">1D 变化</th>
                 <th class="px-3.5 py-2 font-medium text-right"><span class="sm:hidden">持仓量</span><span class="hidden sm:inline">币圈期货持仓量</span></th>
               </tr>
             </thead>
@@ -315,9 +313,6 @@
                 <span class="sm:hidden">多空比</span><span class="hidden sm:inline">做多人数/做空人数</span> <span class="sort-ind text-cyan-400"></span>
               </th>
               <th class="px-2.5 py-2.5 font-medium hidden sm:table-cell">多/空人数占比</th>
-              <th class="px-2.5 py-2.5 font-medium cursor-pointer hover:text-white select-none hidden sm:table-cell" data-sort="change">
-                <span id="allChgLabel">1D 变化</span> <span class="sort-ind text-cyan-400"></span>
-              </th>
               <th class="px-2.5 py-2.5 font-medium cursor-pointer hover:text-white select-none text-right sm:text-left" data-sort="oiUsd">
                 <span class="sm:hidden">持仓量</span><span class="hidden sm:inline">币圈期货持仓量</span> <span class="sort-ind text-cyan-400"></span>
               </th>
@@ -605,7 +600,7 @@
         const bdA = (0.28 + 0.38 * t).toFixed(2);
         return `<span class="heat-pill font-mono-num text-sm font-bold text-emerald-300" style="background:rgba(16,185,129,${bgA});border:1px solid rgba(52,211,153,${bdA});">${val.toFixed(2)}</span>`;
       }
-      return `<span class="font-mono-num text-sm font-semibold text-slate-100">${val.toFixed(2)}</span>`;
+      return `<span class="inline-flex items-center justify-center min-w-[3.1rem] font-mono-num text-sm font-semibold text-slate-100">${val.toFixed(2)}</span>`;
     }
 
     function buildCompactRow(a, isLongSide, isNew = false) {
@@ -628,7 +623,12 @@
             </div>
             <div class="text-[11px] text-slate-500 font-mono-num">${a.name} · ${formatPrice(a.price)}</div>
           </td>
-          <td class="px-2 py-2.5">${ratioHeatHtml(m.lsRatio, isLongSide)}</td>
+          <td class="px-2 py-2.5 whitespace-nowrap">
+            <div class="inline-flex flex-col items-center">
+              ${ratioHeatHtml(m.lsRatio, isLongSide)}
+              <div class="mt-0.5 text-[10px] font-mono-num ${chgColor}">${chgPrefix}${m.change.toFixed(1)}%</div>
+            </div>
+          </td>
           <td class="px-2 py-2.5 hidden sm:table-cell">
             <div class="flex items-center justify-between text-[10px] font-mono-num mb-1">
               <span class="text-rose-400">${pct.longPct}%</span>
@@ -638,7 +638,6 @@
               <div class="h-full bg-rose-500" style="width: ${pct.longPct}%"></div>
             </div>
           </td>
-          <td class="px-2 py-2.5 font-mono-num hidden sm:table-cell ${chgColor}">${chgPrefix}${m.change.toFixed(1)}%</td>
           <td class="px-3.5 py-2.5 text-right font-mono-num whitespace-nowrap">
           <div class="text-slate-200">${formatOi(a.oiUsd)}</div>
           ${(() => {
@@ -704,13 +703,6 @@
     }
 
     function renderAll() {
-      const chgTitle = TF_CHG_LABELS[state.timeframe] || '1D 变化';
-      const lChgEl = document.getElementById('longChgHeader');
-      const sChgEl = document.getElementById('shortChgHeader');
-      const aChgEl = document.getElementById('allChgLabel');
-      if (lChgEl) lChgEl.textContent = chgTitle;
-      if (sChgEl) sChgEl.textContent = chgTitle;
-      if (aChgEl) aChgEl.textContent = chgTitle;
       const validPool = state.assets
         .filter(a => !state.oiFilterEnabled || (Number(a.oiUsd) || 0) >= state.thresholds.minOiUsd)
         .filter(matchesCategoryAndSearch);
@@ -815,7 +807,12 @@
                 </div>
                 <div class="text-[11px] text-slate-500 font-mono-num">${a.name} · ${formatPrice(a.price)}</div>
               </td>
-              <td class="px-2.5 py-2.5">${ratioHeatHtml(m.lsRatio)}</td>
+              <td class="px-2.5 py-2.5 whitespace-nowrap">
+                <div class="inline-flex flex-col items-center">
+                  ${ratioHeatHtml(m.lsRatio)}
+                  <div class="mt-0.5 text-[10px] font-mono-num ${chgColor}">${chgPrefix}${m.change.toFixed(1)}%</div>
+                </div>
+              </td>
               <td class="px-2.5 py-2.5 hidden sm:table-cell">
                 <div class="flex items-center justify-between text-[10px] font-mono-num mb-1">
                   <span class="text-rose-400">多 ${pct.longPct}%</span>
@@ -825,7 +822,6 @@
                   <div class="h-full bg-rose-500" style="width: ${pct.longPct}%"></div>
                 </div>
               </td>
-              <td class="px-2.5 py-2.5 font-mono-num hidden sm:table-cell ${chgColor}">${chgPrefix}${m.change.toFixed(1)}%</td>
               <td class="px-2.5 py-2.5 font-mono-num text-right sm:text-left whitespace-nowrap">
                 <div class="text-slate-200">${formatOi(a.oiUsd)}</div>
                 ${(() => {
@@ -1493,6 +1489,15 @@
         pChgStr = ` <span class="${latestPriceChg >= 0 ? 'text-emerald-400' : 'text-rose-400'}">(${latestPriceTag}${latestPriceChg >= 0 ? '+' : ''}${latestPriceChg.toFixed(1)}%)</span>`;
       }
 
+      let lsChgStr = '';
+      if (hasIdx && idx > 0 && Number(syncCtxData.ls[idx - 1]) > 0) {
+        const dl = (lv - Number(syncCtxData.ls[idx - 1])) / Number(syncCtxData.ls[idx - 1]) * 100;
+        lsChgStr = ` <span class="${dl >= 0 ? 'text-rose-400' : 'text-emerald-400'}">(${dl >= 0 ? '+' : ''}${dl.toFixed(1)}%)</span>`;
+      } else if (!hasIdx && lastIdx > 0 && Number(syncCtxData.ls[lastIdx - 1]) > 0) {
+        const dl = (syncCtxData.latestLs - Number(syncCtxData.ls[lastIdx - 1])) / Number(syncCtxData.ls[lastIdx - 1]) * 100;
+        lsChgStr = ` <span class="${dl >= 0 ? 'text-rose-400' : 'text-emerald-400'}">(${dl >= 0 ? '+' : ''}${dl.toFixed(1)}%)</span>`;
+      }
+
       let oiChg = syncCtxData.oiChg;
       if (hasIdx && idx > 0 && Number(syncCtxData.oi[idx - 1]) > 0) {
         oiChg = (ov - Number(syncCtxData.oi[idx - 1])) / Number(syncCtxData.oi[idx - 1]) * 100;
@@ -1512,7 +1517,7 @@
           mobileIdleHint,
           `<span class="${hideIdleMob} items-center gap-1"><span class="text-slate-500">价格</span><strong class="text-amber-300">${formatPrice(pv)}</strong>${pChgStr}</span>`,
           `<span class="hidden sm:inline text-slate-700">|</span>`,
-          `<span class="${hideIdleMob} items-center gap-1"><span class="text-slate-500">多空比</span><strong class="text-sky-300">${Number.isFinite(lv) ? lv.toFixed(2) : '--'}</strong><span class="text-slate-400">(多 <span class="text-rose-300">${pct.longPct}%</span> / 空 <span class="text-emerald-300">${pct.shortPct}%</span>)</span></span>`,
+          `<span class="${hideIdleMob} items-center gap-1"><span class="text-slate-500">多空比</span><strong class="text-sky-300">${Number.isFinite(lv) ? lv.toFixed(2) : '--'}</strong>${lsChgStr}</span>`,
           `<span class="hidden sm:inline text-slate-700">|</span>`,
           `<span class="${hideIdleMob} items-center gap-1"><span class="text-slate-500">持仓量</span><strong class="text-slate-100">${formatOi(ov)}</strong><span class="${oiChg >= 0 ? 'text-teal-400' : 'text-slate-400'}">(${oiChg >= 0 ? '+' : ''}${oiChg.toFixed(1)}%)</span></span>`,
           resetBtn
@@ -1642,8 +1647,12 @@
           borderCol = 'rgba(251, 191, 36, 0.75)';
         } else if (cid === 'trendChart') {
           const lv = Number(syncCtxData.ls[syncHoverIdx]);
-          const pct = ratioToPercentages(lv);
-          labelText = `${Number.isFinite(lv) ? lv.toFixed(2) : '--'} · 多${pct.longPct}% / 空${pct.shortPct}%`;
+          let chg = '';
+          if (syncHoverIdx > 0 && Number(syncCtxData.ls[syncHoverIdx - 1]) > 0) {
+            const dl = (lv - Number(syncCtxData.ls[syncHoverIdx - 1])) / Number(syncCtxData.ls[syncHoverIdx - 1]) * 100;
+            chg = ` (${dl >= 0 ? '+' : ''}${dl.toFixed(1)}%)`;
+          }
+          labelText = `${Number.isFinite(lv) ? lv.toFixed(2) : '--'}${chg}`;
           accent = '#38bdf8';
           borderCol = 'rgba(56, 189, 248, 0.75)';
         } else if (cid === 'oiChart') {
