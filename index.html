@@ -263,15 +263,21 @@
           <span class="text-slate-400">加载中...</span>
         </div>
 
-        <!-- Panel 1: Price Only -->
+        <!-- Panel 1: Price (US-style Candlestick / Line Toggle) -->
         <div class="px-3 pt-1.5 pb-1">
-          <div class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 mb-0.5 px-0.5">
-            <span class="inline-flex items-center gap-1.5 text-[10px] font-semibold tracking-wide text-amber-300/90">
-              <span class="h-1.5 w-1.5 rounded-full bg-amber-400"></span>价格
-            </span>
-            <span id="priceLatestVal" class="text-[11px] font-mono-num font-semibold text-amber-300"></span>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-0.5 px-0.5">
+            <div class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
+              <span class="inline-flex items-center gap-1.5 text-[10px] font-semibold tracking-wide text-amber-300/90">
+                <span class="h-1.5 w-1.5 rounded-full bg-amber-400"></span>价格
+              </span>
+              <span id="priceLatestVal" class="text-[11px] font-mono-num font-semibold text-amber-300"></span>
+            </div>
+            <div class="inline-flex items-center rounded-md border border-slate-800 bg-slate-900/80 p-0.5 text-[10px]">
+              <button type="button" id="btnPriceLine" onclick="setPriceChartMode('line')" class="rounded px-1.5 py-0.5 font-medium transition bg-slate-700/90 text-white">折线</button>
+              <button type="button" id="btnPriceCandle" onclick="setPriceChartMode('candle')" class="rounded px-1.5 py-0.5 font-medium transition text-slate-400 hover:text-slate-200">K线</button>
+            </div>
           </div>
-          <div class="h-32 sm:h-36 w-full">
+          <div class="h-36 sm:h-44 w-full">
             <canvas id="priceChart"></canvas>
           </div>
         </div>
@@ -455,6 +461,7 @@
     const state = {
       assets: [],
       timeframe: '1d', // Default to 1D daily chart
+      priceChartMode: 'line', // 'line' (default) | 'candle' (US green-up/red-down)
       selectedSymbol: '',
       oiFilterEnabled: true,
       quietMode: true,
@@ -906,11 +913,16 @@
         if (labels.length < 2) return null;
 
         const priceMap = {};
+        const ohlcMap = {};
         if (Array.isArray(jKl)) {
           for (const k of jKl) {
-            const ts = Number(k[0]), close = Number(k[4]);
+            const ts = Number(k[0]), o = Number(k[1]), h = Number(k[2]), l = Number(k[3]), close = Number(k[4]);
             if (Number.isFinite(ts) && Number.isFinite(close) && close > 0) {
-              priceMap[fmtShortTfLabel(ts, stepMs)] = close;
+              const lbl = fmtShortTfLabel(ts, stepMs);
+              priceMap[lbl] = close;
+              if (Number.isFinite(o) && Number.isFinite(h) && Number.isFinite(l)) {
+                ohlcMap[lbl] = [o, h, l, close];
+              }
             }
           }
         }
@@ -923,7 +935,7 @@
             }
           }
         }
-        return { venue: 'binance', labels, lsMap, priceMap, oiMap };
+        return { venue: 'binance', labels, lsMap, priceMap, ohlcMap, oiMap };
       } catch (e) {
         return null;
       }
@@ -957,11 +969,16 @@
         if (labels.length < 2) return null;
 
         const priceMap = {};
+        const ohlcMap = {};
         const rawKl = jKl && jKl.retCode === 0 && jKl.result && Array.isArray(jKl.result.list) ? jKl.result.list : [];
         for (const k of [...rawKl].reverse()) {
-          const ts = Number(k[0]), close = Number(k[4]);
+          const ts = Number(k[0]), o = Number(k[1]), h = Number(k[2]), l = Number(k[3]), close = Number(k[4]);
           if (Number.isFinite(ts) && Number.isFinite(close) && close > 0) {
-            priceMap[fmtShortTfLabel(ts, stepMs)] = close;
+            const lbl = fmtShortTfLabel(ts, stepMs);
+            priceMap[lbl] = close;
+            if (Number.isFinite(o) && Number.isFinite(h) && Number.isFinite(l)) {
+              ohlcMap[lbl] = [o, h, l, close];
+            }
           }
         }
 
@@ -975,7 +992,7 @@
             if (px > 0) oiMap[lbl] = coins * px;
           }
         }
-        return { venue: 'bybit', labels, lsMap, priceMap, oiMap };
+        return { venue: 'bybit', labels, lsMap, priceMap, ohlcMap, oiMap };
       } catch (e) {
         return null;
       }
@@ -1049,7 +1066,7 @@
               }
               return lastLs;
             });
-            return { venue: vd.venue, weight: liveOi > 0 ? liveOi : (firstRealOi || 1), oiSeries, lsSeries, priceMap: vd.priceMap };
+            return { venue: vd.venue, weight: liveOi > 0 ? liveOi : (firstRealOi || 1), oiSeries, lsSeries, priceMap: vd.priceMap, ohlcMap: vd.ohlcMap || {} };
           });
 
           // If OKX exists in asset.venues, preserve its OI baseline so total OI stays consistent with 1D/4H/1H
@@ -1060,6 +1077,7 @@
           const mergedLs = [];
           const mergedOi = [];
           const mergedPrice = [];
+          const mergedOhlc = [];
           let lastPx = Number(asset.price) || 0;
           for (const l of baseLabels) {
             const p0 = primary.priceMap[l] || (venuesData[0] && venuesData[0].priceMap[l]);
@@ -1085,7 +1103,15 @@
               }
             }
             if (Number.isFinite(px) && px > 0) lastPx = px;
-            mergedPrice.push(Number(lastPx.toFixed(4)));
+            const cVal = Number(lastPx.toFixed(4));
+            mergedPrice.push(cVal);
+            let barOhlc = primary.ohlcMap && primary.ohlcMap[lbl];
+            if (!barOhlc) {
+              for (const av of alignedVenues) {
+                if (av.ohlcMap && av.ohlcMap[lbl]) { barOhlc = av.ohlcMap[lbl]; break; }
+              }
+            }
+            mergedOhlc.push(barOhlc ? barOhlc.map(v => Number(Number(v).toFixed(4))) : [cVal, cVal, cVal, cVal]);
           }
 
           const lastLs = mergedLs[mergedLs.length - 1];
@@ -1096,7 +1122,7 @@
             lsRatio: lastLs,
             change: prevLs > 0 ? Number(((lastLs - prevLs) / prevLs * 100).toFixed(1)) : 0,
             oiChange: prevOi > 0 ? Number(((lastOi - prevOi) / prevOi * 100).toFixed(1)) : 0,
-            hist: { labels: baseLabels, ls: mergedLs, price: mergedPrice, oi: mergedOi }
+            hist: { labels: baseLabels, ls: mergedLs, price: mergedPrice, ohlc: mergedOhlc, oi: mergedOi }
           };
         }
 
@@ -1117,10 +1143,63 @@
       }
     }
 
+    function getRolling24hStats(asset) {
+      const pNow = Number(asset.price) || 0;
+      const oiNow = Number(asset.oiUsd) || 0;
+      let priceChg24h = null;
+      let oiDelta24h = null;
+      let oiChg24h = null;
+
+      // Prefer 1H history (exact 24 hours ago = index len - 25)
+      const h1 = asset.hist1h;
+      if (h1 && Array.isArray(h1.price) && h1.price.length >= 25) {
+        const p24 = Number(h1.price[h1.price.length - 25]);
+        if (Number.isFinite(p24) && p24 > 0 && pNow > 0) {
+          priceChg24h = ((pNow - p24) / p24) * 100;
+        }
+        if (Array.isArray(h1.oi) && h1.oi.length >= 25) {
+          const oi24 = Number(h1.oi[h1.oi.length - 25]);
+          const oiLast = Number(h1.oi[h1.oi.length - 1]) || oiNow;
+          if (Number.isFinite(oi24) && oi24 > 0 && oiLast > 0) {
+            oiDelta24h = oiLast - oi24;
+            oiChg24h = (oiDelta24h / oi24) * 100;
+          }
+        }
+      }
+
+      // Fallback: 4H history (6 bars = 24 hours ago = index len - 7)
+      if (priceChg24h === null) {
+        const h4 = asset.hist4h;
+        if (h4 && Array.isArray(h4.price) && h4.price.length >= 7) {
+          const p24 = Number(h4.price[h4.price.length - 7]);
+          if (Number.isFinite(p24) && p24 > 0 && pNow > 0) {
+            priceChg24h = ((pNow - p24) / p24) * 100;
+          }
+          if (oiChg24h === null && Array.isArray(h4.oi) && h4.oi.length >= 7) {
+            const oi24 = Number(h4.oi[h4.oi.length - 7]);
+            const oiLast = Number(h4.oi[h4.oi.length - 1]) || oiNow;
+            if (Number.isFinite(oi24) && oi24 > 0 && oiLast > 0) {
+              oiDelta24h = oiLast - oi24;
+              oiChg24h = (oiDelta24h / oi24) * 100;
+            }
+          }
+        }
+      }
+
+      return { priceChg24h, oiDelta24h, oiChg24h };
+    }
+
     function formatSignedOiDelta(delta) {
       const v = Number(delta) || 0;
       const sign = v >= 0 ? '+' : '-';
       return `${sign}${formatOi(Math.abs(v))}`;
+    }
+
+    function formatStreakHuman(days) {
+      if (days >= 28) return `近一个月（${days} 天）`;
+      if (days >= 13) return `半个多月（${days} 天）`;
+      if (days >= 7) return `一周多（${days} 天）`;
+      return `连续 ${days} 天`;
     }
 
     function buildAssetSummaryHtml(asset) {
@@ -1138,34 +1217,18 @@
         : labels.map(() => Number(asset.oiUsd) || 0);
       const n = labels.length;
 
-      // 1. Price momentum (1D & 7D)
       const pNow = Number.isFinite(prArr[n - 1]) && prArr[n - 1] > 0 ? prArr[n - 1] : Number(asset.price) || 0;
       const pPrev = Number.isFinite(prArr[n - 2]) && prArr[n - 2] > 0 ? prArr[n - 2] : pNow;
       const idx7 = Math.max(0, n - 8);
       const p7d = Number.isFinite(prArr[idx7]) && prArr[idx7] > 0 ? prArr[idx7] : pPrev;
-      const days7 = n - 1 - idx7;
-      const chg1d = pPrev > 0 ? ((pNow - pPrev) / pPrev) * 100 : 0;
+      const roll24 = getRolling24hStats(asset);
+      const chg24h = roll24.priceChg24h !== null ? roll24.priceChg24h : (pPrev > 0 ? ((pNow - pPrev) / pPrev) * 100 : 0);
       const chg7d = p7d > 0 ? ((pNow - p7d) / p7d) * 100 : 0;
 
-      const fmtPctSpan = (v) => {
-        const cls = v > 0.05 ? 'text-emerald-400' : (v < -0.05 ? 'text-rose-400' : 'text-slate-300');
-        return `<strong class="font-mono-num ${cls}">${v >= 0 ? '+' : ''}${v.toFixed(1)}%</strong>`;
-      };
-
-      let priceTone = '整体呈窄幅震荡格局';
-      if (chg7d >= 18 || chg1d >= 8) priceTone = '整体涨幅非常强劲，处于明显加速拉升阶段';
-      else if (chg7d >= 6 || chg1d >= 3) priceTone = '整体保持偏强上行节奏';
-      else if (chg7d <= -18 || chg1d <= -8) priceTone = '整体回撤幅度较大，短线抛压明显';
-      else if (chg7d <= -6 || chg1d <= -3) priceTone = '整体呈震荡走弱格局';
-
-      const spanLabel = days7 >= 7 ? '过去一周' : `过去 ${days7} 天`;
-      const priceText = `${spanLabel}涨跌幅 ${fmtPctSpan(chg7d)}，过去 1 天 ${fmtPctSpan(chg1d)}，${priceTone}。`;
-
-      // 2. L/S ratio structure + continuous residence streak
       const lsNow = Number(asset.lsRatio1d ?? lsArr[n - 1] ?? 1);
-      const lsPrev = Number.isFinite(lsArr[n - 2]) ? lsArr[n - 2] : lsNow;
-      const ls7d = Number.isFinite(lsArr[idx7]) ? lsArr[idx7] : lsPrev;
       const pctNow = ratioToPercentages(lsNow);
+      const shortPctInt = Math.round(pctNow.shortPct);
+      const longPctInt = 100 - shortPctInt;
       const shortMin = Number(state.thresholds.shortMin) || 0.6;
       const longMax = Number(state.thresholds.longMax) || 3.0;
       const isCrowdedShort = lsNow <= shortMin;
@@ -1173,131 +1236,155 @@
       const isLowZone = lsNow <= Math.max(shortMin, 0.72);
       const isHighZone = lsNow >= Math.min(longMax, 2.4);
 
-      let sentimentText = '';
-      if (isCrowdedShort || isLowZone) {
-        const lsDrop = lsNow <= lsPrev + 0.02 || lsNow <= ls7d;
-        const priceVsLs = chg1d >= 2 || chg7d >= 6
-          ? (lsDrop ? '在价格走强下，多空比不升反降，' : '在价格明显上涨下，多空比仍维持在极低水位，')
-          : '当前多空比处于明显低位，';
-        sentimentText = `${priceVsLs}最新已低至 <strong class="font-mono-num text-emerald-300">${lsNow.toFixed(2)}</strong>（约 <strong class="font-mono-num text-emerald-300">${pctNow.shortPct}%</strong> 散户在做空、仅 <span class="font-mono-num text-rose-300">${pctNow.longPct}%</span> 做多），说明散户仍在逆势做空，主力筹码并未撤离。`;
+      const oiNow = Number.isFinite(oiArr[n - 1]) && oiArr[n - 1] > 0 ? oiArr[n - 1] : Number(asset.oiUsd) || 0;
+      const oiPrev = roll24.oiDelta24h !== null && (oiNow - roll24.oiDelta24h) > 0
+        ? (oiNow - roll24.oiDelta24h)
+        : (Number.isFinite(oiArr[n - 2]) && oiArr[n - 2] > 0 ? oiArr[n - 2] : oiNow);
+      const oiChg24h = roll24.oiChg24h !== null
+        ? roll24.oiChg24h
+        : (oiPrev > 0 ? ((oiNow - oiPrev) / oiPrev) * 100 : (Number(asset.oiChange1d) || 0));
 
-        // Scan consecutive low-waterline streak
+      const fmtPct = (v, forceEmerald = false) => {
+        const cls = forceEmerald
+          ? (v >= 0 ? 'text-teal-400' : 'text-slate-300')
+          : (v > 0.05 ? 'text-emerald-400' : (v < -0.05 ? 'text-rose-400' : 'text-slate-300'));
+        return `<strong class="font-mono-num ${cls}">${v >= 0 ? '+' : ''}${v.toFixed(1)}%</strong>`;
+      };
+
+      // 1) 多空比：情绪拥挤度 + 价格对比 + 持续时间
+      let lsText = '';
+      if (isCrowdedShort || isLowZone) {
+        const lead = chg7d >= 10 || chg24h >= 5
+          ? `虽然近一周价格涨了 ${fmtPct(chg7d)}，但散户仍在拥挤做空；`
+          : (chg7d <= -8 || chg24h <= -4 ? `价格回落过程中，散户仍在恐慌做空；` : `散户目前处于明显拥挤做空状态；`);
+        lsText = `${lead}目前有 <strong class="font-mono-num text-emerald-300">${shortPctInt}%</strong> 的人在做空、<span class="font-mono-num text-rose-300">${longPctInt}%</span> 在做多（多空比 <strong class="font-mono-num text-emerald-300">${lsNow.toFixed(2)}</strong>）`;
+
         const bandHi = Math.max(shortMin * 1.35, 0.78);
         let startIdx = n - 1;
-        while (startIdx > 0 && Number.isFinite(lsArr[startIdx - 1]) && lsArr[startIdx - 1] <= bandHi) {
-          startIdx--;
-        }
+        while (startIdx > 0 && Number.isFinite(lsArr[startIdx - 1]) && lsArr[startIdx - 1] <= bandHi) startIdx--;
         const streakDays = n - startIdx;
         if (streakDays >= 3) {
-          const slice = lsArr.slice(startIdx).filter(Number.isFinite);
-          const sPcts = slice.map(v => ratioToPercentages(v).shortPct);
-          const lPcts = slice.map(v => ratioToPercentages(v).longPct);
-          const sLo = Math.round(Math.min(...sPcts)), sHi = Math.round(Math.max(...sPcts));
-          const lLo = Math.round(Math.min(...lPcts)), lHi = Math.round(Math.max(...lPcts));
-          const sRange = sLo === sHi ? `${sHi}%` : `${sLo}%~${sHi}%`;
-          const lRange = lLo === lHi ? `${lHi}%` : `${lLo}%~${lHi}%`;
-          sentimentText += ` 并且自 <span class="font-mono-num text-slate-200">${labels[startIdx]}</span> 以来已连续 <strong class="font-mono-num text-emerald-300">${streakDays} 天</strong>停留在低水位（期间约 ${sRange} 散户做空、${lRange} 做多），无论期间价格如何波动，主力一直还在场内，只是这一轮行情的终点目前尚无法预判。`;
+          const avgShort = Math.round(lsArr.slice(startIdx).filter(Number.isFinite).reduce((s, v) => s + ratioToPercentages(v).shortPct, 0) / streakDays);
+          lsText += `；约 <strong class="font-mono-num text-slate-200">${avgShort}%</strong> 散户做空的低水位状态已维持 <strong class="text-emerald-300">${formatStreakHuman(streakDays)}</strong>（自 ${labels[startIdx]} 起），主力筹码一直未见撤离。`;
+        } else {
+          lsText += `。`;
         }
       } else if (isCrowdedLong || isHighZone) {
-        const lsRise = lsNow >= lsPrev - 0.05 || lsNow >= ls7d;
-        const priceVsLs = chg1d <= -2 || chg7d <= -6
-          ? (lsRise ? '在价格回落下，多空比不降反升，' : '在价格走弱下，多空比仍居高不下，')
-          : '当前多空比处于明显高位，';
-        sentimentText = `${priceVsLs}最新高达 <strong class="font-mono-num text-rose-300">${lsNow.toFixed(2)}</strong>（约 <strong class="font-mono-num text-rose-300">${pctNow.longPct}%</strong> 散户在做多、仅 <span class="font-mono-num text-emerald-300">${pctNow.shortPct}%</span> 做空），散户情绪偏拥挤，主力偏空控盘或顺势派发的特征较明显。`;
+        const lead = chg7d <= -8 || chg24h <= -4
+          ? `虽然价格已有明显回撤（近一周 ${fmtPct(chg7d)}），但散户仍在扎堆抄底做多；`
+          : (chg7d >= 10 || chg24h >= 5 ? `价格走高后散户追多情绪高涨；` : `散户目前处于明显拥挤做多状态；`);
+        lsText = `${lead}目前有 <strong class="font-mono-num text-rose-300">${longPctInt}%</strong> 的人在做多、<span class="font-mono-num text-emerald-300">${shortPctInt}%</span> 在做空（多空比 <strong class="font-mono-num text-rose-300">${lsNow.toFixed(2)}</strong>）`;
 
         const bandLo = Math.min(longMax * 0.82, 2.2);
         let startIdx = n - 1;
-        while (startIdx > 0 && Number.isFinite(lsArr[startIdx - 1]) && lsArr[startIdx - 1] >= bandLo) {
-          startIdx--;
-        }
+        while (startIdx > 0 && Number.isFinite(lsArr[startIdx - 1]) && lsArr[startIdx - 1] >= bandLo) startIdx--;
         const streakDays = n - startIdx;
         if (streakDays >= 3) {
-          const slice = lsArr.slice(startIdx).filter(Number.isFinite);
-          const lPcts = slice.map(v => ratioToPercentages(v).longPct);
-          const sPcts = slice.map(v => ratioToPercentages(v).shortPct);
-          const lLo = Math.round(Math.min(...lPcts)), lHi = Math.round(Math.max(...lPcts));
-          const sLo = Math.round(Math.min(...sPcts)), sHi = Math.round(Math.max(...sPcts));
-          const lRange = lLo === lHi ? `${lHi}%` : `${lLo}%~${lHi}%`;
-          const sRange = sLo === sHi ? `${sHi}%` : `${sLo}%~${sHi}%`;
-          sentimentText += ` 自 <span class="font-mono-num text-slate-200">${labels[startIdx]}</span> 以来已连续 <strong class="font-mono-num text-rose-300">${streakDays} 天</strong>维持在高水位（期间约 ${lRange} 散户做多、${sRange} 做空），筹码偏重结构尚未有效出清。`;
+          const avgLong = Math.round(lsArr.slice(startIdx).filter(Number.isFinite).reduce((s, v) => s + ratioToPercentages(v).longPct, 0) / streakDays);
+          lsText += `；约 <strong class="font-mono-num text-slate-200">${avgLong}%</strong> 散户做多的高水位已维持 <strong class="text-rose-300">${formatStreakHuman(streakDays)}</strong>（自 ${labels[startIdx]} 起），筹码偏重尚未出清。`;
+        } else {
+          lsText += `。`;
         }
       } else {
-        sentimentText = `当前多空比为 <strong class="font-mono-num text-sky-300">${lsNow.toFixed(2)}</strong>（多 <span class="font-mono-num text-rose-300">${pctNow.longPct}%</span> / 空 <span class="font-mono-num text-emerald-300">${pctNow.shortPct}%</span>），处于常规区间，暂未出现极端单边拥挤。`;
+        lsText = `当前多空比 <strong class="font-mono-num text-sky-300">${lsNow.toFixed(2)}</strong>（做多 <span class="font-mono-num text-rose-300">${longPctInt}%</span> / 做空 <span class="font-mono-num text-emerald-300">${shortPctInt}%</span>），散户分布相对均衡，暂未形成极端单边拥挤。`;
       }
 
-      // 3. Open Interest flow (1D delta + % + Price x OI confirmation)
-      const oiNow = Number.isFinite(oiArr[n - 1]) && oiArr[n - 1] > 0 ? oiArr[n - 1] : Number(asset.oiUsd) || 0;
-      const oiPrev = Number.isFinite(oiArr[n - 2]) && oiArr[n - 2] > 0 ? oiArr[n - 2] : oiNow;
-      const deltaOi1d = oiNow - oiPrev;
-      const oiChg1d = oiPrev > 0 ? (deltaOi1d / oiPrev) * 100 : (Number(asset.oiChange1d) || 0);
-      const oiDeltaSpan = `<strong class="font-mono-num ${deltaOi1d >= 0 ? 'text-teal-300' : 'text-slate-200'}">${formatSignedOiDelta(deltaOi1d)}</strong>`;
-      const oiPctSpan = `<strong class="font-mono-num ${oiChg1d >= 0 ? 'text-teal-400' : 'text-slate-300'}">(${oiChg1d >= 0 ? '+' : ''}${oiChg1d.toFixed(1)}%)</strong>`;
+      // 2) 持仓量：近 24H 价格变动 + 持仓量从 X 到 Y（涨跌幅）+ 价仓结构归因
+      const pxMoveWord = chg24h >= 5 ? `这波 ${fmtPct(chg24h)} 的拉升`
+        : (chg24h >= 1.5 ? `价格走高 ${fmtPct(chg24h)}`
+        : (chg24h <= -5 ? `这波 ${fmtPct(chg24h)} 的下挫`
+        : (chg24h <= -1.5 ? `价格回调 ${fmtPct(chg24h)}` : `价格窄幅震荡（${fmtPct(chg24h)}）`)));
+      const oiDirWord = oiChg24h >= 0 ? '涨到' : '降至';
+      const oiRangeHtml = `期货持仓量从 <span class="font-mono-num text-slate-200">${formatOi(oiPrev)}</span> ${oiDirWord} <strong class="font-mono-num text-teal-300">${formatOi(oiNow)}</strong>（${fmtPct(oiChg24h, true)}）`;
 
-      let oiInterp = '持仓规模变动相对平稳，以存量博弈为主。';
-      if (chg1d >= 1.5 && oiChg1d >= 2.0) {
-        oiInterp = isCrowdedShort || isLowZone
-          ? '说明这波拉升主力不仅没走，反而在继续加仓推升，大概率由主动资金推动。'
-          : '价涨伴随持仓同步放大，新增资金入场意愿较强。';
-      } else if (chg1d >= 1.5 && oiChg1d <= -2.0) {
-        oiInterp = '上涨伴随持仓回落，偏空头止损平仓或短线获利兑现驱动，后续持续性需看新资金能否接力。';
-      } else if (chg1d <= -1.5 && oiChg1d >= 2.0) {
-        oiInterp = isCrowdedLong || isHighZone
-          ? '下跌同时持仓放大且散户偏多，说明空头主动加仓打压或主力借势增仓做空。'
-          : '回调过程中持仓反而增加，多空分歧加大，需观察关键位置资金承接。';
-      } else if (chg1d <= -1.5 && oiChg1d <= -2.0) {
-        oiInterp = '下跌伴随减仓，以多头止损去杠杆为主，短线抛压正在逐步释放。';
-      } else if (oiChg1d >= 5.0) {
-        oiInterp = '价格波动尚不大但持仓明显增加，资金正在提前布局，留意后续方向选择。';
-      } else if (oiChg1d <= -5.0) {
-        oiInterp = '持仓出现较明显收缩，部分资金正在离场观望。';
+      // Real new contracts vs pure price valuation check (USD OI growth > price growth)
+      const realOiExpansion = oiChg24h > Math.max(2.0, chg24h + 1.0);
+      let oiReason = '存量博弈为主，新增资金变动有限。';
+      if (chg24h >= 1.5 && oiChg24h >= 2.0) {
+        oiReason = realOiExpansion
+          ? (isCrowdedShort || isLowZone ? '增速跑赢价格涨幅，说明有真实新仓持续入场，推测是主力推动的量价齐升。' : '增速跑赢价格涨幅，新增资金进场意愿强，属量价齐升结构。')
+          : '随价格同步抬升，整体以顺势持仓为主。';
+      } else if (chg24h >= 1.5 && oiChg24h <= -2.0) {
+        oiReason = '价涨仓降，偏空头止损平仓（轧空回补）驱动，新增买盘接力尚待观察。';
+      } else if (chg24h <= -1.5 && oiChg24h >= 2.0) {
+        oiReason = isCrowdedLong || isHighZone
+          ? '价跌仓增且散户偏多，推测空头主动加仓打压，顺势做空资金占优。'
+          : (isCrowdedShort || isLowZone ? '回调中持仓放大且散户加空，多空分歧加剧，留意主力借回调低吸。' : '价跌仓增，空头开仓意愿较强，下方承接待确认。');
+      } else if (chg24h <= -1.5 && oiChg24h <= -2.0) {
+        oiReason = '价跌仓降，以多头止损去杠杆为主，短线抛压正在释放。';
+      } else if (oiChg24h >= 4.0) {
+        oiReason = '价格尚未大动但持仓明显放大，资金正在变盘前提前布局。';
+      } else if (oiChg24h <= -4.0) {
+        oiReason = '持仓明显收缩，部分杠杆资金正在离场观望。';
       }
-      const oiText = `昨日持仓量变动 ${oiDeltaSpan} ${oiPctSpan}，当前总持仓 <span class="font-mono-num text-slate-200">${formatOi(oiNow)}</span>。${oiInterp}`;
+      const oiText = `近 24 小时${pxMoveWord}，${oiRangeHtml}，${oiReason}`;
 
-      // 4. Overall verdict badge + synthesis
+      // 3) 小结：公式化组合 + 交易视角结论
+      const pxTag = chg24h >= 5 || chg7d >= 15 ? '价格大涨'
+        : (chg24h >= 1.5 || chg7d >= 5 ? '价格走强'
+        : (chg24h <= -5 || chg7d <= -15 ? '价格大跌'
+        : (chg24h <= -1.5 || chg7d <= -5 ? '价格走弱' : '价格震荡')));
+      const oiTag = oiChg24h >= 6 ? '持仓量大涨'
+        : (oiChg24h >= 2 ? '持仓量增加'
+        : (oiChg24h <= -6 ? '持仓量骤降'
+        : (oiChg24h <= -2 ? '持仓量回落' : '持仓量平稳')));
+      const lsTag = isCrowdedShort ? '多空比继续低位'
+        : (isCrowdedLong ? '多空比居高不下'
+        : (isLowZone ? '多空比偏低' : (isHighZone ? '多空比偏高' : '多空比均衡')));
+      const formulaHtml = `<strong class="text-white">${pxTag} + ${oiTag} + ${lsTag}</strong>`;
+
       let verdictBadge = '筹码均衡 · 观望为主';
       let badgeCls = 'bg-slate-800/90 text-slate-300 ring-slate-700';
-      let verdictText = `综合价格、多空比与持仓量来看，${sym} 当前暂未形成极端逆向结构，建议结合关键价位与后续持仓变化继续观察。`;
+      let conclusion = `暂无极端逆向信号，建议结合关键价位与后续持仓变化观察。`;
 
       if (isCrowdedShort) {
-        if (oiChg1d >= -1.5) {
+        if (oiChg24h >= 1.5) {
           verdictBadge = '结构偏多 · 不宜看空';
           badgeCls = 'bg-emerald-500/15 text-emerald-300 ring-emerald-500/35';
-          verdictText = `单从当前资金与筹码结构看，<strong class="text-emerald-300">不宜轻易看空 ${sym}</strong>；散户深度做空且主力仍在加仓或稳持筹码，延续强势上涨的概率偏大（需留意高位加速后的剧烈波动）。`;
-        } else {
-          verdictBadge = '结构偏多 · 留意减仓';
+          conclusion = `推测主力仍在加仓做多；若数据不发生明显改变，则<strong class="text-emerald-300">不宜看空</strong>。`;
+        } else if (oiChg24h <= -2.0) {
+          verdictBadge = '结构偏多 · 留意回踩';
           badgeCls = 'bg-teal-500/15 text-teal-300 ring-teal-500/35';
-          verdictText = `${sym} 筹码结构仍偏向主力做多，不宜逆势重仓做空；但昨日持仓有所回落，短线追高需防获利盘回踩。`;
+          conclusion = `大结构仍偏主力控盘做多，不宜逆势做空；但短线持仓回落，追高需防获利盘回踩。`;
+        } else {
+          verdictBadge = '结构偏多 · 不宜看空';
+          badgeCls = 'bg-emerald-500/15 text-emerald-300 ring-emerald-500/35';
+          conclusion = `主力筹码稳固且散户持续做空；在多空比明显回升前，<strong class="text-emerald-300">不宜轻易看空</strong>。`;
         }
       } else if (isCrowdedLong) {
-        if (oiChg1d >= -1.5) {
-          verdictBadge = '结构偏空 · 警惕承压';
+        if (oiChg24h >= 1.5) {
+          verdictBadge = '结构偏空 · 谨防洗盘';
           badgeCls = 'bg-rose-500/15 text-rose-300 ring-rose-500/35';
-          verdictText = `单从当前资金与筹码结构看，<strong class="text-rose-300">不宜盲目追多 ${sym}</strong>；散户高度扎堆做多而持仓维持高位，主力借势洗盘或继续向下承压的概率偏大。`;
-        } else {
+          conclusion = chg24h >= 1.5
+            ? `多头杠杆偏拥挤，一旦滞涨易触发连环止损，<strong class="text-rose-300">不宜高位追多</strong>。`
+            : `散户逆势抄底而空头加仓施压；若数据未明显改善，则<strong class="text-rose-300">不宜盲目抄底</strong>。`;
+        } else if (oiChg24h <= -2.0) {
           verdictBadge = '结构偏空 · 去杠杆中';
           badgeCls = 'bg-amber-500/15 text-amber-300 ring-amber-500/35';
-          verdictText = `${sym} 散户仍高度偏多，虽有部分持仓减仓释放压力，但在多空比明显回落前仍需防范二次下探。`;
+          conclusion = `多头正在减仓释放抛压，但散户拥挤度仍高，需等情绪出清后再看右侧信号。`;
+        } else {
+          verdictBadge = '结构偏空 · 警惕承压';
+          badgeCls = 'bg-rose-500/15 text-rose-300 ring-rose-500/35';
+          conclusion = `散户扎堆做多导致筹码偏重；在多空比有效回落前，<strong class="text-rose-300">不宜盲目追多</strong>。`;
         }
       } else if (Math.abs(Number(asset.change1d) || 0) >= (Number(state.thresholds.spikePct) || 25)) {
         verdictBadge = '情绪异动 · 观察确认';
         badgeCls = 'bg-amber-500/15 text-amber-300 ring-amber-500/35';
-        verdictText = `${sym} 近期多空比出现单周期剧烈波动，情绪拐点信号显现，建议结合接下来 1~2 根日线的持仓量变化确认主力真实意图。`;
+        conclusion = `多空比出现单周期剧烈拐点，建议结合接下来 1~2 根 K 线的持仓量变化确认主力方向。`;
       }
 
       return `
-        <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-slate-800/80">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 mb-2 border-b border-slate-800/80">
           <div class="flex items-center gap-2">
             <span class="inline-flex h-5 w-5 items-center justify-center rounded-md bg-sky-500/15 text-sky-300 text-[11px]">✦</span>
-            <span class="text-xs font-semibold text-white tracking-wide">${sym} 盘面结构解读</span>
-            <span class="text-[10px] text-slate-500">基于日线 · 价格 × 多空比 × 持仓量</span>
+            <span class="text-xs font-semibold text-white tracking-wide">${sym} 盘面解读</span>
           </div>
           <span class="inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${badgeCls}">${verdictBadge}</span>
         </div>
         <div class="space-y-1.5 text-[11.5px] leading-relaxed text-slate-300">
-          <p><span class="text-amber-300/90 font-semibold mr-1.5">价格走势</span>${priceText}</p>
-          <p><span class="text-sky-300/90 font-semibold mr-1.5">多空结构</span>${sentimentText}</p>
-          <p><span class="text-teal-300/90 font-semibold mr-1.5">持仓资金</span>${oiText}</p>
-          <p class="pt-1.5 mt-1.5 border-t border-slate-800/60 text-slate-200"><span class="text-white font-semibold mr-1.5">综合判断</span>${verdictText}</p>
+          <p><span class="text-sky-300 font-semibold mr-1">1）多空比：</span>${lsText}</p>
+          <p><span class="text-teal-300 font-semibold mr-1">2）持仓量：</span>${oiText}</p>
+          <p class="pt-1.5 mt-1 border-t border-slate-800/60 text-slate-200"><span class="text-amber-300 font-semibold mr-1">3）小结：</span>${formulaHtml}，${conclusion}</p>
         </div>
       `;
     }
@@ -1353,7 +1440,147 @@
 
     let priceChartInstance = null;
     let syncHoverIdx = -1;
-    let syncCtxData = { labels: [], price: [], ls: [], oi: [], latestPrice: 0, latestLs: 0, latestOi: 0, oiChg: 0, pct: { longPct: 0, shortPct: 0 } };
+    let syncCtxData = { labels: [], price: [], ohlc: [], ls: [], oi: [], latestPrice: 0, latestLs: 0, latestOi: 0, oiChg: 0, pct: { longPct: 0, shortPct: 0 } };
+
+    function setPriceChartMode(mode) {
+      state.priceChartMode = mode === 'line' ? 'line' : 'candle';
+      const btnC = document.getElementById('btnPriceCandle');
+      const btnL = document.getElementById('btnPriceLine');
+      if (btnC && btnL) {
+        const isC = state.priceChartMode === 'candle';
+        btnC.className = `rounded px-1.5 py-0.5 font-medium transition ${isC ? 'bg-slate-700/90 text-white' : 'text-slate-400 hover:text-slate-200'}`;
+        btnL.className = `rounded px-1.5 py-0.5 font-medium transition ${!isC ? 'bg-slate-700/90 text-white' : 'text-slate-400 hover:text-slate-200'}`;
+      }
+      const asset = state.assets.find(a => a.symbol === state.selectedSymbol);
+      if (asset) {
+        const m = getMetric(asset, state.timeframe);
+        renderChart(asset, m);
+      }
+    }
+
+    function normalizeOhlcSeries(prVals, rawOhlc) {
+      const n = prVals.length;
+      const out = [];
+      for (let i = 0; i < n; i++) {
+        const close = Number(prVals[i]);
+        const r = Array.isArray(rawOhlc) && Array.isArray(rawOhlc[i]) && rawOhlc[i].length === 4 ? rawOhlc[i].map(Number) : null;
+        if (r && r.every(v => Number.isFinite(v) && v > 0) && (r[1] > r[2] || r[0] !== r[3])) {
+          out.push(r);
+        } else {
+          const prevC = i > 0 && Number.isFinite(prVals[i - 1]) && prVals[i - 1] > 0 ? Number(prVals[i - 1]) : close;
+          const o = prevC;
+          const h = Math.max(o, close);
+          const l = Math.min(o, close);
+          out.push([o, h, l, close]);
+        }
+      }
+      return out;
+    }
+
+    const candlestickPlugin = {
+      id: 'candlestickPlugin',
+      afterDatasetsDraw(chart) {
+        const ohlc = syncCtxData.ohlc;
+        if (!Array.isArray(ohlc) || !ohlc.length) return;
+        const { ctx: c, chartArea, scales } = chart;
+        if (!chartArea || !scales.x || !scales.y) return;
+        const n = ohlc.length;
+        const bodyW = Math.max(2.5, Math.min(13, (chartArea.width / Math.max(1, n)) * 0.62));
+        const halfW = bodyW / 2;
+
+        c.save();
+        c.beginPath();
+        c.rect(chartArea.left, chartArea.top, chartArea.right - chartArea.left, chartArea.bottom - chartArea.top);
+        c.clip();
+
+        for (let i = 0; i < n; i++) {
+          const bar = ohlc[i];
+          if (!bar || bar.length < 4) continue;
+          const [o, h, l, cl] = bar;
+          if (!Number.isFinite(o) || !Number.isFinite(h) || !Number.isFinite(l) || !Number.isFinite(cl)) continue;
+          const x = scales.x.getPixelForValue(i);
+          if (!Number.isFinite(x)) continue;
+
+          const yO = scales.y.getPixelForValue(o);
+          const yC = scales.y.getPixelForValue(cl);
+          const yH = scales.y.getPixelForValue(h);
+          const yL = scales.y.getPixelForValue(l);
+          const isUp = cl >= o;
+          // US-market colors: green up, red down
+          const col = isUp ? '#10b981' : '#f43f5e';
+          const fillCol = isUp ? 'rgba(16, 185, 129, 0.90)' : 'rgba(244, 63, 94, 0.90)';
+
+          // Wick
+          c.strokeStyle = col;
+          c.lineWidth = 1.2;
+          c.beginPath();
+          c.moveTo(x, yH);
+          c.lineTo(x, yL);
+          c.stroke();
+
+          // Body
+          const topY = Math.min(yO, yC);
+          const bodyH = Math.max(1.5, Math.abs(yC - yO));
+          c.fillStyle = fillCol;
+          if (bodyW >= 5 && bodyH >= 3 && c.roundRect) {
+            c.beginPath();
+            c.roundRect(x - halfW, topY, bodyW, bodyH, 1.2);
+            c.fill();
+          } else {
+            c.fillRect(x - halfW, topY, bodyW, bodyH);
+          }
+        }
+        c.restore();
+      }
+    };
+
+    function makeCandleMinMaxPlugin(color, formatter) {
+      return {
+        id: 'candleMinMax',
+        afterDatasetsDraw(chart) {
+          const ohlc = syncCtxData.ohlc;
+          const { ctx: c, chartArea, scales } = chart;
+          if (!chartArea || !scales.x || !scales.y || !Array.isArray(ohlc) || !ohlc.length) return;
+          let minVal = Infinity, maxVal = -Infinity, minIdx = -1, maxIdx = -1;
+          for (let i = 0; i < ohlc.length; i++) {
+            const [, h, l] = ohlc[i];
+            if (Number.isFinite(l) && l <= minVal) { minVal = l; minIdx = i; }
+            if (Number.isFinite(h) && h >= maxVal) { maxVal = h; maxIdx = i; }
+          }
+          if (minIdx < 0 || maxIdx < 0 || minVal === maxVal) return;
+
+          const drawTag = (idx, val, isMax) => {
+            const x = scales.x.getPixelForValue(idx);
+            const y = scales.y.getPixelForValue(val);
+            if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+            const text = formatter(val);
+            c.save();
+            c.font = '600 10px ui-monospace, SFMono-Regular, Menlo, monospace';
+            const tw = c.measureText(text).width;
+            const padX = 4, boxH = 15, boxW = tw + padX * 2;
+            let bx = x - boxW / 2;
+            if (bx < chartArea.left + 2) bx = chartArea.left + 2;
+            if (bx + boxW > chartArea.right - 2) bx = chartArea.right - boxW - 2;
+            let by = isMax ? (y - boxH - 4) : (y + 4);
+            if (by < chartArea.top + 1) by = y + 4;
+            if (by + boxH > chartArea.bottom - 1) by = y - boxH - 4;
+
+            c.fillStyle = 'rgba(4, 9, 20, 0.82)';
+            c.beginPath();
+            c.roundRect ? c.roundRect(bx, by, boxW, boxH, 4) : c.rect(bx, by, boxW, boxH);
+            c.fill();
+
+            c.fillStyle = color;
+            c.textAlign = 'center';
+            c.textBaseline = 'middle';
+            c.fillText(text, bx + boxW / 2, by + boxH / 2 + 0.5);
+            c.restore();
+          };
+          drawTag(maxIdx, maxVal, true);
+          drawTag(minIdx, minVal, false);
+        }
+      };
+    }
 
     function updateStripSummaries(idx = -1) {
       const hudEl = document.getElementById('unifiedChartHud');
@@ -1385,17 +1612,21 @@
       const ov = hasIdx ? Number(syncCtxData.oi[idx]) : syncCtxData.latestOi;
       const pct = ratioToPercentages(lv);
 
+      const useRolling24h = state.timeframe === '1d' && syncCtxData.rolling24hPriceChg !== null && Number.isFinite(syncCtxData.rolling24hPriceChg);
       let latestPriceChg = null;
-      if (lastIdx > 0 && Number(syncCtxData.price[lastIdx - 1]) > 0) {
+      if (useRolling24h) {
+        latestPriceChg = syncCtxData.rolling24hPriceChg;
+      } else if (lastIdx > 0 && Number(syncCtxData.price[lastIdx - 1]) > 0) {
         latestPriceChg = (syncCtxData.latestPrice - Number(syncCtxData.price[lastIdx - 1])) / Number(syncCtxData.price[lastIdx - 1]) * 100;
       }
+      const latestPriceTag = useRolling24h ? '24H ' : '';
 
       let pChgStr = '';
       if (hasIdx && idx > 0 && Number(syncCtxData.price[idx - 1]) > 0) {
         const dp = (pv - Number(syncCtxData.price[idx - 1])) / Number(syncCtxData.price[idx - 1]) * 100;
         pChgStr = ` <span class="${dp >= 0 ? 'text-emerald-400' : 'text-rose-400'}">(${dp >= 0 ? '+' : ''}${dp.toFixed(1)}%)</span>`;
       } else if (!hasIdx && latestPriceChg !== null) {
-        pChgStr = ` <span class="${latestPriceChg >= 0 ? 'text-emerald-400' : 'text-rose-400'}">(${latestPriceChg >= 0 ? '+' : ''}${latestPriceChg.toFixed(1)}%)</span>`;
+        pChgStr = ` <span class="${latestPriceChg >= 0 ? 'text-emerald-400' : 'text-rose-400'}">(${latestPriceTag}${latestPriceChg >= 0 ? '+' : ''}${latestPriceChg.toFixed(1)}%)</span>`;
       }
 
       let oiChg = syncCtxData.oiChg;
@@ -1420,7 +1651,7 @@
       const priceLatestEl = document.getElementById('priceLatestVal');
       if (priceLatestEl) {
         const chgHtml = latestPriceChg !== null
-          ? ` <span class="text-[10px] font-normal ${latestPriceChg >= 0 ? 'text-emerald-400' : 'text-rose-400'}">(${latestPriceChg >= 0 ? '+' : ''}${latestPriceChg.toFixed(1)}%)</span>`
+          ? ` <span class="text-[10px] font-normal ${latestPriceChg >= 0 ? 'text-emerald-400' : 'text-rose-400'}">(${latestPriceTag}${latestPriceChg >= 0 ? '+' : ''}${latestPriceChg.toFixed(1)}%)</span>`
           : '';
         priceLatestEl.innerHTML = `<strong class="text-amber-300">${formatPrice(syncCtxData.latestPrice)}</strong>${chgHtml}`;
       }
@@ -1535,9 +1766,18 @@
             const dp = (pv - Number(syncCtxData.price[syncHoverIdx - 1])) / Number(syncCtxData.price[syncHoverIdx - 1]) * 100;
             chg = ` (${dp >= 0 ? '+' : ''}${dp.toFixed(1)}%)`;
           }
-          labelText = `${formatPrice(pv)}${chg}`;
-          accent = '#fbbf24';
-          borderCol = 'rgba(251, 191, 36, 0.75)';
+          const bar = state.priceChartMode === 'candle' && syncCtxData.ohlc && syncCtxData.ohlc[syncHoverIdx];
+          if (bar && bar.length === 4) {
+            const [bo, bh, bl, bc] = bar;
+            const isUp = bc >= bo;
+            accent = isUp ? '#34d399' : '#fb7185';
+            borderCol = isUp ? 'rgba(16, 185, 129, 0.78)' : 'rgba(244, 63, 94, 0.78)';
+            labelText = `收 ${formatPrice(bc)}${chg} · 开${formatPrice(bo)} 高${formatPrice(bh)} 低${formatPrice(bl)}`;
+          } else {
+            labelText = `${formatPrice(pv)}${chg}`;
+            accent = '#fbbf24';
+            borderCol = 'rgba(251, 191, 36, 0.75)';
+          }
         } else if (cid === 'trendChart') {
           const lv = Number(syncCtxData.ls[syncHoverIdx]);
           const pct = ratioToPercentages(lv);
@@ -1556,8 +1796,8 @@
           borderCol = 'rgba(45, 212, 191, 0.75)';
         }
 
-        // Active dot on line charts
-        if (chart.config.type === 'line') {
+        // Active dot on line charts (skip in candlestick mode so candle body stays crisp)
+        if (chart.config.type === 'line' && !(cid === 'priceChart' && state.priceChartMode === 'candle')) {
           c.beginPath();
           c.arc(pt.x, pt.y, 4.8, 0, Math.PI * 2);
           c.fillStyle = accent;
@@ -1716,27 +1956,34 @@
         ? hist.oi.map(Number)
         : labels.map(() => Number(asset.oiUsd) || 0);
 
+      const ohlcVals = normalizeOhlcSeries(prVals, hist.ohlc);
+
       syncHoverIdx = -1;
       syncCtxData = {
         labels,
         price: prVals,
+        ohlc: ohlcVals,
         ls: lsVals,
         oi: oiVals,
         latestPrice: Number(asset.price) || 0,
         latestLs: Number(m.lsRatio) || 0,
         latestOi: Number(asset.oiUsd) || 0,
         oiChg: Number(asset[`oiChange${state.timeframe}`] ?? asset.oiChange1d ?? 0),
+        rolling24hPriceChg: getRolling24hStats(asset).priceChg24h,
         pct: ratioToPercentages(m.lsRatio)
       };
       updateStripSummaries(-1);
 
       const commonRightFit = (axis) => { axis.width = 68; };
 
-      // 1. Price Chart (Gold Solid)
+      // 1. Price Chart (US Candlestick default, or Gold Line toggle)
       const pCanvas = document.getElementById('priceChart');
       if (pCanvas) {
         const pCtx = pCanvas.getContext('2d');
-        const validPr = prVals.filter(Number.isFinite);
+        const isCandle = state.priceChartMode === 'candle';
+        const validPr = isCandle
+          ? ohlcVals.flatMap(b => [b[1], b[2]]).filter(Number.isFinite)
+          : prVals.filter(Number.isFinite);
         const prMinRaw = validPr.length ? Math.min(...validPr) : 0;
         const prMaxRaw = validPr.length ? Math.max(...validPr) : 1;
         const prSpan = Math.max(prMaxRaw * 0.01, prMaxRaw - prMinRaw);
@@ -1744,7 +1991,7 @@
         const y1Max = prMaxRaw + prSpan * 0.16;
 
         if (priceChartInstance) priceChartInstance.destroy();
-        const pGrad = pCtx.createLinearGradient(0, 0, 0, 144);
+        const pGrad = pCtx.createLinearGradient(0, 0, 0, 160);
         pGrad.addColorStop(0, 'rgba(251, 191, 36, 0.18)');
         pGrad.addColorStop(1, 'rgba(251, 191, 36, 0.0)');
 
@@ -1755,20 +2002,22 @@
             datasets: [{
               label: '价格',
               data: prVals,
-              borderColor: '#fbbf24',
-              backgroundColor: pGrad,
-              borderWidth: 2.1,
+              borderColor: isCandle ? 'rgba(0,0,0,0)' : '#fbbf24',
+              backgroundColor: isCandle ? 'rgba(0,0,0,0)' : pGrad,
+              borderWidth: isCandle ? 0 : 2.1,
               tension: 0.28,
-              fill: true,
+              fill: !isCandle,
               pointRadius: 0,
               pointHitRadius: 12,
-              pointHoverRadius: 4.5,
+              pointHoverRadius: isCandle ? 0 : 4.5,
               pointHoverBackgroundColor: '#fbbf24',
               pointHoverBorderColor: '#040914',
               pointHoverBorderWidth: 2
             }]
           },
-          plugins: [makeMinMaxPlugin('#fbbf24', formatPrice), syncCrosshairPlugin, makeEndDotPlugin('#fbbf24')],
+          plugins: isCandle
+            ? [candlestickPlugin, makeCandleMinMaxPlugin('#fbbf24', formatPrice), syncCrosshairPlugin]
+            : [makeMinMaxPlugin('#fbbf24', formatPrice), syncCrosshairPlugin, makeEndDotPlugin('#fbbf24')],
           options: {
             responsive: true,
             maintainAspectRatio: false,
