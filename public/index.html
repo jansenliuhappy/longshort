@@ -273,8 +273,8 @@
               <span id="priceLatestVal" class="text-[11px] font-mono-num font-semibold text-amber-300"></span>
             </div>
             <div class="inline-flex items-center rounded-md border border-slate-800 bg-slate-900/80 p-0.5 text-[10px]">
-              <button type="button" id="btnPriceCandle" onclick="setPriceChartMode('candle')" class="rounded px-1.5 py-0.5 font-medium transition bg-slate-700/90 text-white">K线</button>
-              <button type="button" id="btnPriceLine" onclick="setPriceChartMode('line')" class="rounded px-1.5 py-0.5 font-medium transition text-slate-400 hover:text-slate-200">折线</button>
+              <button type="button" id="btnPriceLine" onclick="setPriceChartMode('line')" class="rounded px-1.5 py-0.5 font-medium transition bg-slate-700/90 text-white">折线</button>
+              <button type="button" id="btnPriceCandle" onclick="setPriceChartMode('candle')" class="rounded px-1.5 py-0.5 font-medium transition text-slate-400 hover:text-slate-200">K线</button>
             </div>
           </div>
           <div class="h-36 sm:h-44 w-full">
@@ -461,7 +461,7 @@
     const state = {
       assets: [],
       timeframe: '1d', // Default to 1D daily chart
-      priceChartMode: 'candle', // 'candle' (US green-up/red-down) | 'line'
+      priceChartMode: 'line', // 'line' (default) | 'candle' (US green-up/red-down)
       selectedSymbol: '',
       oiFilterEnabled: true,
       quietMode: true,
@@ -1195,6 +1195,13 @@
       return `${sign}${formatOi(Math.abs(v))}`;
     }
 
+    function formatStreakHuman(days) {
+      if (days >= 28) return `近一个月（${days} 天）`;
+      if (days >= 13) return `半个多月（${days} 天）`;
+      if (days >= 7) return `一周多（${days} 天）`;
+      return `连续 ${days} 天`;
+    }
+
     function buildAssetSummaryHtml(asset) {
       const hist = (asset.hist1d && Array.isArray(asset.hist1d.price) && asset.hist1d.price.length >= 2)
         ? asset.hist1d
@@ -1210,35 +1217,18 @@
         : labels.map(() => Number(asset.oiUsd) || 0);
       const n = labels.length;
 
-      // 1. Price momentum (1D & 7D)
       const pNow = Number.isFinite(prArr[n - 1]) && prArr[n - 1] > 0 ? prArr[n - 1] : Number(asset.price) || 0;
       const pPrev = Number.isFinite(prArr[n - 2]) && prArr[n - 2] > 0 ? prArr[n - 2] : pNow;
       const idx7 = Math.max(0, n - 8);
       const p7d = Number.isFinite(prArr[idx7]) && prArr[idx7] > 0 ? prArr[idx7] : pPrev;
-      const days7 = n - 1 - idx7;
       const roll24 = getRolling24hStats(asset);
-      const chg1d = roll24.priceChg24h !== null ? roll24.priceChg24h : (pPrev > 0 ? ((pNow - pPrev) / pPrev) * 100 : 0);
+      const chg24h = roll24.priceChg24h !== null ? roll24.priceChg24h : (pPrev > 0 ? ((pNow - pPrev) / pPrev) * 100 : 0);
       const chg7d = p7d > 0 ? ((pNow - p7d) / p7d) * 100 : 0;
 
-      const fmtPctSpan = (v) => {
-        const cls = v > 0.05 ? 'text-emerald-400' : (v < -0.05 ? 'text-rose-400' : 'text-slate-300');
-        return `<strong class="font-mono-num ${cls}">${v >= 0 ? '+' : ''}${v.toFixed(1)}%</strong>`;
-      };
-
-      let priceTone = '整体呈窄幅震荡格局';
-      if (chg7d >= 18 || chg1d >= 8) priceTone = '整体涨幅非常强劲，处于明显加速拉升阶段';
-      else if (chg7d >= 6 || chg1d >= 3) priceTone = '整体保持偏强上行节奏';
-      else if (chg7d <= -18 || chg1d <= -8) priceTone = '整体回撤幅度较大，短线抛压明显';
-      else if (chg7d <= -6 || chg1d <= -3) priceTone = '整体呈震荡走弱格局';
-
-      const spanLabel = days7 >= 7 ? '过去一周' : `过去 ${days7} 天`;
-      const priceText = `${spanLabel}涨跌幅 ${fmtPctSpan(chg7d)}，近 24 小时 ${fmtPctSpan(chg1d)}，${priceTone}。`;
-
-      // 2. L/S ratio structure + continuous residence streak
       const lsNow = Number(asset.lsRatio1d ?? lsArr[n - 1] ?? 1);
-      const lsPrev = Number.isFinite(lsArr[n - 2]) ? lsArr[n - 2] : lsNow;
-      const ls7d = Number.isFinite(lsArr[idx7]) ? lsArr[idx7] : lsPrev;
       const pctNow = ratioToPercentages(lsNow);
+      const shortPctInt = Math.round(pctNow.shortPct);
+      const longPctInt = 100 - shortPctInt;
       const shortMin = Number(state.thresholds.shortMin) || 0.6;
       const longMax = Number(state.thresholds.longMax) || 3.0;
       const isCrowdedShort = lsNow <= shortMin;
@@ -1246,131 +1236,155 @@
       const isLowZone = lsNow <= Math.max(shortMin, 0.72);
       const isHighZone = lsNow >= Math.min(longMax, 2.4);
 
-      let sentimentText = '';
-      if (isCrowdedShort || isLowZone) {
-        const lsDrop = lsNow <= lsPrev + 0.02 || lsNow <= ls7d;
-        const priceVsLs = chg1d >= 2 || chg7d >= 6
-          ? (lsDrop ? '在价格走强下，多空比不升反降，' : '在价格明显上涨下，多空比仍维持在极低水位，')
-          : '当前多空比处于明显低位，';
-        sentimentText = `${priceVsLs}最新已低至 <strong class="font-mono-num text-emerald-300">${lsNow.toFixed(2)}</strong>（约 <strong class="font-mono-num text-emerald-300">${pctNow.shortPct}%</strong> 散户在做空、仅 <span class="font-mono-num text-rose-300">${pctNow.longPct}%</span> 做多），说明散户仍在逆势做空，主力筹码并未撤离。`;
+      const oiNow = Number.isFinite(oiArr[n - 1]) && oiArr[n - 1] > 0 ? oiArr[n - 1] : Number(asset.oiUsd) || 0;
+      const oiPrev = roll24.oiDelta24h !== null && (oiNow - roll24.oiDelta24h) > 0
+        ? (oiNow - roll24.oiDelta24h)
+        : (Number.isFinite(oiArr[n - 2]) && oiArr[n - 2] > 0 ? oiArr[n - 2] : oiNow);
+      const oiChg24h = roll24.oiChg24h !== null
+        ? roll24.oiChg24h
+        : (oiPrev > 0 ? ((oiNow - oiPrev) / oiPrev) * 100 : (Number(asset.oiChange1d) || 0));
 
-        // Scan consecutive low-waterline streak
+      const fmtPct = (v, forceEmerald = false) => {
+        const cls = forceEmerald
+          ? (v >= 0 ? 'text-teal-400' : 'text-slate-300')
+          : (v > 0.05 ? 'text-emerald-400' : (v < -0.05 ? 'text-rose-400' : 'text-slate-300'));
+        return `<strong class="font-mono-num ${cls}">${v >= 0 ? '+' : ''}${v.toFixed(1)}%</strong>`;
+      };
+
+      // 1) 多空比：情绪拥挤度 + 价格对比 + 持续时间
+      let lsText = '';
+      if (isCrowdedShort || isLowZone) {
+        const lead = chg7d >= 10 || chg24h >= 5
+          ? `虽然近一周价格涨了 ${fmtPct(chg7d)}，但散户仍在拥挤做空；`
+          : (chg7d <= -8 || chg24h <= -4 ? `价格回落过程中，散户仍在恐慌做空；` : `散户目前处于明显拥挤做空状态；`);
+        lsText = `${lead}目前有 <strong class="font-mono-num text-emerald-300">${shortPctInt}%</strong> 的人在做空、<span class="font-mono-num text-rose-300">${longPctInt}%</span> 在做多（多空比 <strong class="font-mono-num text-emerald-300">${lsNow.toFixed(2)}</strong>）`;
+
         const bandHi = Math.max(shortMin * 1.35, 0.78);
         let startIdx = n - 1;
-        while (startIdx > 0 && Number.isFinite(lsArr[startIdx - 1]) && lsArr[startIdx - 1] <= bandHi) {
-          startIdx--;
-        }
+        while (startIdx > 0 && Number.isFinite(lsArr[startIdx - 1]) && lsArr[startIdx - 1] <= bandHi) startIdx--;
         const streakDays = n - startIdx;
         if (streakDays >= 3) {
-          const slice = lsArr.slice(startIdx).filter(Number.isFinite);
-          const sPcts = slice.map(v => ratioToPercentages(v).shortPct);
-          const lPcts = slice.map(v => ratioToPercentages(v).longPct);
-          const sLo = Math.round(Math.min(...sPcts)), sHi = Math.round(Math.max(...sPcts));
-          const lLo = Math.round(Math.min(...lPcts)), lHi = Math.round(Math.max(...lPcts));
-          const sRange = sLo === sHi ? `${sHi}%` : `${sLo}%~${sHi}%`;
-          const lRange = lLo === lHi ? `${lHi}%` : `${lLo}%~${lHi}%`;
-          sentimentText += ` 并且自 <span class="font-mono-num text-slate-200">${labels[startIdx]}</span> 以来已连续 <strong class="font-mono-num text-emerald-300">${streakDays} 天</strong>停留在低水位（期间约 ${sRange} 散户做空、${lRange} 做多），无论期间价格如何波动，主力一直还在场内，只是这一轮行情的终点目前尚无法预判。`;
+          const avgShort = Math.round(lsArr.slice(startIdx).filter(Number.isFinite).reduce((s, v) => s + ratioToPercentages(v).shortPct, 0) / streakDays);
+          lsText += `；约 <strong class="font-mono-num text-slate-200">${avgShort}%</strong> 散户做空的低水位状态已维持 <strong class="text-emerald-300">${formatStreakHuman(streakDays)}</strong>（自 ${labels[startIdx]} 起），主力筹码一直未见撤离。`;
+        } else {
+          lsText += `。`;
         }
       } else if (isCrowdedLong || isHighZone) {
-        const lsRise = lsNow >= lsPrev - 0.05 || lsNow >= ls7d;
-        const priceVsLs = chg1d <= -2 || chg7d <= -6
-          ? (lsRise ? '在价格回落下，多空比不降反升，' : '在价格走弱下，多空比仍居高不下，')
-          : '当前多空比处于明显高位，';
-        sentimentText = `${priceVsLs}最新高达 <strong class="font-mono-num text-rose-300">${lsNow.toFixed(2)}</strong>（约 <strong class="font-mono-num text-rose-300">${pctNow.longPct}%</strong> 散户在做多、仅 <span class="font-mono-num text-emerald-300">${pctNow.shortPct}%</span> 做空），散户情绪偏拥挤，主力偏空控盘或顺势派发的特征较明显。`;
+        const lead = chg7d <= -8 || chg24h <= -4
+          ? `虽然价格已有明显回撤（近一周 ${fmtPct(chg7d)}），但散户仍在扎堆抄底做多；`
+          : (chg7d >= 10 || chg24h >= 5 ? `价格走高后散户追多情绪高涨；` : `散户目前处于明显拥挤做多状态；`);
+        lsText = `${lead}目前有 <strong class="font-mono-num text-rose-300">${longPctInt}%</strong> 的人在做多、<span class="font-mono-num text-emerald-300">${shortPctInt}%</span> 在做空（多空比 <strong class="font-mono-num text-rose-300">${lsNow.toFixed(2)}</strong>）`;
 
         const bandLo = Math.min(longMax * 0.82, 2.2);
         let startIdx = n - 1;
-        while (startIdx > 0 && Number.isFinite(lsArr[startIdx - 1]) && lsArr[startIdx - 1] >= bandLo) {
-          startIdx--;
-        }
+        while (startIdx > 0 && Number.isFinite(lsArr[startIdx - 1]) && lsArr[startIdx - 1] >= bandLo) startIdx--;
         const streakDays = n - startIdx;
         if (streakDays >= 3) {
-          const slice = lsArr.slice(startIdx).filter(Number.isFinite);
-          const lPcts = slice.map(v => ratioToPercentages(v).longPct);
-          const sPcts = slice.map(v => ratioToPercentages(v).shortPct);
-          const lLo = Math.round(Math.min(...lPcts)), lHi = Math.round(Math.max(...lPcts));
-          const sLo = Math.round(Math.min(...sPcts)), sHi = Math.round(Math.max(...sPcts));
-          const lRange = lLo === lHi ? `${lHi}%` : `${lLo}%~${lHi}%`;
-          const sRange = sLo === sHi ? `${sHi}%` : `${sLo}%~${sHi}%`;
-          sentimentText += ` 自 <span class="font-mono-num text-slate-200">${labels[startIdx]}</span> 以来已连续 <strong class="font-mono-num text-rose-300">${streakDays} 天</strong>维持在高水位（期间约 ${lRange} 散户做多、${sRange} 做空），筹码偏重结构尚未有效出清。`;
+          const avgLong = Math.round(lsArr.slice(startIdx).filter(Number.isFinite).reduce((s, v) => s + ratioToPercentages(v).longPct, 0) / streakDays);
+          lsText += `；约 <strong class="font-mono-num text-slate-200">${avgLong}%</strong> 散户做多的高水位已维持 <strong class="text-rose-300">${formatStreakHuman(streakDays)}</strong>（自 ${labels[startIdx]} 起），筹码偏重尚未出清。`;
+        } else {
+          lsText += `。`;
         }
       } else {
-        sentimentText = `当前多空比为 <strong class="font-mono-num text-sky-300">${lsNow.toFixed(2)}</strong>（多 <span class="font-mono-num text-rose-300">${pctNow.longPct}%</span> / 空 <span class="font-mono-num text-emerald-300">${pctNow.shortPct}%</span>），处于常规区间，暂未出现极端单边拥挤。`;
+        lsText = `当前多空比 <strong class="font-mono-num text-sky-300">${lsNow.toFixed(2)}</strong>（做多 <span class="font-mono-num text-rose-300">${longPctInt}%</span> / 做空 <span class="font-mono-num text-emerald-300">${shortPctInt}%</span>），散户分布相对均衡，暂未形成极端单边拥挤。`;
       }
 
-      // 3. Open Interest flow (1D delta + % + Price x OI confirmation)
-      const oiNow = Number.isFinite(oiArr[n - 1]) && oiArr[n - 1] > 0 ? oiArr[n - 1] : Number(asset.oiUsd) || 0;
-      const oiPrev = Number.isFinite(oiArr[n - 2]) && oiArr[n - 2] > 0 ? oiArr[n - 2] : oiNow;
-      const deltaOi1d = roll24.oiDelta24h !== null ? roll24.oiDelta24h : (oiNow - oiPrev);
-      const oiChg1d = roll24.oiChg24h !== null ? roll24.oiChg24h : (oiPrev > 0 ? (deltaOi1d / oiPrev) * 100 : (Number(asset.oiChange1d) || 0));
-      const oiDeltaSpan = `<strong class="font-mono-num ${deltaOi1d >= 0 ? 'text-teal-300' : 'text-slate-200'}">${formatSignedOiDelta(deltaOi1d)}</strong>`;
-      const oiPctSpan = `<strong class="font-mono-num ${oiChg1d >= 0 ? 'text-teal-400' : 'text-slate-300'}">(${oiChg1d >= 0 ? '+' : ''}${oiChg1d.toFixed(1)}%)</strong>`;
+      // 2) 持仓量：近 24H 价格变动 + 持仓量从 X 到 Y（涨跌幅）+ 价仓结构归因
+      const pxMoveWord = chg24h >= 5 ? `这波 ${fmtPct(chg24h)} 的拉升`
+        : (chg24h >= 1.5 ? `价格走高 ${fmtPct(chg24h)}`
+        : (chg24h <= -5 ? `这波 ${fmtPct(chg24h)} 的下挫`
+        : (chg24h <= -1.5 ? `价格回调 ${fmtPct(chg24h)}` : `价格窄幅震荡（${fmtPct(chg24h)}）`)));
+      const oiDirWord = oiChg24h >= 0 ? '涨到' : '降至';
+      const oiRangeHtml = `期货持仓量从 <span class="font-mono-num text-slate-200">${formatOi(oiPrev)}</span> ${oiDirWord} <strong class="font-mono-num text-teal-300">${formatOi(oiNow)}</strong>（${fmtPct(oiChg24h, true)}）`;
 
-      let oiInterp = '持仓规模变动相对平稳，以存量博弈为主。';
-      if (chg1d >= 1.5 && oiChg1d >= 2.0) {
-        oiInterp = isCrowdedShort || isLowZone
-          ? '说明这波拉升主力不仅没走，反而在继续加仓推升，大概率由主动资金推动。'
-          : '价涨伴随持仓同步放大，新增资金入场意愿较强。';
-      } else if (chg1d >= 1.5 && oiChg1d <= -2.0) {
-        oiInterp = '上涨伴随持仓回落，偏空头止损平仓或短线获利兑现驱动，后续持续性需看新资金能否接力。';
-      } else if (chg1d <= -1.5 && oiChg1d >= 2.0) {
-        oiInterp = isCrowdedLong || isHighZone
-          ? '下跌同时持仓放大且散户偏多，说明空头主动加仓打压或主力借势增仓做空。'
-          : '回调过程中持仓反而增加，多空分歧加大，需观察关键位置资金承接。';
-      } else if (chg1d <= -1.5 && oiChg1d <= -2.0) {
-        oiInterp = '下跌伴随减仓，以多头止损去杠杆为主，短线抛压正在逐步释放。';
-      } else if (oiChg1d >= 5.0) {
-        oiInterp = '价格波动尚不大但持仓明显增加，资金正在提前布局，留意后续方向选择。';
-      } else if (oiChg1d <= -5.0) {
-        oiInterp = '持仓出现较明显收缩，部分资金正在离场观望。';
+      // Real new contracts vs pure price valuation check (USD OI growth > price growth)
+      const realOiExpansion = oiChg24h > Math.max(2.0, chg24h + 1.0);
+      let oiReason = '存量博弈为主，新增资金变动有限。';
+      if (chg24h >= 1.5 && oiChg24h >= 2.0) {
+        oiReason = realOiExpansion
+          ? (isCrowdedShort || isLowZone ? '增速跑赢价格涨幅，说明有真实新仓持续入场，推测是主力推动的量价齐升。' : '增速跑赢价格涨幅，新增资金进场意愿强，属量价齐升结构。')
+          : '随价格同步抬升，整体以顺势持仓为主。';
+      } else if (chg24h >= 1.5 && oiChg24h <= -2.0) {
+        oiReason = '价涨仓降，偏空头止损平仓（轧空回补）驱动，新增买盘接力尚待观察。';
+      } else if (chg24h <= -1.5 && oiChg24h >= 2.0) {
+        oiReason = isCrowdedLong || isHighZone
+          ? '价跌仓增且散户偏多，推测空头主动加仓打压，顺势做空资金占优。'
+          : (isCrowdedShort || isLowZone ? '回调中持仓放大且散户加空，多空分歧加剧，留意主力借回调低吸。' : '价跌仓增，空头开仓意愿较强，下方承接待确认。');
+      } else if (chg24h <= -1.5 && oiChg24h <= -2.0) {
+        oiReason = '价跌仓降，以多头止损去杠杆为主，短线抛压正在释放。';
+      } else if (oiChg24h >= 4.0) {
+        oiReason = '价格尚未大动但持仓明显放大，资金正在变盘前提前布局。';
+      } else if (oiChg24h <= -4.0) {
+        oiReason = '持仓明显收缩，部分杠杆资金正在离场观望。';
       }
-      const oiText = `近 24 小时持仓量变动 ${oiDeltaSpan} ${oiPctSpan}，当前总持仓 <span class="font-mono-num text-slate-200">${formatOi(oiNow)}</span>。${oiInterp}`;
+      const oiText = `近 24 小时${pxMoveWord}，${oiRangeHtml}，${oiReason}`;
 
-      // 4. Overall verdict badge + synthesis
+      // 3) 小结：公式化组合 + 交易视角结论
+      const pxTag = chg24h >= 5 || chg7d >= 15 ? '价格大涨'
+        : (chg24h >= 1.5 || chg7d >= 5 ? '价格走强'
+        : (chg24h <= -5 || chg7d <= -15 ? '价格大跌'
+        : (chg24h <= -1.5 || chg7d <= -5 ? '价格走弱' : '价格震荡')));
+      const oiTag = oiChg24h >= 6 ? '持仓量大涨'
+        : (oiChg24h >= 2 ? '持仓量增加'
+        : (oiChg24h <= -6 ? '持仓量骤降'
+        : (oiChg24h <= -2 ? '持仓量回落' : '持仓量平稳')));
+      const lsTag = isCrowdedShort ? '多空比继续低位'
+        : (isCrowdedLong ? '多空比居高不下'
+        : (isLowZone ? '多空比偏低' : (isHighZone ? '多空比偏高' : '多空比均衡')));
+      const formulaHtml = `<strong class="text-white">${pxTag} + ${oiTag} + ${lsTag}</strong>`;
+
       let verdictBadge = '筹码均衡 · 观望为主';
       let badgeCls = 'bg-slate-800/90 text-slate-300 ring-slate-700';
-      let verdictText = `综合价格、多空比与持仓量来看，${sym} 当前暂未形成极端逆向结构，建议结合关键价位与后续持仓变化继续观察。`;
+      let conclusion = `暂无极端逆向信号，建议结合关键价位与后续持仓变化观察。`;
 
       if (isCrowdedShort) {
-        if (oiChg1d >= -1.5) {
+        if (oiChg24h >= 1.5) {
           verdictBadge = '结构偏多 · 不宜看空';
           badgeCls = 'bg-emerald-500/15 text-emerald-300 ring-emerald-500/35';
-          verdictText = `单从当前资金与筹码结构看，<strong class="text-emerald-300">不宜轻易看空 ${sym}</strong>；散户深度做空且主力仍在加仓或稳持筹码，延续强势上涨的概率偏大（需留意高位加速后的剧烈波动）。`;
-        } else {
-          verdictBadge = '结构偏多 · 留意减仓';
+          conclusion = `推测主力仍在加仓做多；若数据不发生明显改变，则<strong class="text-emerald-300">不宜看空</strong>。`;
+        } else if (oiChg24h <= -2.0) {
+          verdictBadge = '结构偏多 · 留意回踩';
           badgeCls = 'bg-teal-500/15 text-teal-300 ring-teal-500/35';
-          verdictText = `${sym} 筹码结构仍偏向主力做多，不宜逆势重仓做空；但昨日持仓有所回落，短线追高需防获利盘回踩。`;
+          conclusion = `大结构仍偏主力控盘做多，不宜逆势做空；但短线持仓回落，追高需防获利盘回踩。`;
+        } else {
+          verdictBadge = '结构偏多 · 不宜看空';
+          badgeCls = 'bg-emerald-500/15 text-emerald-300 ring-emerald-500/35';
+          conclusion = `主力筹码稳固且散户持续做空；在多空比明显回升前，<strong class="text-emerald-300">不宜轻易看空</strong>。`;
         }
       } else if (isCrowdedLong) {
-        if (oiChg1d >= -1.5) {
-          verdictBadge = '结构偏空 · 警惕承压';
+        if (oiChg24h >= 1.5) {
+          verdictBadge = '结构偏空 · 谨防洗盘';
           badgeCls = 'bg-rose-500/15 text-rose-300 ring-rose-500/35';
-          verdictText = `单从当前资金与筹码结构看，<strong class="text-rose-300">不宜盲目追多 ${sym}</strong>；散户高度扎堆做多而持仓维持高位，主力借势洗盘或继续向下承压的概率偏大。`;
-        } else {
+          conclusion = chg24h >= 1.5
+            ? `多头杠杆偏拥挤，一旦滞涨易触发连环止损，<strong class="text-rose-300">不宜高位追多</strong>。`
+            : `散户逆势抄底而空头加仓施压；若数据未明显改善，则<strong class="text-rose-300">不宜盲目抄底</strong>。`;
+        } else if (oiChg24h <= -2.0) {
           verdictBadge = '结构偏空 · 去杠杆中';
           badgeCls = 'bg-amber-500/15 text-amber-300 ring-amber-500/35';
-          verdictText = `${sym} 散户仍高度偏多，虽有部分持仓减仓释放压力，但在多空比明显回落前仍需防范二次下探。`;
+          conclusion = `多头正在减仓释放抛压，但散户拥挤度仍高，需等情绪出清后再看右侧信号。`;
+        } else {
+          verdictBadge = '结构偏空 · 警惕承压';
+          badgeCls = 'bg-rose-500/15 text-rose-300 ring-rose-500/35';
+          conclusion = `散户扎堆做多导致筹码偏重；在多空比有效回落前，<strong class="text-rose-300">不宜盲目追多</strong>。`;
         }
       } else if (Math.abs(Number(asset.change1d) || 0) >= (Number(state.thresholds.spikePct) || 25)) {
         verdictBadge = '情绪异动 · 观察确认';
         badgeCls = 'bg-amber-500/15 text-amber-300 ring-amber-500/35';
-        verdictText = `${sym} 近期多空比出现单周期剧烈波动，情绪拐点信号显现，建议结合接下来 1~2 根日线的持仓量变化确认主力真实意图。`;
+        conclusion = `多空比出现单周期剧烈拐点，建议结合接下来 1~2 根 K 线的持仓量变化确认主力方向。`;
       }
 
       return `
-        <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-slate-800/80">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 mb-2 border-b border-slate-800/80">
           <div class="flex items-center gap-2">
             <span class="inline-flex h-5 w-5 items-center justify-center rounded-md bg-sky-500/15 text-sky-300 text-[11px]">✦</span>
-            <span class="text-xs font-semibold text-white tracking-wide">${sym} 盘面结构解读</span>
-            <span class="text-[10px] text-slate-500">基于日线 · 价格 × 多空比 × 持仓量</span>
+            <span class="text-xs font-semibold text-white tracking-wide">${sym} 盘面解读</span>
           </div>
           <span class="inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${badgeCls}">${verdictBadge}</span>
         </div>
         <div class="space-y-1.5 text-[11.5px] leading-relaxed text-slate-300">
-          <p><span class="text-amber-300/90 font-semibold mr-1.5">价格走势</span>${priceText}</p>
-          <p><span class="text-sky-300/90 font-semibold mr-1.5">多空结构</span>${sentimentText}</p>
-          <p><span class="text-teal-300/90 font-semibold mr-1.5">持仓资金</span>${oiText}</p>
-          <p class="pt-1.5 mt-1.5 border-t border-slate-800/60 text-slate-200"><span class="text-white font-semibold mr-1.5">综合判断</span>${verdictText}</p>
+          <p><span class="text-sky-300 font-semibold mr-1">1）多空比：</span>${lsText}</p>
+          <p><span class="text-teal-300 font-semibold mr-1">2）持仓量：</span>${oiText}</p>
+          <p class="pt-1.5 mt-1 border-t border-slate-800/60 text-slate-200"><span class="text-amber-300 font-semibold mr-1">3）小结：</span>${formulaHtml}，${conclusion}</p>
         </div>
       `;
     }
