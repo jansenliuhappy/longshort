@@ -688,10 +688,35 @@ def merge_period_list(items: List[Tuple[str, Dict[str, Any], float]]) -> Optiona
         blended_ls = base_hist["ls"]
 
     base_labels = base_hist["labels"]
-    oi_maps = [d["hist"].get("oiMap", {}) for _, d, _ in valid if isinstance(d["hist"].get("oiMap"), dict) and d["hist"].get("oiMap")]
+    n_bars = len(base_labels)
+    per_venue_oi = []
+    for _, d, oi_now in valid:
+        omap = d["hist"].get("oiMap", {})
+        if not isinstance(omap, dict) or not omap:
+            if oi_now > 0:
+                per_venue_oi.append([float(oi_now)] * n_bars)
+            continue
+        # 先找出该交易所在 base_labels 中首个与最后一个真实历史值，避免最新一根因交易所延迟或 OKX 100根上限导致断崖暴跌
+        raw_vals = [float(omap[lbl]) if omap.get(lbl, 0) > 0 else 0.0 for lbl in base_labels]
+        first_real = next((v for v in raw_vals if v > 0), float(oi_now) if oi_now > 0 else 0.0)
+        if first_real <= 0:
+            continue
+        aligned = []
+        last_real = first_real
+        for idx, v in enumerate(raw_vals):
+            if v > 0:
+                last_real = v
+                aligned.append(v)
+            elif idx == n_bars - 1 and oi_now > 0:
+                # 最新一根尚未出历史快照时，用该所实时 OI 补齐，避免只剩单所造成 -80% 假暴跌
+                aligned.append(float(oi_now))
+            else:
+                aligned.append(last_real)
+        per_venue_oi.append(aligned)
+
     blended_oi = []
-    for lbl in base_labels:
-        s_val = sum(float(m[lbl]) for m in oi_maps if m.get(lbl, 0) > 0)
+    for i in range(n_bars):
+        s_val = sum(arr[i] for arr in per_venue_oi)
         blended_oi.append(round(s_val, 2))
     real_pairs = [v for v in blended_oi if v > 0]
     if len(real_pairs) >= 2 and real_pairs[-2] > 0:
