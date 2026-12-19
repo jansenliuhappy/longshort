@@ -265,10 +265,11 @@
 
         <!-- Panel 1: Price Only -->
         <div class="px-3 pt-1.5 pb-1">
-          <div class="flex items-center gap-2 mb-0.5 px-0.5">
+          <div class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 mb-0.5 px-0.5">
             <span class="inline-flex items-center gap-1.5 text-[10px] font-semibold tracking-wide text-amber-300/90">
               <span class="h-1.5 w-1.5 rounded-full bg-amber-400"></span>价格走势
             </span>
+            <span id="priceLatestVal" class="text-[11px] font-mono-num font-semibold text-amber-300"></span>
             <span id="priceRangeBadge" class="text-[10px] font-mono-num text-slate-400"></span>
           </div>
           <div class="h-32 sm:h-36 w-full">
@@ -276,12 +277,13 @@
           </div>
         </div>
 
-        <!-- Panel 2: Long/Short Ratio Only (with threshold reference lines) -->
+        <!-- Panel 2: Long/Short Ratio Only -->
         <div class="px-3 pt-1.5 pb-1">
-          <div class="flex items-center gap-2 mb-0.5 px-0.5">
+          <div class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 mb-0.5 px-0.5">
             <span class="inline-flex items-center gap-1.5 text-[10px] font-semibold tracking-wide text-sky-300/90">
               <span class="h-1.5 w-1.5 rounded-full bg-sky-400"></span>做多人数/做空人数
             </span>
+            <span id="lsLatestVal" class="text-[11px] font-mono-num text-slate-400"></span>
           </div>
           <div class="h-[148px] sm:h-[166px] w-full">
             <canvas id="trendChart"></canvas>
@@ -290,12 +292,13 @@
 
         <!-- Panel 3: Open Interest Bars -->
         <div class="px-3 pt-1.5 pb-1.5">
-          <div class="flex items-center gap-2 mb-0.5 px-0.5">
+          <div class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 mb-0.5 px-0.5">
             <span class="inline-flex items-center gap-1.5 text-[10px] font-semibold tracking-wide text-teal-300/90">
-              <span class="h-1.5 w-1.5 rounded-full bg-teal-400"></span>币圈期货持仓量变化
+              <span class="h-1.5 w-1.5 rounded-full bg-teal-400"></span>币圈期货持仓量
             </span>
+            <span id="oiLatestVal" class="text-[11px] font-mono-num text-slate-400"></span>
           </div>
-          <div class="h-20 sm:h-24 w-full">
+          <div class="h-24 sm:h-28 w-full">
             <canvas id="oiChart"></canvas>
           </div>
         </div>
@@ -859,82 +862,258 @@
 
 
     const liveShortTfCache = new Map();
+    const liveShortTfInFlight = new Set();
+    const SHORT_TF_TTL_MS = 3 * 60 * 1000;
+    const PROXY_BASE = 'https://longshort-olive.vercel.app';
+
+    function fmtShortTfLabel(ms, stepMs) {
+      const aligned = Math.floor(Number(ms) / stepMs) * stepMs;
+      const d = new Date(aligned);
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mi = String(d.getMinutes()).padStart(2, '0');
+      return `${mm}-${dd} ${hh}:${mi}`;
+    }
+
+    function proxyUrl(apiPath, endpointPath, params) {
+      const qs = new URLSearchParams({ path: endpointPath, ...params });
+      return `${PROXY_BASE}${apiPath}?${qs.toString()}`;
+    }
+
+    async function fetchBinanceShortTf(sym, tf, stepMs, limit = 48) {
+      try {
+        const [rLs, rKl, rOi] = await Promise.all([
+          fetch(proxyUrl('/api/binance', '/futures/data/globalLongShortAccountRatio', { symbol: sym, period: tf, limit: String(limit) })),
+          fetch(proxyUrl('/api/binance', '/fapi/v1/klines', { symbol: sym, interval: tf, limit: String(limit) })),
+          fetch(proxyUrl('/api/binance', '/futures/data/openInterestHist', { symbol: sym, period: tf, limit: String(limit) }))
+        ]);
+        const jLs = rLs.ok ? await rLs.json() : null;
+        if (!Array.isArray(jLs) || jLs.length < 2) return null;
+        const jKl = rKl.ok ? await rKl.json() : null;
+        const jOi = rOi.ok ? await rOi.json() : null;
+
+        const labels = [];
+        const lsMap = {};
+        for (const x of jLs) {
+          const ts = Number(x.timestamp);
+          const v = Number(x.longShortRatio);
+          if (!Number.isFinite(ts) || !Number.isFinite(v) || v <= 0) continue;
+          const lbl = fmtShortTfLabel(ts, stepMs);
+          if (!(lbl in lsMap)) labels.push(lbl);
+          lsMap[lbl] = Number(v.toFixed(4));
+        }
+        if (labels.length < 2) return null;
+
+        const priceMap = {};
+        if (Array.isArray(jKl)) {
+          for (const k of jKl) {
+            const ts = Number(k[0]), close = Number(k[4]);
+            if (Number.isFinite(ts) && Number.isFinite(close) && close > 0) {
+              priceMap[fmtShortTfLabel(ts, stepMs)] = close;
+            }
+          }
+        }
+        const oiMap = {};
+        if (Array.isArray(jOi)) {
+          for (const x of jOi) {
+            const ts = Number(x.timestamp), ov = Number(x.sumOpenInterestValue);
+            if (Number.isFinite(ts) && Number.isFinite(ov) && ov > 0) {
+              oiMap[fmtShortTfLabel(ts, stepMs)] = ov;
+            }
+          }
+        }
+        return { venue: 'binance', labels, lsMap, priceMap, oiMap };
+      } catch (e) {
+        return null;
+      }
+    }
+
+    async function fetchBybitShortTf(sym, tf, stepMs, fallbackPrice, limit = 48) {
+      const byPeriod = tf === '15m' ? '15min' : '5min';
+      const byInt = tf === '15m' ? '15' : '5';
+      try {
+        const [rLs, rKl, rOi] = await Promise.all([
+          fetch(proxyUrl('/api/bybit', '/v5/market/account-ratio', { category: 'linear', symbol: sym, period: byPeriod, limit: String(limit) })),
+          fetch(proxyUrl('/api/bybit', '/v5/market/kline', { category: 'linear', symbol: sym, interval: byInt, limit: String(limit) })),
+          fetch(proxyUrl('/api/bybit', '/v5/market/open-interest', { category: 'linear', symbol: sym, intervalTime: byPeriod, limit: String(limit) }))
+        ]);
+        const jLs = rLs.ok ? await rLs.json() : null;
+        const rawLs = jLs && jLs.retCode === 0 && jLs.result && Array.isArray(jLs.result.list) ? jLs.result.list : [];
+        if (rawLs.length < 2) return null;
+        const jKl = rKl.ok ? await rKl.json() : null;
+        const jOi = rOi.ok ? await rOi.json() : null;
+
+        const labels = [];
+        const lsMap = {};
+        for (const x of [...rawLs].reverse()) {
+          const ts = Number(x.timestamp);
+          const buy = Number(x.buyRatio), sell = Math.max(0.001, Number(x.sellRatio));
+          if (!Number.isFinite(ts) || !Number.isFinite(buy)) continue;
+          const lbl = fmtShortTfLabel(ts, stepMs);
+          if (!(lbl in lsMap)) labels.push(lbl);
+          lsMap[lbl] = Number((buy / sell).toFixed(4));
+        }
+        if (labels.length < 2) return null;
+
+        const priceMap = {};
+        const rawKl = jKl && jKl.retCode === 0 && jKl.result && Array.isArray(jKl.result.list) ? jKl.result.list : [];
+        for (const k of [...rawKl].reverse()) {
+          const ts = Number(k[0]), close = Number(k[4]);
+          if (Number.isFinite(ts) && Number.isFinite(close) && close > 0) {
+            priceMap[fmtShortTfLabel(ts, stepMs)] = close;
+          }
+        }
+
+        const oiMap = {};
+        const rawOi = jOi && jOi.retCode === 0 && jOi.result && Array.isArray(jOi.result.list) ? jOi.result.list : [];
+        for (const x of [...rawOi].reverse()) {
+          const ts = Number(x.timestamp), coins = Number(x.openInterest);
+          if (Number.isFinite(ts) && Number.isFinite(coins) && coins > 0) {
+            const lbl = fmtShortTfLabel(ts, stepMs);
+            const px = priceMap[lbl] || fallbackPrice || 0;
+            if (px > 0) oiMap[lbl] = coins * px;
+          }
+        }
+        return { venue: 'bybit', labels, lsMap, priceMap, oiMap };
+      } catch (e) {
+        return null;
+      }
+    }
+
     async function ensureShortTimeframeLoaded(asset, tf) {
       if (!asset || (tf !== '15m' && tf !== '5m')) return;
-      if (asset[`hist${tf}`] && Array.isArray(asset[`hist${tf}`].ls) && asset[`hist${tf}`].ls.length >= 2) return;
       const cacheKey = `${asset.symbol}_${tf}`;
-      if (liveShortTfCache.has(cacheKey)) {
-        const cached = liveShortTfCache.get(cacheKey);
-        if (cached) {
-          asset[`lsRatio${tf}`] = cached.lsRatio;
-          asset[`change${tf}`] = cached.change;
-          asset[`hist${tf}`] = cached.hist;
+      const cached = liveShortTfCache.get(cacheKey);
+      if (cached && (Date.now() - cached.ts) < SHORT_TF_TTL_MS) {
+        if (!asset[`hist${tf}`] || asset[`hist${tf}`] !== cached.data.hist) {
+          asset[`lsRatio${tf}`] = cached.data.lsRatio;
+          asset[`change${tf}`] = cached.data.change;
+          asset[`oiChange${tf}`] = cached.data.oiChange;
+          asset[`hist${tf}`] = cached.data.hist;
         }
         return;
       }
-      const sym = asset.symbol;
-      const okxId = asset.okxId || `${sym.replace('USDT', '')}-USDT-SWAP`;
-      const byPeriod = tf === '15m' ? '15min' : '5min';
-      const byInt = tf === '15m' ? '15' : '5';
-      const okxBar = tf === '15m' ? '15m' : '5m';
-      let result = null;
-      // 1) Try OKX public CORS API first (instant, no proxy needed)
-      try {
-        const [rLs, rKl] = await Promise.all([
-          fetch(`https://www.okx.com/api/v5/rubik/stat/contracts/long-short-account-ratio-contract?instId=${encodeURIComponent(okxId)}&period=${okxBar}&limit=14`),
-          fetch(`https://www.okx.com/api/v5/market/candles?instId=${encodeURIComponent(okxId)}&bar=${okxBar}&limit=14`)
-        ]);
-        const jLs = rLs.ok ? await rLs.json() : null;
-        const jKl = rKl.ok ? await rKl.json() : null;
-        if (jLs && jLs.code === '0' && Array.isArray(jLs.data) && jLs.data.length >= 2) {
-          const rows = [...jLs.data].reverse();
-          const ls = rows.map(x => Number(Number(x[1]).toFixed(2)));
-          const labels = rows.map(x => {
-            const d = new Date(Number(x[0]));
-            return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
-          });
-          let price = rows.map(() => Number(asset.price) || 0);
-          if (jKl && jKl.code === '0' && Array.isArray(jKl.data) && jKl.data.length === rows.length) {
-            price = [...jKl.data].reverse().map(k => Number(k[4]));
-          }
-          const last = ls[ls.length - 1], prev = ls[ls.length - 2];
-          result = { lsRatio: last, change: prev > 0 ? Number(((last - prev) / prev * 100).toFixed(1)) : 0, hist: { labels, ls, price } };
-        }
-      } catch (e) {}
+      if (liveShortTfInFlight.has(cacheKey)) return;
+      liveShortTfInFlight.add(cacheKey);
 
-      // 2) Fallback: Vercel Tokyo Bybit proxy
-      if (!result) {
-        try {
-          const [rLs, rKl] = await Promise.all([
-            fetch(`https://longshort-olive.vercel.app/api/bybit?path=${encodeURIComponent(`/v5/market/account-ratio?category=linear&symbol=${sym}&period=${byPeriod}&limit=14`)}`),
-            fetch(`https://longshort-olive.vercel.app/api/bybit?path=${encodeURIComponent(`/v5/market/kline?category=linear&symbol=${sym}&interval=${byInt}&limit=14`)}`)
-          ]);
-          const jLs = rLs.ok ? await rLs.json() : null;
-          const jKl = rKl.ok ? await rKl.json() : null;
-          const raw = jLs && jLs.retCode === 0 && jLs.result && Array.isArray(jLs.result.list) ? jLs.result.list : [];
-          if (raw.length >= 2) {
-            const rows = [...raw].reverse();
-            const ls = rows.map(x => Number((Number(x.buyRatio) / Math.max(0.001, Number(x.sellRatio))).toFixed(2)));
-            const labels = rows.map(x => {
-              const d = new Date(Number(x.timestamp));
-              return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
-            });
-            const kRaw = jKl && jKl.retCode === 0 && jKl.result && Array.isArray(jKl.result.list) ? jKl.result.list : [];
-            const price = kRaw.length === rows.length ? [...kRaw].reverse().map(k => Number(k[4])) : rows.map(() => Number(asset.price) || 0);
-            const last = ls[ls.length - 1], prev = ls[ls.length - 2];
-            result = { lsRatio: last, change: prev > 0 ? Number(((last - prev) / prev * 100).toFixed(1)) : 0, hist: { labels, ls, price } };
-          }
-        } catch (e) {}
+      const hudEl = document.getElementById('unifiedChartHud');
+      if (hudEl && state.selectedSymbol === asset.symbol && state.timeframe === tf && !asset[`hist${tf}`]) {
+        hudEl.innerHTML = `<span class="text-sky-300">正在加载 ${tf} 实时 K 线与持仓数据...</span>`;
       }
 
-      liveShortTfCache.set(cacheKey, result);
-      if (result) {
-        asset[`lsRatio${tf}`] = result.lsRatio;
-        asset[`change${tf}`] = result.change;
-        asset[`hist${tf}`] = result.hist;
-        if (state.selectedSymbol === asset.symbol && state.timeframe === tf) {
-          renderDetail(asset);
+      const sym = asset.symbol;
+      const stepMs = tf === '15m' ? 15 * 60 * 1000 : 5 * 60 * 1000;
+      const hasVenueMap = asset.venues && typeof asset.venues === 'object' && Object.keys(asset.venues).length > 0;
+      const tryBinance = !hasVenueMap || Boolean(asset.venues.binance);
+      const tryBybit = !hasVenueMap || Boolean(asset.venues.bybit);
+
+      try {
+        const [bnRes, byRes] = await Promise.all([
+          tryBinance ? fetchBinanceShortTf(sym, tf, stepMs, 48) : Promise.resolve(null),
+          tryBybit ? fetchBybitShortTf(sym, tf, stepMs, Number(asset.price) || 0, 48) : Promise.resolve(null)
+        ]);
+
+        const venuesData = [bnRes, byRes].filter(Boolean);
+        let result = null;
+
+        if (venuesData.length > 0) {
+          // Prefer Binance timeline when available (largest OI), else longest timeline
+          const primary = bnRes && bnRes.labels.length >= 2
+            ? bnRes
+            : venuesData.reduce((a, b) => (b.labels.length > a.labels.length ? b : a));
+          const baseLabels = primary.labels;
+
+          // Align each venue's OI & L/S smoothly (no zero-drop cliff on lagging last bar)
+          const alignedVenues = venuesData.map(vd => {
+            const vMeta = asset.venues && asset.venues[vd.venue];
+            const liveOi = Number(vMeta && vMeta.oiUsd) || 0;
+            const firstRealOi = baseLabels.map(l => vd.oiMap[l]).find(v => Number.isFinite(v) && v > 0) || liveOi;
+            let lastOi = firstRealOi;
+            const oiSeries = baseLabels.map((l, idx) => {
+              const raw = vd.oiMap[l];
+              if (Number.isFinite(raw) && raw > 0) {
+                lastOi = raw;
+                return raw;
+              }
+              if (idx === baseLabels.length - 1 && liveOi > 0) return liveOi;
+              return lastOi;
+            });
+            const firstRealLs = baseLabels.map(l => vd.lsMap[l]).find(v => Number.isFinite(v) && v > 0) || 1;
+            let lastLs = firstRealLs;
+            const lsSeries = baseLabels.map(l => {
+              const raw = vd.lsMap[l];
+              if (Number.isFinite(raw) && raw > 0) {
+                lastLs = raw;
+                return raw;
+              }
+              return lastLs;
+            });
+            return { venue: vd.venue, weight: liveOi > 0 ? liveOi : (firstRealOi || 1), oiSeries, lsSeries, priceMap: vd.priceMap };
+          });
+
+          // If OKX exists in asset.venues, preserve its OI baseline so total OI stays consistent with 1D/4H/1H
+          const okxBaselineOi = (asset.venues && asset.venues.okx && Number(asset.venues.okx.oiUsd) > 0)
+            ? Number(asset.venues.okx.oiUsd)
+            : 0;
+
+          const mergedLs = [];
+          const mergedOi = [];
+          const mergedPrice = [];
+          let lastPx = Number(asset.price) || 0;
+          for (const l of baseLabels) {
+            const p0 = primary.priceMap[l] || (venuesData[0] && venuesData[0].priceMap[l]);
+            if (Number.isFinite(p0) && p0 > 0) { lastPx = p0; break; }
+          }
+
+          for (let i = 0; i < baseLabels.length; i++) {
+            const lbl = baseLabels[i];
+            let wSum = 0, lsNum = 0, oiSum = okxBaselineOi;
+            for (const av of alignedVenues) {
+              const w = av.oiSeries[i] > 0 ? av.oiSeries[i] : av.weight;
+              wSum += w;
+              lsNum += av.lsSeries[i] * w;
+              oiSum += av.oiSeries[i];
+            }
+            mergedLs.push(Number((wSum > 0 ? lsNum / wSum : 1).toFixed(2)));
+            mergedOi.push(Number(oiSum.toFixed(2)));
+
+            let px = primary.priceMap[lbl];
+            if (!Number.isFinite(px) || px <= 0) {
+              for (const av of alignedVenues) {
+                if (Number.isFinite(av.priceMap[lbl]) && av.priceMap[lbl] > 0) { px = av.priceMap[lbl]; break; }
+              }
+            }
+            if (Number.isFinite(px) && px > 0) lastPx = px;
+            mergedPrice.push(Number(lastPx.toFixed(4)));
+          }
+
+          const lastLs = mergedLs[mergedLs.length - 1];
+          const prevLs = mergedLs[mergedLs.length - 2];
+          const lastOi = mergedOi[mergedOi.length - 1];
+          const prevOi = mergedOi[mergedOi.length - 2];
+          result = {
+            lsRatio: lastLs,
+            change: prevLs > 0 ? Number(((lastLs - prevLs) / prevLs * 100).toFixed(1)) : 0,
+            oiChange: prevOi > 0 ? Number(((lastOi - prevOi) / prevOi * 100).toFixed(1)) : 0,
+            hist: { labels: baseLabels, ls: mergedLs, price: mergedPrice, oi: mergedOi }
+          };
         }
+
+        if (result) {
+          liveShortTfCache.set(cacheKey, { ts: Date.now(), data: result });
+          asset[`lsRatio${tf}`] = result.lsRatio;
+          asset[`change${tf}`] = result.change;
+          asset[`oiChange${tf}`] = result.oiChange;
+          asset[`hist${tf}`] = result.hist;
+          if (state.selectedSymbol === asset.symbol && state.timeframe === tf) {
+            renderDetail(asset);
+          }
+        } else if (hudEl && state.selectedSymbol === asset.symbol && state.timeframe === tf) {
+          updateStripSummaries(-1);
+        }
+      } finally {
+        liveShortTfInFlight.delete(cacheKey);
       }
     }
 
@@ -1031,6 +1210,23 @@
         } else {
           rangeEl.textContent = '';
         }
+      }
+
+      const priceLatestEl = document.getElementById('priceLatestVal');
+      if (priceLatestEl) {
+        priceLatestEl.textContent = formatPrice(syncCtxData.latestPrice);
+      }
+
+      const lsLatestEl = document.getElementById('lsLatestVal');
+      if (lsLatestEl) {
+        const latestPct = ratioToPercentages(syncCtxData.latestLs);
+        lsLatestEl.innerHTML = `<strong class="text-sky-300">${Number.isFinite(syncCtxData.latestLs) ? syncCtxData.latestLs.toFixed(2) : '--'}</strong> <span class="text-[10px]">(多 <span class="text-rose-300">${latestPct.longPct}%</span> / 空 <span class="text-emerald-300">${latestPct.shortPct}%</span>)</span>`;
+      }
+
+      const oiLatestEl = document.getElementById('oiLatestVal');
+      if (oiLatestEl) {
+        const latestOiChg = Number(syncCtxData.oiChg) || 0;
+        oiLatestEl.innerHTML = `<strong class="text-teal-300">${formatOi(syncCtxData.latestOi)}</strong> <span class="text-[10px] ${latestOiChg >= 0 ? 'text-teal-400' : 'text-slate-400'}">(${latestOiChg >= 0 ? '+' : ''}${latestOiChg.toFixed(1)}%)</span>`;
       }
 
       if (lsHintEl) {
@@ -1498,8 +1694,8 @@
       const oiMinVal = validOi.length ? Math.min(...validOi) : 0;
       const oiMaxVal = validOi.length ? Math.max(...validOi) : 1;
       const oiSpan = oiMaxVal - oiMinVal;
-      const oiYMin = oiSpan > 0 ? Math.max(0, oiMinVal - oiSpan * 0.25) : Math.max(0, oiMinVal * 0.85);
-      const oiYMax = oiSpan > 0 ? oiMaxVal + oiSpan * 0.15 : (oiMaxVal * 1.15 || 1);
+      const oiYMin = oiSpan > 0 ? Math.max(0, oiMinVal - oiSpan * 0.28) : Math.max(0, oiMinVal * 0.85);
+      const oiYMax = oiSpan > 0 ? oiMaxVal + oiSpan * 0.24 : (oiMaxVal * 1.2 || 1);
 
       if (oiChartInstance) oiChartInstance.destroy();
       oiChartInstance = new Chart(ctx, {
@@ -1514,7 +1710,7 @@
             maxBarThickness: 28
           }]
         },
-        plugins: [syncCrosshairPlugin],
+        plugins: [makeMinMaxPlugin('#2dd4bf', formatOi), syncCrosshairPlugin],
         options: {
           responsive: true,
           maintainAspectRatio: false,
