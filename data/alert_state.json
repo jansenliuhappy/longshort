@@ -16,7 +16,7 @@
       "INTCUSDT": 0.0,
       "CRCLUSDT": 1797468279.317265,
       "NVDAUSDT": 0.0,
-      "SOLUSDT": 1797655539.9657593
+      "KORUUSDT": 1797661347.7473023
     },
     "short": {
       "ANTUSDT": 0.0,
@@ -71,5 +71,20 @@
   "NVDAUSDT_SPIKE": 1797634823.6397202,
   "1000PEPEUSDT_SPIKE": 1797634823.6397202,
   "MUUSDT_SPIKE": 1797640133.9202921,
-  "LITUSDT_SPIKE": 1797604878.0444527
+  "LITUSDT_SPIKE": 1797604878.0444527,
+  "board_members": {
+    "long": [
+      "SOLUSDT",
+      "NVDAUSDT",
+      "GOOGLUSDT",
+      "CRCLUSDT",
+      "INTCUSDT",
+      "KORUUSDT"
+    ],
+    "short": [
+      "ANTUSDT",
+      "PIEVERSEUSDT",
+      "FIGHTUSDT"
+    ]
+  }
 }
