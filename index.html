@@ -1360,16 +1360,42 @@
       const lsHintEl = document.getElementById('lsRefHint');
 
       const hasIdx = idx >= 0 && idx < syncCtxData.labels.length;
-      const dateStr = hasIdx ? syncCtxData.labels[idx] : (syncCtxData.labels[syncCtxData.labels.length - 1] || '');
+      const lastIdx = syncCtxData.labels.length - 1;
+      const rawDateStr = hasIdx ? syncCtxData.labels[idx] : (syncCtxData.labels[lastIdx] || '');
+      let cutoffTimeStr = '';
+      if (state.updatedAt) {
+        const ud = new Date(state.updatedAt);
+        if (!Number.isNaN(ud.getTime())) {
+          const mm = String(ud.getMonth() + 1).padStart(2, '0');
+          const dd = String(ud.getDate()).padStart(2, '0');
+          const hh = String(ud.getHours()).padStart(2, '0');
+          const mi = String(ud.getMinutes()).padStart(2, '0');
+          cutoffTimeStr = `${mm}-${dd} ${hh}:${mi}`;
+        }
+      }
+      let dateStr = rawDateStr;
+      if (!hasIdx) {
+        dateStr = (rawDateStr && rawDateStr.includes(':')) ? rawDateStr : (cutoffTimeStr || rawDateStr);
+      } else if (idx === lastIdx && rawDateStr && !rawDateStr.includes(':') && cutoffTimeStr) {
+        dateStr = cutoffTimeStr;
+      }
+
       const pv = hasIdx ? Number(syncCtxData.price[idx]) : syncCtxData.latestPrice;
       const lv = hasIdx ? Number(syncCtxData.ls[idx]) : syncCtxData.latestLs;
       const ov = hasIdx ? Number(syncCtxData.oi[idx]) : syncCtxData.latestOi;
       const pct = ratioToPercentages(lv);
 
+      let latestPriceChg = null;
+      if (lastIdx > 0 && Number(syncCtxData.price[lastIdx - 1]) > 0) {
+        latestPriceChg = (syncCtxData.latestPrice - Number(syncCtxData.price[lastIdx - 1])) / Number(syncCtxData.price[lastIdx - 1]) * 100;
+      }
+
       let pChgStr = '';
       if (hasIdx && idx > 0 && Number(syncCtxData.price[idx - 1]) > 0) {
         const dp = (pv - Number(syncCtxData.price[idx - 1])) / Number(syncCtxData.price[idx - 1]) * 100;
         pChgStr = ` <span class="${dp >= 0 ? 'text-emerald-400' : 'text-rose-400'}">(${dp >= 0 ? '+' : ''}${dp.toFixed(1)}%)</span>`;
+      } else if (!hasIdx && latestPriceChg !== null) {
+        pChgStr = ` <span class="${latestPriceChg >= 0 ? 'text-emerald-400' : 'text-rose-400'}">(${latestPriceChg >= 0 ? '+' : ''}${latestPriceChg.toFixed(1)}%)</span>`;
       }
 
       let oiChg = syncCtxData.oiChg;
@@ -1379,7 +1405,7 @@
 
       if (hudEl) {
         const dateChip = dateStr
-          ? `<span class="rounded bg-slate-800/90 px-1.5 py-0.5 text-[10px] font-semibold text-slate-300">${hasIdx ? dateStr : '最新 ' + dateStr}</span>`
+          ? `<span class="rounded bg-slate-800/90 px-1.5 py-0.5 text-[10px] font-semibold text-slate-300">${hasIdx ? dateStr : '截止 ' + dateStr}</span>`
           : '';
         hudEl.innerHTML = [
           dateChip,
@@ -1393,7 +1419,10 @@
 
       const priceLatestEl = document.getElementById('priceLatestVal');
       if (priceLatestEl) {
-        priceLatestEl.textContent = formatPrice(syncCtxData.latestPrice);
+        const chgHtml = latestPriceChg !== null
+          ? ` <span class="text-[10px] font-normal ${latestPriceChg >= 0 ? 'text-emerald-400' : 'text-rose-400'}">(${latestPriceChg >= 0 ? '+' : ''}${latestPriceChg.toFixed(1)}%)</span>`
+          : '';
+        priceLatestEl.innerHTML = `<strong class="text-amber-300">${formatPrice(syncCtxData.latestPrice)}</strong>${chgHtml}`;
       }
 
       const lsLatestEl = document.getElementById('lsLatestVal');
@@ -1948,6 +1977,7 @@
         const list = Array.isArray(snap) ? snap : (Array.isArray(snap.assets) ? snap.assets : []);
         if (list.length === 0) throw new Error('Empty snapshot');
         state.assets = list;
+        state.updatedAt = snap.updatedAt || null;
         const updatedText = snap.updatedAt ? new Date(snap.updatedAt).toLocaleString() : '刚刚';
         const bCount = snap.binanceCount ?? list.filter(x => (x.source || '').includes('Binance')).length;
         const oCount = snap.okxCount ?? list.filter(x => (x.source || '').includes('OKX')).length;
