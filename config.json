@@ -9,9 +9,14 @@
   "thresholds": {
     "longMax": 3.0,
     "shortMin": 0.6,
-    "spikePct": 25.0,
+    "spikePct": 20.0,
     "minOiUsd": 50000000,
-    "cooldownHours": 2
+    "cooldownHours": 2,
+    "surgeCooldownHours": {
+      "1h": 2,
+      "4h": 4,
+      "1d": 12
+    }
   },
   "exclude_non_equity_tradfi": [
     "XAU",

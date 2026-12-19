@@ -980,6 +980,7 @@ def should_send_alert(state: Dict[str, float], key: str, cooldown_hours: float, 
 
 def send_feishu(webhook_url: str, title: str, lines: List[str], is_urgent: bool = False, template: Optional[str] = None) -> None:
     if not webhook_url:
+        print("[Feishu] 跳过推送：未检测到环境变量 FEISHU_WEBHOOK")
         return
     payload = {
         "msg_type": "interactive",
@@ -992,7 +993,13 @@ def send_feishu(webhook_url: str, title: str, lines: List[str], is_urgent: bool 
         },
     }
     r = SESSION.post(webhook_url, json=payload, timeout=HTTP_TIMEOUT)
-    print(f"[Feishu] status={r.status_code}")
+    try:
+        body = r.json()
+        code = body.get("code", body.get("StatusCode"))
+        msg = body.get("msg", body.get("StatusMessage", ""))
+        print(f"[Feishu] status={r.status_code} code={code} msg={msg}")
+    except Exception:
+        print(f"[Feishu] status={r.status_code} body={r.text[:200]}")
 
 
 def send_wecom(webhook_url: str, title: str, lines: List[str]) -> None:
@@ -1160,125 +1167,134 @@ def main() -> None:
     if is_weekend_quiet:
         print("美股周末休市静默时段：仅静默股票/ETF 告警，加密货币保持 7×24 全天候监控。")
 
-    feishu_url = os.getenv("FEISHU_WEBHOOK", "")
-    wecom_url = os.getenv("WECOM_WEBHOOK", "")
-    cooldown = cfg.get("thresholds", {}).get("cooldownHours", 2)
+    feishu_url = (os.getenv("FEISHU_WEBHOOK") or "").strip()
+    wecom_url = (os.getenv("WECOM_WEBHOOK") or "").strip()
     tf = cfg.get("timeframe", "1d").lower()
-
     dashboard_base = "https://jansenliuhappy.github.io/longshort/"
     t_cfg = cfg.get("thresholds", {})
-    spike_pct = float(t_cfg.get("spikePct", 25.0))
-    l2_alerts, l1_alerts = [], []
+    surge_pct = float(t_cfg.get("spikePct", 20.0))
+    surge_cd_cfg = t_cfg.get("surgeCooldownHours") if isinstance(t_cfg.get("surgeCooldownHours"), dict) else {}
+    surge_cd_map = {
+        "1h": float(surge_cd_cfg.get("1h", 2)),
+        "4h": float(surge_cd_cfg.get("4h", 4)),
+        "1d": float(surge_cd_cfg.get("1d", 12)),
+    }
+
+    def fmt_oi_cn(v: float) -> str:
+        if v >= 1e8:
+            return f"${v / 1e8:.2f}亿"
+        if v >= 1e6:
+            return f"${v / 1e6:.1f}M"
+        return f"${v:,.0f}"
+
+    def short_sym(sym: str) -> str:
+        return sym[:-4] if sym.upper().endswith("USDT") else sym
+
+    # 1. 计算当前极值榜名单（散户做空主力做多 <= shortMin / 散户做多主力做空 >= longMax）
+    curr_long_syms: List[str] = []
+    curr_short_syms: List[str] = []
+    rec_by_sym: Dict[str, Dict[str, Any]] = {}
     for r in records:
-        if is_weekend_quiet and r.get("assetClass") != "CRYPTO":
+        rec_by_sym[r["symbol"]] = r
+        ratio = r["lsRatio1d"] if tf == "1d" else r["lsRatio4h"]
+        if ratio >= long_max:
+            curr_long_syms.append(r["symbol"])
+        elif ratio <= short_min:
+            curr_short_syms.append(r["symbol"])
+
+    prev_board = state.get("board_members")
+    is_board_bootstrap = not isinstance(prev_board, dict)
+    prev_long_set = set(prev_board.get("long", [])) if isinstance(prev_board, dict) else set()
+    prev_short_set = set(prev_board.get("short", [])) if isinstance(prev_board, dict) else set()
+
+    fresh_long_syms = [] if is_board_bootstrap else [s for s in curr_long_syms if s not in prev_long_set]
+    fresh_short_syms = [] if is_board_bootstrap else [s for s in curr_short_syms if s not in prev_short_set]
+    state["board_members"] = {"long": curr_long_syms, "short": curr_short_syms}
+
+    # 2. 推送类型一：新进极值榜
+    board_new_alerts: List[str] = []
+    for sym, side_tag in [(s, "散户做空，主力做多") for s in fresh_short_syms] + [(s, "散户做多，主力做空") for s in fresh_long_syms]:
+        r = rec_by_sym.get(sym)
+        if not r or (is_weekend_quiet and r.get("assetClass") != "CRYPTO"):
             continue
         ratio = r["lsRatio1d"] if tf == "1d" else r["lsRatio4h"]
         chg = r["change1d"] if tf == "1d" else r["change4h"]
         lp = r.get("longPct1d", r["longPct4h"]) if tf == "1d" else r["longPct4h"]
         sp = r.get("shortPct1d", r["shortPct4h"]) if tf == "1d" else r["shortPct4h"]
+        oi_chg = float(r.get("oiChange1d", 0.0))
         link = f"{dashboard_base}?symbol={r['symbol']}&tf={tf}"
+        board_new_alerts.append(
+            f"- **[{side_tag}] {short_sym(r['symbol'])} ({r['name']})** | "
+            f"价格 ${r['price']:.2f} | 多空比 **{ratio:.2f}** ({chg:+.1f}% · 多 {lp}% / 空 {sp}%) | "
+            f"持仓量 **{fmt_oi_cn(r['oiUsd'])}** ({oi_chg:+.1f}%) · [看图]({link})"
+        )
 
-        over_long = ratio >= long_max
-        over_short = ratio <= short_min
-        is_l2 = over_long or over_short
-        is_spike = abs(chg) >= spike_pct
-
-        l2_key = f"{r['symbol']}_L2"
-        spike_key = f"{r['symbol']}_SPIKE"
-        sent_l2_now = False
-
-        if is_l2 and should_send_alert(state, l2_key, cooldown, now_ts):
-            base_label = "散户做多，主力做空" if over_long else "散户做空，主力做多"
-            label = f"{base_label} + 异动" if is_spike else base_label
-            l2_alerts.append(
-                f"- **{r['symbol']} ({r['name']})** [{label}] | "
-                f"做多/做空人数: **{ratio:.2f}** (多 {lp}% / 空 {sp}%) | "
-                f"变化: {chg:+.1f}% | 币圈期货持仓量: ${r['oiUsd']:,.0f} ({r['source']}) · [看图]({link})"
-            )
-            state[l2_key] = now_ts
-            sent_l2_now = True
-            if is_spike:
-                state[spike_key] = now_ts
-
-        # 独立异动冷却键：即使标的处于 L2 冷却期内，新跨过 ±spikePct 也会单独发橙色异动提示
-        if is_spike and not sent_l2_now and should_send_alert(state, spike_key, cooldown, now_ts):
-            spike_label = "单周期异动（L2 持仓中）" if is_l2 else "单周期异动"
-            l1_alerts.append(
-                f"- **{r['symbol']} ({r['name']})** [{spike_label}] | "
-                f"做多/做空人数: **{ratio:.2f}** (多 {lp}% / 空 {sp}%) | "
-                f"变化: {chg:+.1f}% | 币圈期货持仓量: ${r['oiUsd']:,.0f} ({r['source']}) · [看图]({link})"
-            )
-            state[spike_key] = now_ts
-
-    if l2_alerts:
-        title = f"🚨 [L2 极值告警] 美股/主流币全账户多空比越界 ({tf.upper()})"
+    if board_new_alerts:
+        title = f"🆕 [新进榜] 极值多空榜新增 {len(board_new_alerts)} 只标的"
         for fn in (
-            lambda: send_feishu(feishu_url, title, l2_alerts, is_urgent=True),
-            lambda: send_wecom(wecom_url, title, l2_alerts),
-            lambda: send_email(title, "<h3>L2 全账户多空人数比极值告警</h3><ul>" + "".join(f"<li>{x.lstrip('- ')}</li>" for x in l2_alerts) + "</ul>"),
+            lambda: send_feishu(feishu_url, title, board_new_alerts, is_urgent=False, template="blue"),
+            lambda: send_wecom(wecom_url, title, board_new_alerts),
+            lambda: send_email(title, "<h3>极值多空榜新进榜通知</h3><ul>" + "".join(f"<li>{x.lstrip('- ')}</li>" for x in board_new_alerts) + "</ul>"),
         ):
             try:
                 fn()
             except Exception as exc:
-                print(f"[Alert] L2 通知跳过或失败（不影响站点发布）: {exc}", file=sys.stderr)
+                print(f"[Alert] 新进榜通知跳过或失败（不影响站点发布）: {exc}", file=sys.stderr)
 
-    if l1_alerts:
-        title = f"⚡ [L1 异动提示] 美股/主流币全账户多空比陡变 ({tf.upper()})"
-        for fn in (
-            lambda: send_feishu(feishu_url, title, l1_alerts, is_urgent=False),
-            lambda: send_wecom(wecom_url, title, l1_alerts),
-        ):
-            try:
-                fn()
-            except Exception as exc:
-                print(f"[Alert] L1 通知跳过或失败（不影响站点发布）: {exc}", file=sys.stderr)
-
-    # Top 5 新进榜推送（不区分股票/ETF/加密，首次进入做多或做空 Top 5 即推送一次）
-    rec_by_sym = {r["symbol"]: r for r in records}
-    top5_new_alerts = []
-    for sym in fresh_top5_long_syms:
+    # 3. 推送类型二：在榜标的（含刚进榜与已在榜）持仓量或多空比在 1H / 4H / 1D 任一周期波动 >= 20%
+    board_surge_alerts: List[str] = []
+    board_union = [(s, "散户做空，主力做多") for s in curr_short_syms] + [(s, "散户做多，主力做空") for s in curr_long_syms]
+    for sym, side_tag in board_union:
         r = rec_by_sym.get(sym)
         if not r or (is_weekend_quiet and r.get("assetClass") != "CRYPTO"):
             continue
-        ratio = r["lsRatio1d"] if tf == "1d" else r["lsRatio4h"]
-        chg = r["change1d"] if tf == "1d" else r["change4h"]
-        lp = r.get("longPct1d", r["longPct4h"]) if tf == "1d" else r["longPct4h"]
-        sp = r.get("shortPct1d", r["shortPct4h"]) if tf == "1d" else r["shortPct4h"]
-        cls_label = "加密" if r.get("assetClass") == "CRYPTO" else ("ETF" if r.get("assetClass") == "ETF" else "股票")
-        top5_new_alerts.append(
-            f"- **[新进做多 Top5 · {cls_label}] {r['symbol']} ({r['name']})** | "
-            f"全账户多空比: **{ratio:.2f}** (多 {lp}% / 空 {sp}%) | "
-            f"变化: {chg:+.1f}% | 币圈期货持仓量: ${r['oiUsd']:,.0f} ({r['source']}) · [看图]({dashboard_base}?symbol={r['symbol']}&tf={tf})"
-        )
-    for sym in fresh_top5_short_syms:
-        r = rec_by_sym.get(sym)
-        if not r or (is_weekend_quiet and r.get("assetClass") != "CRYPTO"):
-            continue
-        ratio = r["lsRatio1d"] if tf == "1d" else r["lsRatio4h"]
-        chg = r["change1d"] if tf == "1d" else r["change4h"]
-        lp = r.get("longPct1d", r["longPct4h"]) if tf == "1d" else r["longPct4h"]
-        sp = r.get("shortPct1d", r["shortPct4h"]) if tf == "1d" else r["shortPct4h"]
-        cls_label = "加密" if r.get("assetClass") == "CRYPTO" else ("ETF" if r.get("assetClass") == "ETF" else "股票")
-        top5_new_alerts.append(
-            f"- **[新进做空 Top5 · {cls_label}] {r['symbol']} ({r['name']})** | "
-            f"全账户多空比: **{ratio:.2f}** (多 {lp}% / 空 {sp}%) | "
-            f"变化: {chg:+.1f}% | 币圈期货持仓量: ${r['oiUsd']:,.0f} ({r['source']}) · [看图]({dashboard_base}?symbol={r['symbol']}&tf={tf})"
-        )
+        hits: List[str] = []
+        hit_keys: List[str] = []
+        for p_tf, p_label in (("1h", "1H"), ("4h", "4H"), ("1d", "1D")):
+            cd_h = surge_cd_map[p_tf]
+            oi_val = float(r.get(f"oiChange{p_tf}", 0.0) or 0.0)
+            oi_key = f"{sym}_SURGE_OI_{p_tf}"
+            if abs(oi_val) >= surge_pct and should_send_alert(state, oi_key, cd_h, now_ts):
+                hits.append(f"{p_label}持仓量 {oi_val:+.1f}%")
+                hit_keys.append(oi_key)
+            ls_val = float(r.get(f"change{p_tf}", 0.0) or 0.0)
+            ls_key = f"{sym}_SURGE_LS_{p_tf}"
+            if abs(ls_val) >= surge_pct and should_send_alert(state, ls_key, cd_h, now_ts):
+                hits.append(f"{p_label}多空比 {ls_val:+.1f}%")
+                hit_keys.append(ls_key)
 
-    if top5_new_alerts:
-        title = f"🆕 [Top5 新进榜] 做多/做空拥挤榜出现新标的 ({tf.upper()})"
+        if hits:
+            for k in hit_keys:
+                state[k] = now_ts
+            ratio = r["lsRatio1d"] if tf == "1d" else r["lsRatio4h"]
+            lp = r.get("longPct1d", r["longPct4h"]) if tf == "1d" else r["longPct4h"]
+            sp = r.get("shortPct1d", r["shortPct4h"]) if tf == "1d" else r["shortPct4h"]
+            link = f"{dashboard_base}?symbol={r['symbol']}&tf={tf}"
+            board_surge_alerts.append(
+                f"- **[{side_tag}] {short_sym(r['symbol'])} ({r['name']})** | "
+                f"异动：**{' / '.join(hits)}** | "
+                f"现价 ${r['price']:.2f} | 多空比 {ratio:.2f} (多 {lp}% / 空 {sp}%) | "
+                f"持仓量 {fmt_oi_cn(r['oiUsd'])} · [看图]({link})"
+            )
+
+    if board_surge_alerts:
+        title = f"⚡ [在榜异动 ≥{surge_pct:.0f}%] {len(board_surge_alerts)} 只在榜标的持仓量/多空比大幅波动"
         for fn in (
-            lambda: send_feishu(feishu_url, title, top5_new_alerts, is_urgent=False, template="blue"),
-            lambda: send_wecom(wecom_url, title, top5_new_alerts),
-            lambda: send_email(title, "<h3>Top 5 新进榜通知（全市场股票/ETF/加密）</h3><ul>" + "".join(f"<li>{x.lstrip('- ')}</li>" for x in top5_new_alerts) + "</ul>"),
+            lambda: send_feishu(feishu_url, title, board_surge_alerts, is_urgent=True, template="orange"),
+            lambda: send_wecom(wecom_url, title, board_surge_alerts),
+            lambda: send_email(title, "<h3>在榜标的剧烈波动告警</h3><ul>" + "".join(f"<li>{x.lstrip('- ')}</li>" for x in board_surge_alerts) + "</ul>"),
         ):
             try:
                 fn()
             except Exception as exc:
-                print(f"[Alert] Top5 新进榜通知跳过或失败（不影响站点发布）: {exc}", file=sys.stderr)
+                print(f"[Alert] 在榜异动通知跳过或失败（不影响站点发布）: {exc}", file=sys.stderr)
 
     save_json(STATE_PATH, state)
-    print(f"检测完成：L2={len(l2_alerts)}, L1={len(l1_alerts)}, Top5新进榜={len(top5_new_alerts)}")
+    print(
+        f"检测完成：当前在榜(做空拥挤={len(curr_short_syms)}, 做多拥挤={len(curr_long_syms)}) | "
+        f"新进榜推送={len(board_new_alerts)} | 在榜波动≥{surge_pct:.0f}%推送={len(board_surge_alerts)} | "
+        f"FEISHU_WEBHOOK={'已配置' if feishu_url else '未配置'}"
+    )
 
 
 if __name__ == "__main__":
