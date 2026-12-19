@@ -1251,11 +1251,21 @@
         return `<strong class="font-mono-num ${cls}">${v >= 0 ? '+' : ''}${v.toFixed(1)}%</strong>`;
       };
 
-      // 1) 多空比：情绪拥挤度 + 价格对比 + 持续时间
+      // 1) 价格：过去一周 + 近 24 小时涨跌幅与阶段判断
+      const days7 = n - 1 - idx7;
+      const spanLabel = days7 >= 7 ? '过去一周' : `过去 ${days7} 天`;
+      let priceTone = '整体呈窄幅震荡格局';
+      if (chg7d >= 18 || chg24h >= 8) priceTone = '整体涨幅非常强劲，处于明显加速拉升阶段';
+      else if (chg7d >= 6 || chg24h >= 3) priceTone = '整体保持偏强上行节奏';
+      else if (chg7d <= -18 || chg24h <= -8) priceTone = '整体回撤幅度较大，处于明显加速下行阶段';
+      else if (chg7d <= -6 || chg24h <= -3) priceTone = '整体呈震荡走弱格局';
+      const priceText = `${spanLabel}涨跌幅 ${fmtPct(chg7d)}，近 24 小时 ${fmtPct(chg24h)}，${priceTone}。`;
+
+      // 2) 多空比：情绪拥挤度 + 价格对比 + 持续时间
       let lsText = '';
       if (isCrowdedShort || isLowZone) {
         const lead = chg7d >= 10 || chg24h >= 5
-          ? `虽然近一周价格涨了 ${fmtPct(chg7d)}，但散户仍在拥挤做空；`
+          ? `虽然价格涨了很多，但散户仍在拥挤做空；`
           : (chg7d <= -8 || chg24h <= -4 ? `价格回落过程中，散户仍在恐慌做空；` : `散户目前处于明显拥挤做空状态；`);
         lsText = `${lead}目前有 <strong class="font-mono-num text-emerald-300">${shortPctInt}%</strong> 的人在做空、<span class="font-mono-num text-rose-300">${longPctInt}%</span> 在做多（多空比 <strong class="font-mono-num text-emerald-300">${lsNow.toFixed(2)}</strong>）`;
 
@@ -1264,14 +1274,15 @@
         while (startIdx > 0 && Number.isFinite(lsArr[startIdx - 1]) && lsArr[startIdx - 1] <= bandHi) startIdx--;
         const streakDays = n - startIdx;
         if (streakDays >= 3) {
-          const avgShort = Math.round(lsArr.slice(startIdx).filter(Number.isFinite).reduce((s, v) => s + ratioToPercentages(v).shortPct, 0) / streakDays);
+          const validStreak = lsArr.slice(startIdx).filter(Number.isFinite);
+          const avgShort = validStreak.length ? Math.round(validStreak.reduce((s, v) => s + Number(ratioToPercentages(v).shortPct), 0) / validStreak.length) : shortPctInt;
           lsText += `；约 <strong class="font-mono-num text-slate-200">${avgShort}%</strong> 散户做空的低水位状态已维持 <strong class="text-emerald-300">${formatStreakHuman(streakDays)}</strong>（自 ${labels[startIdx]} 起），主力筹码一直未见撤离。`;
         } else {
           lsText += `。`;
         }
       } else if (isCrowdedLong || isHighZone) {
         const lead = chg7d <= -8 || chg24h <= -4
-          ? `虽然价格已有明显回撤（近一周 ${fmtPct(chg7d)}），但散户仍在扎堆抄底做多；`
+          ? `虽然价格已有明显回撤，但散户仍在扎堆抄底做多；`
           : (chg7d >= 10 || chg24h >= 5 ? `价格走高后散户追多情绪高涨；` : `散户目前处于明显拥挤做多状态；`);
         lsText = `${lead}目前有 <strong class="font-mono-num text-rose-300">${longPctInt}%</strong> 的人在做多、<span class="font-mono-num text-emerald-300">${shortPctInt}%</span> 在做空（多空比 <strong class="font-mono-num text-rose-300">${lsNow.toFixed(2)}</strong>）`;
 
@@ -1280,7 +1291,8 @@
         while (startIdx > 0 && Number.isFinite(lsArr[startIdx - 1]) && lsArr[startIdx - 1] >= bandLo) startIdx--;
         const streakDays = n - startIdx;
         if (streakDays >= 3) {
-          const avgLong = Math.round(lsArr.slice(startIdx).filter(Number.isFinite).reduce((s, v) => s + ratioToPercentages(v).longPct, 0) / streakDays);
+          const validStreak = lsArr.slice(startIdx).filter(Number.isFinite);
+          const avgLong = validStreak.length ? Math.round(validStreak.reduce((s, v) => s + Number(ratioToPercentages(v).longPct), 0) / validStreak.length) : longPctInt;
           lsText += `；约 <strong class="font-mono-num text-slate-200">${avgLong}%</strong> 散户做多的高水位已维持 <strong class="text-rose-300">${formatStreakHuman(streakDays)}</strong>（自 ${labels[startIdx]} 起），筹码偏重尚未出清。`;
         } else {
           lsText += `。`;
@@ -1382,9 +1394,10 @@
           <span class="inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${badgeCls}">${verdictBadge}</span>
         </div>
         <div class="space-y-1.5 text-[11.5px] leading-relaxed text-slate-300">
-          <p><span class="text-sky-300 font-semibold mr-1">1）多空比：</span>${lsText}</p>
-          <p><span class="text-teal-300 font-semibold mr-1">2）持仓量：</span>${oiText}</p>
-          <p class="pt-1.5 mt-1 border-t border-slate-800/60 text-slate-200"><span class="text-amber-300 font-semibold mr-1">3）小结：</span>${formulaHtml}，${conclusion}</p>
+          <p><span class="text-amber-300 font-semibold mr-1">1）价格：</span>${priceText}</p>
+          <p><span class="text-sky-300 font-semibold mr-1">2）多空比：</span>${lsText}</p>
+          <p><span class="text-teal-300 font-semibold mr-1">3）持仓量：</span>${oiText}</p>
+          <p class="pt-1.5 mt-1 border-t border-slate-800/60 text-slate-200"><span class="text-white font-semibold mr-1">4）小结：</span>${formulaHtml}，${conclusion}</p>
         </div>
       `;
     }
