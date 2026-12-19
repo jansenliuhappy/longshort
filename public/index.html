@@ -263,15 +263,21 @@
           <span class="text-slate-400">加载中...</span>
         </div>
 
-        <!-- Panel 1: Price Only -->
+        <!-- Panel 1: Price (US-style Candlestick / Line Toggle) -->
         <div class="px-3 pt-1.5 pb-1">
-          <div class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 mb-0.5 px-0.5">
-            <span class="inline-flex items-center gap-1.5 text-[10px] font-semibold tracking-wide text-amber-300/90">
-              <span class="h-1.5 w-1.5 rounded-full bg-amber-400"></span>价格
-            </span>
-            <span id="priceLatestVal" class="text-[11px] font-mono-num font-semibold text-amber-300"></span>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-0.5 px-0.5">
+            <div class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
+              <span class="inline-flex items-center gap-1.5 text-[10px] font-semibold tracking-wide text-amber-300/90">
+                <span class="h-1.5 w-1.5 rounded-full bg-amber-400"></span>价格
+              </span>
+              <span id="priceLatestVal" class="text-[11px] font-mono-num font-semibold text-amber-300"></span>
+            </div>
+            <div class="inline-flex items-center rounded-md border border-slate-800 bg-slate-900/80 p-0.5 text-[10px]">
+              <button type="button" id="btnPriceCandle" onclick="setPriceChartMode('candle')" class="rounded px-1.5 py-0.5 font-medium transition bg-slate-700/90 text-white">K线</button>
+              <button type="button" id="btnPriceLine" onclick="setPriceChartMode('line')" class="rounded px-1.5 py-0.5 font-medium transition text-slate-400 hover:text-slate-200">折线</button>
+            </div>
           </div>
-          <div class="h-32 sm:h-36 w-full">
+          <div class="h-36 sm:h-44 w-full">
             <canvas id="priceChart"></canvas>
           </div>
         </div>
@@ -455,6 +461,7 @@
     const state = {
       assets: [],
       timeframe: '1d', // Default to 1D daily chart
+      priceChartMode: 'candle', // 'candle' (US green-up/red-down) | 'line'
       selectedSymbol: '',
       oiFilterEnabled: true,
       quietMode: true,
@@ -906,11 +913,16 @@
         if (labels.length < 2) return null;
 
         const priceMap = {};
+        const ohlcMap = {};
         if (Array.isArray(jKl)) {
           for (const k of jKl) {
-            const ts = Number(k[0]), close = Number(k[4]);
+            const ts = Number(k[0]), o = Number(k[1]), h = Number(k[2]), l = Number(k[3]), close = Number(k[4]);
             if (Number.isFinite(ts) && Number.isFinite(close) && close > 0) {
-              priceMap[fmtShortTfLabel(ts, stepMs)] = close;
+              const lbl = fmtShortTfLabel(ts, stepMs);
+              priceMap[lbl] = close;
+              if (Number.isFinite(o) && Number.isFinite(h) && Number.isFinite(l)) {
+                ohlcMap[lbl] = [o, h, l, close];
+              }
             }
           }
         }
@@ -923,7 +935,7 @@
             }
           }
         }
-        return { venue: 'binance', labels, lsMap, priceMap, oiMap };
+        return { venue: 'binance', labels, lsMap, priceMap, ohlcMap, oiMap };
       } catch (e) {
         return null;
       }
@@ -957,11 +969,16 @@
         if (labels.length < 2) return null;
 
         const priceMap = {};
+        const ohlcMap = {};
         const rawKl = jKl && jKl.retCode === 0 && jKl.result && Array.isArray(jKl.result.list) ? jKl.result.list : [];
         for (const k of [...rawKl].reverse()) {
-          const ts = Number(k[0]), close = Number(k[4]);
+          const ts = Number(k[0]), o = Number(k[1]), h = Number(k[2]), l = Number(k[3]), close = Number(k[4]);
           if (Number.isFinite(ts) && Number.isFinite(close) && close > 0) {
-            priceMap[fmtShortTfLabel(ts, stepMs)] = close;
+            const lbl = fmtShortTfLabel(ts, stepMs);
+            priceMap[lbl] = close;
+            if (Number.isFinite(o) && Number.isFinite(h) && Number.isFinite(l)) {
+              ohlcMap[lbl] = [o, h, l, close];
+            }
           }
         }
 
@@ -975,7 +992,7 @@
             if (px > 0) oiMap[lbl] = coins * px;
           }
         }
-        return { venue: 'bybit', labels, lsMap, priceMap, oiMap };
+        return { venue: 'bybit', labels, lsMap, priceMap, ohlcMap, oiMap };
       } catch (e) {
         return null;
       }
@@ -1049,7 +1066,7 @@
               }
               return lastLs;
             });
-            return { venue: vd.venue, weight: liveOi > 0 ? liveOi : (firstRealOi || 1), oiSeries, lsSeries, priceMap: vd.priceMap };
+            return { venue: vd.venue, weight: liveOi > 0 ? liveOi : (firstRealOi || 1), oiSeries, lsSeries, priceMap: vd.priceMap, ohlcMap: vd.ohlcMap || {} };
           });
 
           // If OKX exists in asset.venues, preserve its OI baseline so total OI stays consistent with 1D/4H/1H
@@ -1060,6 +1077,7 @@
           const mergedLs = [];
           const mergedOi = [];
           const mergedPrice = [];
+          const mergedOhlc = [];
           let lastPx = Number(asset.price) || 0;
           for (const l of baseLabels) {
             const p0 = primary.priceMap[l] || (venuesData[0] && venuesData[0].priceMap[l]);
@@ -1085,7 +1103,15 @@
               }
             }
             if (Number.isFinite(px) && px > 0) lastPx = px;
-            mergedPrice.push(Number(lastPx.toFixed(4)));
+            const cVal = Number(lastPx.toFixed(4));
+            mergedPrice.push(cVal);
+            let barOhlc = primary.ohlcMap && primary.ohlcMap[lbl];
+            if (!barOhlc) {
+              for (const av of alignedVenues) {
+                if (av.ohlcMap && av.ohlcMap[lbl]) { barOhlc = av.ohlcMap[lbl]; break; }
+              }
+            }
+            mergedOhlc.push(barOhlc ? barOhlc.map(v => Number(Number(v).toFixed(4))) : [cVal, cVal, cVal, cVal]);
           }
 
           const lastLs = mergedLs[mergedLs.length - 1];
@@ -1096,7 +1122,7 @@
             lsRatio: lastLs,
             change: prevLs > 0 ? Number(((lastLs - prevLs) / prevLs * 100).toFixed(1)) : 0,
             oiChange: prevOi > 0 ? Number(((lastOi - prevOi) / prevOi * 100).toFixed(1)) : 0,
-            hist: { labels: baseLabels, ls: mergedLs, price: mergedPrice, oi: mergedOi }
+            hist: { labels: baseLabels, ls: mergedLs, price: mergedPrice, ohlc: mergedOhlc, oi: mergedOi }
           };
         }
 
@@ -1115,6 +1141,52 @@
       } finally {
         liveShortTfInFlight.delete(cacheKey);
       }
+    }
+
+    function getRolling24hStats(asset) {
+      const pNow = Number(asset.price) || 0;
+      const oiNow = Number(asset.oiUsd) || 0;
+      let priceChg24h = null;
+      let oiDelta24h = null;
+      let oiChg24h = null;
+
+      // Prefer 1H history (exact 24 hours ago = index len - 25)
+      const h1 = asset.hist1h;
+      if (h1 && Array.isArray(h1.price) && h1.price.length >= 25) {
+        const p24 = Number(h1.price[h1.price.length - 25]);
+        if (Number.isFinite(p24) && p24 > 0 && pNow > 0) {
+          priceChg24h = ((pNow - p24) / p24) * 100;
+        }
+        if (Array.isArray(h1.oi) && h1.oi.length >= 25) {
+          const oi24 = Number(h1.oi[h1.oi.length - 25]);
+          const oiLast = Number(h1.oi[h1.oi.length - 1]) || oiNow;
+          if (Number.isFinite(oi24) && oi24 > 0 && oiLast > 0) {
+            oiDelta24h = oiLast - oi24;
+            oiChg24h = (oiDelta24h / oi24) * 100;
+          }
+        }
+      }
+
+      // Fallback: 4H history (6 bars = 24 hours ago = index len - 7)
+      if (priceChg24h === null) {
+        const h4 = asset.hist4h;
+        if (h4 && Array.isArray(h4.price) && h4.price.length >= 7) {
+          const p24 = Number(h4.price[h4.price.length - 7]);
+          if (Number.isFinite(p24) && p24 > 0 && pNow > 0) {
+            priceChg24h = ((pNow - p24) / p24) * 100;
+          }
+          if (oiChg24h === null && Array.isArray(h4.oi) && h4.oi.length >= 7) {
+            const oi24 = Number(h4.oi[h4.oi.length - 7]);
+            const oiLast = Number(h4.oi[h4.oi.length - 1]) || oiNow;
+            if (Number.isFinite(oi24) && oi24 > 0 && oiLast > 0) {
+              oiDelta24h = oiLast - oi24;
+              oiChg24h = (oiDelta24h / oi24) * 100;
+            }
+          }
+        }
+      }
+
+      return { priceChg24h, oiDelta24h, oiChg24h };
     }
 
     function formatSignedOiDelta(delta) {
@@ -1144,7 +1216,8 @@
       const idx7 = Math.max(0, n - 8);
       const p7d = Number.isFinite(prArr[idx7]) && prArr[idx7] > 0 ? prArr[idx7] : pPrev;
       const days7 = n - 1 - idx7;
-      const chg1d = pPrev > 0 ? ((pNow - pPrev) / pPrev) * 100 : 0;
+      const roll24 = getRolling24hStats(asset);
+      const chg1d = roll24.priceChg24h !== null ? roll24.priceChg24h : (pPrev > 0 ? ((pNow - pPrev) / pPrev) * 100 : 0);
       const chg7d = p7d > 0 ? ((pNow - p7d) / p7d) * 100 : 0;
 
       const fmtPctSpan = (v) => {
@@ -1159,7 +1232,7 @@
       else if (chg7d <= -6 || chg1d <= -3) priceTone = '整体呈震荡走弱格局';
 
       const spanLabel = days7 >= 7 ? '过去一周' : `过去 ${days7} 天`;
-      const priceText = `${spanLabel}涨跌幅 ${fmtPctSpan(chg7d)}，过去 1 天 ${fmtPctSpan(chg1d)}，${priceTone}。`;
+      const priceText = `${spanLabel}涨跌幅 ${fmtPctSpan(chg7d)}，近 24 小时 ${fmtPctSpan(chg1d)}，${priceTone}。`;
 
       // 2. L/S ratio structure + continuous residence streak
       const lsNow = Number(asset.lsRatio1d ?? lsArr[n - 1] ?? 1);
@@ -1228,8 +1301,8 @@
       // 3. Open Interest flow (1D delta + % + Price x OI confirmation)
       const oiNow = Number.isFinite(oiArr[n - 1]) && oiArr[n - 1] > 0 ? oiArr[n - 1] : Number(asset.oiUsd) || 0;
       const oiPrev = Number.isFinite(oiArr[n - 2]) && oiArr[n - 2] > 0 ? oiArr[n - 2] : oiNow;
-      const deltaOi1d = oiNow - oiPrev;
-      const oiChg1d = oiPrev > 0 ? (deltaOi1d / oiPrev) * 100 : (Number(asset.oiChange1d) || 0);
+      const deltaOi1d = roll24.oiDelta24h !== null ? roll24.oiDelta24h : (oiNow - oiPrev);
+      const oiChg1d = roll24.oiChg24h !== null ? roll24.oiChg24h : (oiPrev > 0 ? (deltaOi1d / oiPrev) * 100 : (Number(asset.oiChange1d) || 0));
       const oiDeltaSpan = `<strong class="font-mono-num ${deltaOi1d >= 0 ? 'text-teal-300' : 'text-slate-200'}">${formatSignedOiDelta(deltaOi1d)}</strong>`;
       const oiPctSpan = `<strong class="font-mono-num ${oiChg1d >= 0 ? 'text-teal-400' : 'text-slate-300'}">(${oiChg1d >= 0 ? '+' : ''}${oiChg1d.toFixed(1)}%)</strong>`;
 
@@ -1251,7 +1324,7 @@
       } else if (oiChg1d <= -5.0) {
         oiInterp = '持仓出现较明显收缩，部分资金正在离场观望。';
       }
-      const oiText = `昨日持仓量变动 ${oiDeltaSpan} ${oiPctSpan}，当前总持仓 <span class="font-mono-num text-slate-200">${formatOi(oiNow)}</span>。${oiInterp}`;
+      const oiText = `近 24 小时持仓量变动 ${oiDeltaSpan} ${oiPctSpan}，当前总持仓 <span class="font-mono-num text-slate-200">${formatOi(oiNow)}</span>。${oiInterp}`;
 
       // 4. Overall verdict badge + synthesis
       let verdictBadge = '筹码均衡 · 观望为主';
@@ -1353,7 +1426,147 @@
 
     let priceChartInstance = null;
     let syncHoverIdx = -1;
-    let syncCtxData = { labels: [], price: [], ls: [], oi: [], latestPrice: 0, latestLs: 0, latestOi: 0, oiChg: 0, pct: { longPct: 0, shortPct: 0 } };
+    let syncCtxData = { labels: [], price: [], ohlc: [], ls: [], oi: [], latestPrice: 0, latestLs: 0, latestOi: 0, oiChg: 0, pct: { longPct: 0, shortPct: 0 } };
+
+    function setPriceChartMode(mode) {
+      state.priceChartMode = mode === 'line' ? 'line' : 'candle';
+      const btnC = document.getElementById('btnPriceCandle');
+      const btnL = document.getElementById('btnPriceLine');
+      if (btnC && btnL) {
+        const isC = state.priceChartMode === 'candle';
+        btnC.className = `rounded px-1.5 py-0.5 font-medium transition ${isC ? 'bg-slate-700/90 text-white' : 'text-slate-400 hover:text-slate-200'}`;
+        btnL.className = `rounded px-1.5 py-0.5 font-medium transition ${!isC ? 'bg-slate-700/90 text-white' : 'text-slate-400 hover:text-slate-200'}`;
+      }
+      const asset = state.assets.find(a => a.symbol === state.selectedSymbol);
+      if (asset) {
+        const m = getMetric(asset, state.timeframe);
+        renderChart(asset, m);
+      }
+    }
+
+    function normalizeOhlcSeries(prVals, rawOhlc) {
+      const n = prVals.length;
+      const out = [];
+      for (let i = 0; i < n; i++) {
+        const close = Number(prVals[i]);
+        const r = Array.isArray(rawOhlc) && Array.isArray(rawOhlc[i]) && rawOhlc[i].length === 4 ? rawOhlc[i].map(Number) : null;
+        if (r && r.every(v => Number.isFinite(v) && v > 0) && (r[1] > r[2] || r[0] !== r[3])) {
+          out.push(r);
+        } else {
+          const prevC = i > 0 && Number.isFinite(prVals[i - 1]) && prVals[i - 1] > 0 ? Number(prVals[i - 1]) : close;
+          const o = prevC;
+          const h = Math.max(o, close);
+          const l = Math.min(o, close);
+          out.push([o, h, l, close]);
+        }
+      }
+      return out;
+    }
+
+    const candlestickPlugin = {
+      id: 'candlestickPlugin',
+      afterDatasetsDraw(chart) {
+        const ohlc = syncCtxData.ohlc;
+        if (!Array.isArray(ohlc) || !ohlc.length) return;
+        const { ctx: c, chartArea, scales } = chart;
+        if (!chartArea || !scales.x || !scales.y) return;
+        const n = ohlc.length;
+        const bodyW = Math.max(2.5, Math.min(13, (chartArea.width / Math.max(1, n)) * 0.62));
+        const halfW = bodyW / 2;
+
+        c.save();
+        c.beginPath();
+        c.rect(chartArea.left, chartArea.top, chartArea.right - chartArea.left, chartArea.bottom - chartArea.top);
+        c.clip();
+
+        for (let i = 0; i < n; i++) {
+          const bar = ohlc[i];
+          if (!bar || bar.length < 4) continue;
+          const [o, h, l, cl] = bar;
+          if (!Number.isFinite(o) || !Number.isFinite(h) || !Number.isFinite(l) || !Number.isFinite(cl)) continue;
+          const x = scales.x.getPixelForValue(i);
+          if (!Number.isFinite(x)) continue;
+
+          const yO = scales.y.getPixelForValue(o);
+          const yC = scales.y.getPixelForValue(cl);
+          const yH = scales.y.getPixelForValue(h);
+          const yL = scales.y.getPixelForValue(l);
+          const isUp = cl >= o;
+          // US-market colors: green up, red down
+          const col = isUp ? '#10b981' : '#f43f5e';
+          const fillCol = isUp ? 'rgba(16, 185, 129, 0.90)' : 'rgba(244, 63, 94, 0.90)';
+
+          // Wick
+          c.strokeStyle = col;
+          c.lineWidth = 1.2;
+          c.beginPath();
+          c.moveTo(x, yH);
+          c.lineTo(x, yL);
+          c.stroke();
+
+          // Body
+          const topY = Math.min(yO, yC);
+          const bodyH = Math.max(1.5, Math.abs(yC - yO));
+          c.fillStyle = fillCol;
+          if (bodyW >= 5 && bodyH >= 3 && c.roundRect) {
+            c.beginPath();
+            c.roundRect(x - halfW, topY, bodyW, bodyH, 1.2);
+            c.fill();
+          } else {
+            c.fillRect(x - halfW, topY, bodyW, bodyH);
+          }
+        }
+        c.restore();
+      }
+    };
+
+    function makeCandleMinMaxPlugin(color, formatter) {
+      return {
+        id: 'candleMinMax',
+        afterDatasetsDraw(chart) {
+          const ohlc = syncCtxData.ohlc;
+          const { ctx: c, chartArea, scales } = chart;
+          if (!chartArea || !scales.x || !scales.y || !Array.isArray(ohlc) || !ohlc.length) return;
+          let minVal = Infinity, maxVal = -Infinity, minIdx = -1, maxIdx = -1;
+          for (let i = 0; i < ohlc.length; i++) {
+            const [, h, l] = ohlc[i];
+            if (Number.isFinite(l) && l <= minVal) { minVal = l; minIdx = i; }
+            if (Number.isFinite(h) && h >= maxVal) { maxVal = h; maxIdx = i; }
+          }
+          if (minIdx < 0 || maxIdx < 0 || minVal === maxVal) return;
+
+          const drawTag = (idx, val, isMax) => {
+            const x = scales.x.getPixelForValue(idx);
+            const y = scales.y.getPixelForValue(val);
+            if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+            const text = formatter(val);
+            c.save();
+            c.font = '600 10px ui-monospace, SFMono-Regular, Menlo, monospace';
+            const tw = c.measureText(text).width;
+            const padX = 4, boxH = 15, boxW = tw + padX * 2;
+            let bx = x - boxW / 2;
+            if (bx < chartArea.left + 2) bx = chartArea.left + 2;
+            if (bx + boxW > chartArea.right - 2) bx = chartArea.right - boxW - 2;
+            let by = isMax ? (y - boxH - 4) : (y + 4);
+            if (by < chartArea.top + 1) by = y + 4;
+            if (by + boxH > chartArea.bottom - 1) by = y - boxH - 4;
+
+            c.fillStyle = 'rgba(4, 9, 20, 0.82)';
+            c.beginPath();
+            c.roundRect ? c.roundRect(bx, by, boxW, boxH, 4) : c.rect(bx, by, boxW, boxH);
+            c.fill();
+
+            c.fillStyle = color;
+            c.textAlign = 'center';
+            c.textBaseline = 'middle';
+            c.fillText(text, bx + boxW / 2, by + boxH / 2 + 0.5);
+            c.restore();
+          };
+          drawTag(maxIdx, maxVal, true);
+          drawTag(minIdx, minVal, false);
+        }
+      };
+    }
 
     function updateStripSummaries(idx = -1) {
       const hudEl = document.getElementById('unifiedChartHud');
@@ -1385,17 +1598,21 @@
       const ov = hasIdx ? Number(syncCtxData.oi[idx]) : syncCtxData.latestOi;
       const pct = ratioToPercentages(lv);
 
+      const useRolling24h = state.timeframe === '1d' && syncCtxData.rolling24hPriceChg !== null && Number.isFinite(syncCtxData.rolling24hPriceChg);
       let latestPriceChg = null;
-      if (lastIdx > 0 && Number(syncCtxData.price[lastIdx - 1]) > 0) {
+      if (useRolling24h) {
+        latestPriceChg = syncCtxData.rolling24hPriceChg;
+      } else if (lastIdx > 0 && Number(syncCtxData.price[lastIdx - 1]) > 0) {
         latestPriceChg = (syncCtxData.latestPrice - Number(syncCtxData.price[lastIdx - 1])) / Number(syncCtxData.price[lastIdx - 1]) * 100;
       }
+      const latestPriceTag = useRolling24h ? '24H ' : '';
 
       let pChgStr = '';
       if (hasIdx && idx > 0 && Number(syncCtxData.price[idx - 1]) > 0) {
         const dp = (pv - Number(syncCtxData.price[idx - 1])) / Number(syncCtxData.price[idx - 1]) * 100;
         pChgStr = ` <span class="${dp >= 0 ? 'text-emerald-400' : 'text-rose-400'}">(${dp >= 0 ? '+' : ''}${dp.toFixed(1)}%)</span>`;
       } else if (!hasIdx && latestPriceChg !== null) {
-        pChgStr = ` <span class="${latestPriceChg >= 0 ? 'text-emerald-400' : 'text-rose-400'}">(${latestPriceChg >= 0 ? '+' : ''}${latestPriceChg.toFixed(1)}%)</span>`;
+        pChgStr = ` <span class="${latestPriceChg >= 0 ? 'text-emerald-400' : 'text-rose-400'}">(${latestPriceTag}${latestPriceChg >= 0 ? '+' : ''}${latestPriceChg.toFixed(1)}%)</span>`;
       }
 
       let oiChg = syncCtxData.oiChg;
@@ -1420,7 +1637,7 @@
       const priceLatestEl = document.getElementById('priceLatestVal');
       if (priceLatestEl) {
         const chgHtml = latestPriceChg !== null
-          ? ` <span class="text-[10px] font-normal ${latestPriceChg >= 0 ? 'text-emerald-400' : 'text-rose-400'}">(${latestPriceChg >= 0 ? '+' : ''}${latestPriceChg.toFixed(1)}%)</span>`
+          ? ` <span class="text-[10px] font-normal ${latestPriceChg >= 0 ? 'text-emerald-400' : 'text-rose-400'}">(${latestPriceTag}${latestPriceChg >= 0 ? '+' : ''}${latestPriceChg.toFixed(1)}%)</span>`
           : '';
         priceLatestEl.innerHTML = `<strong class="text-amber-300">${formatPrice(syncCtxData.latestPrice)}</strong>${chgHtml}`;
       }
@@ -1535,9 +1752,18 @@
             const dp = (pv - Number(syncCtxData.price[syncHoverIdx - 1])) / Number(syncCtxData.price[syncHoverIdx - 1]) * 100;
             chg = ` (${dp >= 0 ? '+' : ''}${dp.toFixed(1)}%)`;
           }
-          labelText = `${formatPrice(pv)}${chg}`;
-          accent = '#fbbf24';
-          borderCol = 'rgba(251, 191, 36, 0.75)';
+          const bar = state.priceChartMode === 'candle' && syncCtxData.ohlc && syncCtxData.ohlc[syncHoverIdx];
+          if (bar && bar.length === 4) {
+            const [bo, bh, bl, bc] = bar;
+            const isUp = bc >= bo;
+            accent = isUp ? '#34d399' : '#fb7185';
+            borderCol = isUp ? 'rgba(16, 185, 129, 0.78)' : 'rgba(244, 63, 94, 0.78)';
+            labelText = `收 ${formatPrice(bc)}${chg} · 开${formatPrice(bo)} 高${formatPrice(bh)} 低${formatPrice(bl)}`;
+          } else {
+            labelText = `${formatPrice(pv)}${chg}`;
+            accent = '#fbbf24';
+            borderCol = 'rgba(251, 191, 36, 0.75)';
+          }
         } else if (cid === 'trendChart') {
           const lv = Number(syncCtxData.ls[syncHoverIdx]);
           const pct = ratioToPercentages(lv);
@@ -1556,8 +1782,8 @@
           borderCol = 'rgba(45, 212, 191, 0.75)';
         }
 
-        // Active dot on line charts
-        if (chart.config.type === 'line') {
+        // Active dot on line charts (skip in candlestick mode so candle body stays crisp)
+        if (chart.config.type === 'line' && !(cid === 'priceChart' && state.priceChartMode === 'candle')) {
           c.beginPath();
           c.arc(pt.x, pt.y, 4.8, 0, Math.PI * 2);
           c.fillStyle = accent;
@@ -1716,27 +1942,34 @@
         ? hist.oi.map(Number)
         : labels.map(() => Number(asset.oiUsd) || 0);
 
+      const ohlcVals = normalizeOhlcSeries(prVals, hist.ohlc);
+
       syncHoverIdx = -1;
       syncCtxData = {
         labels,
         price: prVals,
+        ohlc: ohlcVals,
         ls: lsVals,
         oi: oiVals,
         latestPrice: Number(asset.price) || 0,
         latestLs: Number(m.lsRatio) || 0,
         latestOi: Number(asset.oiUsd) || 0,
         oiChg: Number(asset[`oiChange${state.timeframe}`] ?? asset.oiChange1d ?? 0),
+        rolling24hPriceChg: getRolling24hStats(asset).priceChg24h,
         pct: ratioToPercentages(m.lsRatio)
       };
       updateStripSummaries(-1);
 
       const commonRightFit = (axis) => { axis.width = 68; };
 
-      // 1. Price Chart (Gold Solid)
+      // 1. Price Chart (US Candlestick default, or Gold Line toggle)
       const pCanvas = document.getElementById('priceChart');
       if (pCanvas) {
         const pCtx = pCanvas.getContext('2d');
-        const validPr = prVals.filter(Number.isFinite);
+        const isCandle = state.priceChartMode === 'candle';
+        const validPr = isCandle
+          ? ohlcVals.flatMap(b => [b[1], b[2]]).filter(Number.isFinite)
+          : prVals.filter(Number.isFinite);
         const prMinRaw = validPr.length ? Math.min(...validPr) : 0;
         const prMaxRaw = validPr.length ? Math.max(...validPr) : 1;
         const prSpan = Math.max(prMaxRaw * 0.01, prMaxRaw - prMinRaw);
@@ -1744,7 +1977,7 @@
         const y1Max = prMaxRaw + prSpan * 0.16;
 
         if (priceChartInstance) priceChartInstance.destroy();
-        const pGrad = pCtx.createLinearGradient(0, 0, 0, 144);
+        const pGrad = pCtx.createLinearGradient(0, 0, 0, 160);
         pGrad.addColorStop(0, 'rgba(251, 191, 36, 0.18)');
         pGrad.addColorStop(1, 'rgba(251, 191, 36, 0.0)');
 
@@ -1755,20 +1988,22 @@
             datasets: [{
               label: '价格',
               data: prVals,
-              borderColor: '#fbbf24',
-              backgroundColor: pGrad,
-              borderWidth: 2.1,
+              borderColor: isCandle ? 'rgba(0,0,0,0)' : '#fbbf24',
+              backgroundColor: isCandle ? 'rgba(0,0,0,0)' : pGrad,
+              borderWidth: isCandle ? 0 : 2.1,
               tension: 0.28,
-              fill: true,
+              fill: !isCandle,
               pointRadius: 0,
               pointHitRadius: 12,
-              pointHoverRadius: 4.5,
+              pointHoverRadius: isCandle ? 0 : 4.5,
               pointHoverBackgroundColor: '#fbbf24',
               pointHoverBorderColor: '#040914',
               pointHoverBorderWidth: 2
             }]
           },
-          plugins: [makeMinMaxPlugin('#fbbf24', formatPrice), syncCrosshairPlugin, makeEndDotPlugin('#fbbf24')],
+          plugins: isCandle
+            ? [candlestickPlugin, makeCandleMinMaxPlugin('#fbbf24', formatPrice), syncCrosshairPlugin]
+            : [makeMinMaxPlugin('#fbbf24', formatPrice), syncCrosshairPlugin, makeEndDotPlugin('#fbbf24')],
           options: {
             responsive: true,
             maintainAspectRatio: false,
