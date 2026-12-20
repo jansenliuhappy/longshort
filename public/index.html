@@ -249,10 +249,10 @@
         <!-- Panel 1: Price Line -->
         <div class="px-2 sm:px-3 pt-1.5 pb-1">
           <div class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 mb-0.5 px-0.5">
-            <span class="inline-flex items-center gap-1.5 text-[10px] font-semibold tracking-wide text-amber-300/90">
-              <span class="h-1.5 w-1.5 rounded-full bg-amber-400"></span>价格
+            <span class="inline-flex items-center gap-1.5 text-[10px] font-semibold tracking-wide text-slate-200">
+              <span class="h-1.5 w-1.5 rounded-full bg-slate-100"></span>价格
             </span>
-            <span id="priceLatestVal" class="text-[11px] font-mono-num font-semibold text-amber-300"></span>
+            <span id="priceLatestVal" class="text-[11px] font-mono-num font-semibold text-white"></span>
           </div>
           <div class="h-32 sm:h-36 w-full">
             <canvas id="priceChart"></canvas>
@@ -1394,7 +1394,7 @@
           <span class="inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${badgeCls}">${verdictBadge}</span>
         </div>
         <div class="space-y-1.5 text-[11.5px] leading-relaxed text-slate-300">
-          <p><span class="text-amber-300 font-semibold mr-1">1）价格：</span>${priceText}</p>
+          <p><span class="text-slate-100 font-semibold mr-1">1）价格：</span>${priceText}</p>
           <p><span class="text-sky-300 font-semibold mr-1">2）多空比：</span>${lsText}</p>
           <p><span class="text-teal-300 font-semibold mr-1">3）持仓量：</span>${oiText}</p>
           <p class="pt-1.5 mt-1 border-t border-slate-800/60 text-slate-200"><span class="text-white font-semibold mr-1">4）小结：</span>${formulaHtml}，${conclusion}</p>
@@ -1533,7 +1533,7 @@
           const resetBtn = `<button type="button" onclick="resetChartHover()" class="sm:hidden ml-auto rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-medium text-sky-300 ring-1 ring-slate-700 active:bg-slate-700">恢复最新</button>`;
           hudEl.innerHTML = [
             dateChip,
-            `<span class="inline-flex items-center gap-1"><span class="text-slate-500">价格</span><strong class="text-amber-300">${formatPrice(pv)}</strong>${pChgStr}</span>`,
+            `<span class="inline-flex items-center gap-1"><span class="text-slate-500">价格</span><strong class="text-white">${formatPrice(pv)}</strong>${pChgStr}</span>`,
             `<span class="hidden sm:inline text-slate-700">|</span>`,
             `<span class="inline-flex items-center gap-1"><span class="text-slate-500">多空比</span><strong class="text-sky-300">${Number.isFinite(lv) ? lv.toFixed(2) : '--'}</strong>${lsChgStr}</span>`,
             `<span class="hidden sm:inline text-slate-700">|</span>`,
@@ -1548,7 +1548,7 @@
         const chgHtml = latestPriceChg !== null
           ? ` <span class="text-[10px] font-normal ${flowDeltaCls(latestPriceChg)}">(${latestPriceTag}${latestPriceChg > 0 ? '+' : ''}${latestPriceChg.toFixed(1)}%)</span>`
           : '';
-        priceLatestEl.innerHTML = `<strong class="text-amber-300">${formatPrice(syncCtxData.latestPrice)}</strong>${chgHtml}`;
+        priceLatestEl.innerHTML = `<strong class="text-white">${formatPrice(syncCtxData.latestPrice)}</strong>${chgHtml}`;
       }
 
       const lsLatestEl = document.getElementById('lsLatestVal');
@@ -1668,8 +1668,8 @@
             chg = ` (${tfTagHover}${dp > 0 ? '+' : ''}${dp.toFixed(1)}%)`;
           }
           labelText = `${formatPrice(pv)}${chg}`;
-          accent = '#fbbf24';
-          borderCol = 'rgba(251, 191, 36, 0.75)';
+          accent = '#f1f5f9';
+          borderCol = 'rgba(226, 232, 240, 0.72)';
         } else if (cid === 'trendChart') {
           const lv = Number(syncCtxData.ls[syncHoverIdx]);
           let chg = '';
@@ -1892,8 +1892,8 @@
 
         if (priceChartInstance) priceChartInstance.destroy();
         const pGrad = pCtx.createLinearGradient(0, 0, 0, 144);
-        pGrad.addColorStop(0, 'rgba(251, 191, 36, 0.18)');
-        pGrad.addColorStop(1, 'rgba(251, 191, 36, 0.0)');
+        pGrad.addColorStop(0, 'rgba(241, 245, 249, 0.14)');
+        pGrad.addColorStop(1, 'rgba(241, 245, 249, 0.0)');
 
         priceChartInstance = new Chart(pCtx, {
           type: 'line',
@@ -1902,7 +1902,7 @@
             datasets: [{
               label: '价格',
               data: prVals,
-              borderColor: '#fbbf24',
+              borderColor: '#f1f5f9',
               backgroundColor: pGrad,
               borderWidth: 2.1,
               tension: 0.28,
@@ -1910,12 +1910,12 @@
               pointRadius: 0,
               pointHitRadius: 12,
               pointHoverRadius: 4.5,
-              pointHoverBackgroundColor: '#fbbf24',
+              pointHoverBackgroundColor: '#f1f5f9',
               pointHoverBorderColor: '#040914',
               pointHoverBorderWidth: 2
             }]
           },
-          plugins: [makeMinMaxPlugin('#fbbf24', formatPrice), syncCrosshairPlugin, makeEndDotPlugin('#fbbf24')],
+          plugins: [makeMinMaxPlugin('#f1f5f9', formatPrice), syncCrosshairPlugin, makeEndDotPlugin('#f1f5f9')],
           options: {
             responsive: true,
             maintainAspectRatio: false,
@@ -1937,7 +1937,7 @@
                 afterFit: commonRightFit,
                 ticks: {
                   count: 4,
-                  color: '#fbbf24',
+                  color: '#cbd5e1',
                   font: { size: 10, weight: '600' },
                   padding: 6,
                   callback: (v) => formatPrice(v)
