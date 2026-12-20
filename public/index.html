@@ -136,18 +136,19 @@
   <main class="mx-auto max-w-7xl px-3 pb-10 sm:px-6 sm:pb-12 space-y-4 sm:space-y-5">
 
     <!-- Filter & Search Bar -->
-    <section class="glass-card flex flex-wrap items-center justify-between gap-2 sm:gap-3 rounded-2xl p-2.5 sm:px-3.5 sm:py-2.5">
+    <section class="glass-card relative z-30 flex flex-wrap items-center justify-between gap-2 sm:gap-3 rounded-2xl p-2.5 sm:px-3.5 sm:py-2.5">
       <div class="flex w-full sm:w-auto items-center gap-1 rounded-xl bg-slate-950/75 p-1 ring-1 ring-slate-800/90" id="categoryTabs">
         <button data-cat="us_stock" class="cat-tab flex-1 sm:flex-none rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all bg-sky-400 text-slate-950 shadow-sm">只看股票</button>
         <button data-cat="crypto" class="cat-tab flex-1 sm:flex-none rounded-lg px-3.5 py-1.5 text-xs font-medium transition-all text-slate-400 hover:text-slate-100 hover:bg-slate-800/60">只看加密</button>
         <button data-cat="all" class="cat-tab flex-1 sm:flex-none rounded-lg px-3.5 py-1.5 text-xs font-medium transition-all text-slate-400 hover:text-slate-100 hover:bg-slate-800/60">全部</button>
       </div>
-      <div class="relative w-full sm:w-64">
+      <div id="topSearchWrap" class="relative w-full sm:w-72">
         <i data-lucide="search" class="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-500"></i>
-        <input id="searchInput" type="text" placeholder="搜索代码或名称 (如 NVDA、BTC)..." class="w-full rounded-xl border border-slate-700/80 bg-slate-950/80 pr-7 py-2 text-xs text-slate-200 placeholder-slate-500 transition focus:border-sky-400/70 focus:outline-none focus:ring-2 focus:ring-sky-400/15" style="padding-left:2.1rem;" />
+        <input id="searchInput" type="text" autocomplete="off" placeholder="搜索全库标的 (如 NVDA、BTC)..." class="w-full rounded-xl border border-slate-700/80 bg-slate-950/80 pr-7 py-2 text-xs text-slate-200 placeholder-slate-500 transition focus:border-sky-400/70 focus:outline-none focus:ring-2 focus:ring-sky-400/15" style="padding-left:2.1rem;" />
         <button id="clearTopSearchBtn" type="button" aria-label="清空搜索" class="hidden absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-0.5 text-slate-500 hover:bg-slate-800 hover:text-slate-200 transition">
           <i data-lucide="x" class="h-3.5 w-3.5"></i>
         </button>
+        <div id="searchDropdown" class="hidden absolute left-0 right-0 top-full mt-1.5 z-50 max-h-80 overflow-y-auto rounded-xl border border-slate-700/80 bg-slate-950/95 p-1 shadow-2xl backdrop-blur-xl"></div>
       </div>
     </section>
 
@@ -675,9 +676,34 @@
       return out;
     }
 
+    function matchesSearchText(a, q) {
+      if (!q) return true;
+      const sym = String(a.symbol || '').toLowerCase();
+      const shortSym = sym.replace(/usdt$/, '');
+      const name = String(a.name || '').toLowerCase();
+      return shortSym.includes(q) || sym.includes(q) || name.includes(q);
+    }
+
+    function searchAllAssets(rawQuery) {
+      const q = String(rawQuery || '').trim().toLowerCase();
+      if (!q) return [];
+      return state.assets
+        .filter(a => matchesSearchText(a, q))
+        .sort((a, b) => {
+          const sa = String(a.symbol || '').toLowerCase().replace(/usdt$/, '');
+          const sb = String(b.symbol || '').toLowerCase().replace(/usdt$/, '');
+          const na = String(a.name || '').toLowerCase();
+          const nb = String(b.name || '').toLowerCase();
+          const score = (s, n) => (s === q ? 4 : s.startsWith(q) ? 3 : n.startsWith(q) ? 2 : 1);
+          const diff = score(sb, nb) - score(sa, na);
+          if (diff !== 0) return diff;
+          return (Number(b.oiUsd) || 0) - (Number(a.oiUsd) || 0);
+        });
+    }
+
     function matchesCategoryAndSearch(a) {
       const q = state.searchQuery.trim().toLowerCase();
-      if (q && !a.symbol.toLowerCase().includes(q) && !(a.name || '').toLowerCase().includes(q)) return false;
+      if (q) return matchesSearchText(a, q);
       const cls = a.assetClass || (a.universe === 'ETF' ? 'ETF' : 'US_STOCK');
       const ticker = a.symbol.replace('USDT', '');
       const isNdx = Boolean(a.isNdx) || a.universe === 'NDX100' || NDX_TICKERS.has(ticker);
@@ -694,8 +720,9 @@
     }
 
     function renderAll() {
+      const hasSearch = Boolean(state.searchQuery.trim());
       const validPool = state.assets
-        .filter(a => !state.oiFilterEnabled || (Number(a.oiUsd) || 0) >= state.thresholds.minOiUsd)
+        .filter(a => hasSearch || !state.oiFilterEnabled || (Number(a.oiUsd) || 0) >= state.thresholds.minOiUsd)
         .filter(matchesCategoryAndSearch);
 
       // 1. Long Ranking (filtered by >= longMax, sorted Descending)
@@ -834,8 +861,8 @@
         if (ind) ind.textContent = th.dataset.sort === state.sortBy ? (state.sortDir === 'desc' ? '↓' : '↑') : '';
       });
 
-      // 5. Detail Chart Selection
-      const selectedAsset = validPool.find(a => a.symbol === state.selectedSymbol)
+      // 5. Detail Chart Selection (allow inspecting any searched asset even outside current category tab)
+      const selectedAsset = state.assets.find(a => a.symbol === state.selectedSymbol)
         || crowdedShort[0]
         || crowdedLong[0]
         || validPool[0];
@@ -2213,6 +2240,7 @@
     document.querySelectorAll('.cat-tab').forEach(btn => {
       btn.addEventListener('click', () => {
         state.categoryMode = btn.dataset.cat;
+        state.selectedSymbol = '';
         document.querySelectorAll('.cat-tab').forEach(b => {
           b.className = b === btn
             ? 'cat-tab flex-1 sm:flex-none rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all bg-sky-400 text-slate-950 shadow-sm'
@@ -2263,6 +2291,86 @@
     const allSearchEl = document.getElementById('allTableSearchInput');
     const clearTopBtn = document.getElementById('clearTopSearchBtn');
     const clearAllBtn = document.getElementById('clearAllSearchBtn');
+    const searchDropdownEl = document.getElementById('searchDropdown');
+    const topSearchWrapEl = document.getElementById('topSearchWrap');
+    let searchActiveIdx = -1;
+    let searchMatchesCache = [];
+
+    function closeSearchDropdown() {
+      if (searchDropdownEl) searchDropdownEl.classList.add('hidden');
+      searchActiveIdx = -1;
+    }
+
+    function selectSearchedSymbol(sym) {
+      if (!sym) return;
+      state.selectedSymbol = sym;
+      closeSearchDropdown();
+      state.searchQuery = '';
+      if (topSearchEl) topSearchEl.value = '';
+      if (allSearchEl) allSearchEl.value = '';
+      if (clearTopBtn) clearTopBtn.classList.add('hidden');
+      if (clearAllBtn) clearAllBtn.classList.add('hidden');
+      renderAll();
+      const sec = document.getElementById('detailSection');
+      if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function renderSearchDropdown(val) {
+      if (!searchDropdownEl) return;
+      const q = String(val || '').trim();
+      if (!q) {
+        closeSearchDropdown();
+        return;
+      }
+      searchMatchesCache = searchAllAssets(q).slice(0, 12);
+      searchActiveIdx = searchMatchesCache.length > 0 ? 0 : -1;
+      if (!searchMatchesCache.length) {
+        searchDropdownEl.innerHTML = `<div class="px-3 py-2.5 text-center text-[11px] text-slate-500">未找到匹配「${q.replace(/</g, '&lt;')}」的已收录标的</div>`;
+        searchDropdownEl.classList.remove('hidden');
+        return;
+      }
+      searchDropdownEl.innerHTML = searchMatchesCache.map((a, idx) => {
+        const m = getMetric(a, state.timeframe);
+        const cls = a.assetClass || (a.universe === 'ETF' ? 'ETF' : 'US_STOCK');
+        const clsTag = cls === 'CRYPTO'
+          ? '<span class="rounded bg-amber-500/15 px-1 py-0.5 text-[9px] font-medium text-amber-300 ring-1 ring-amber-500/25">加密</span>'
+          : (cls === 'ETF'
+            ? '<span class="rounded bg-violet-500/15 px-1 py-0.5 text-[9px] font-medium text-violet-300 ring-1 ring-violet-500/25">ETF</span>'
+            : '<span class="rounded bg-sky-500/15 px-1 py-0.5 text-[9px] font-medium text-sky-300 ring-1 ring-sky-500/25">美股</span>');
+        const activeCls = idx === searchActiveIdx ? 'bg-sky-500/15' : 'hover:bg-slate-800/80';
+        return `
+          <button type="button" data-search-sym="${a.symbol}" class="search-drop-item w-full flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left transition ${activeCls}">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="font-mono-num text-xs font-semibold text-white">${String(a.symbol || '').replace(/USDT$/i, '')}</span>
+                ${clsTag}
+              </div>
+              <div class="truncate text-[10px] text-slate-400 font-mono-num">${a.name || ''} · ${formatPrice(a.price)}</div>
+            </div>
+            <div class="shrink-0 text-right font-mono-num">
+              <div class="text-[11px] font-medium text-slate-200">${Number(m.lsRatio || 0).toFixed(2)}</div>
+              <div class="text-[10px] text-slate-400">${formatOi(a.oiUsd)}</div>
+            </div>
+          </button>
+        `;
+      }).join('');
+      searchDropdownEl.classList.remove('hidden');
+      searchDropdownEl.querySelectorAll('.search-drop-item').forEach(btn => {
+        btn.addEventListener('mousedown', (e) => {
+          e.preventDefault();
+          selectSearchedSymbol(btn.dataset.searchSym);
+        });
+      });
+    }
+
+    function updateSearchHighlight() {
+      if (!searchDropdownEl) return;
+      searchDropdownEl.querySelectorAll('.search-drop-item').forEach((btn, idx) => {
+        btn.classList.toggle('bg-sky-500/15', idx === searchActiveIdx);
+        if (idx === searchActiveIdx) btn.scrollIntoView({ block: 'nearest' });
+      });
+    }
+
     function syncSearchQuery(val, sourceEl) {
       state.searchQuery = val;
       if (topSearchEl && topSearchEl !== sourceEl) topSearchEl.value = val;
@@ -2270,16 +2378,46 @@
       const hasVal = Boolean(val && val.length);
       if (clearTopBtn) clearTopBtn.classList.toggle('hidden', !hasVal);
       if (clearAllBtn) clearAllBtn.classList.toggle('hidden', !hasVal);
+      if (sourceEl === topSearchEl) renderSearchDropdown(val);
+      else closeSearchDropdown();
       renderAll();
     }
     if (topSearchEl) {
       topSearchEl.addEventListener('input', (e) => syncSearchQuery(e.target.value, topSearchEl));
+      topSearchEl.addEventListener('focus', () => {
+        if (topSearchEl.value.trim()) renderSearchDropdown(topSearchEl.value);
+      });
+      topSearchEl.addEventListener('keydown', (e) => {
+        if (!searchDropdownEl || searchDropdownEl.classList.contains('hidden')) return;
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          if (searchMatchesCache.length) {
+            searchActiveIdx = (searchActiveIdx + 1) % searchMatchesCache.length;
+            updateSearchHighlight();
+          }
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          if (searchMatchesCache.length) {
+            searchActiveIdx = (searchActiveIdx - 1 + searchMatchesCache.length) % searchMatchesCache.length;
+            updateSearchHighlight();
+          }
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          const target = searchMatchesCache[searchActiveIdx >= 0 ? searchActiveIdx : 0];
+          if (target) selectSearchedSymbol(target.symbol);
+        } else if (e.key === 'Escape') {
+          closeSearchDropdown();
+        }
+      });
     }
+    document.addEventListener('click', (e) => {
+      if (topSearchWrapEl && !topSearchWrapEl.contains(e.target)) closeSearchDropdown();
+    });
     if (allSearchEl) {
       allSearchEl.addEventListener('input', (e) => syncSearchQuery(e.target.value, allSearchEl));
     }
     if (clearTopBtn) {
-      clearTopBtn.addEventListener('click', () => { syncSearchQuery('', null); if (topSearchEl) topSearchEl.focus(); });
+      clearTopBtn.addEventListener('click', () => { syncSearchQuery('', null); closeSearchDropdown(); if (topSearchEl) topSearchEl.focus(); });
     }
     if (clearAllBtn) {
       clearAllBtn.addEventListener('click', () => { syncSearchQuery('', null); if (allSearchEl) allSearchEl.focus(); });
