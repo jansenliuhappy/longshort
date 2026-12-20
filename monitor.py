@@ -11,6 +11,7 @@ NDX-Perp 美股 Top300 & 主流加密货币「全账户多空人数比」自动�
 
 import json
 import os
+import re
 import smtplib
 import sys
 import time
@@ -978,8 +979,13 @@ def should_send_alert(state: Dict[str, float], key: str, cooldown_hours: float, 
     return (now_ts - state.get(key, 0.0)) >= cooldown_hours * 3600
 
 
+def parse_webhook_urls(raw: str) -> List[str]:
+    return [u.strip() for u in re.split(r"[,;\n]+", raw or "") if u.strip()]
+
+
 def send_feishu(webhook_url: str, title: str, lines: List[str], is_urgent: bool = False, template: Optional[str] = None) -> None:
-    if not webhook_url:
+    urls = parse_webhook_urls(webhook_url)
+    if not urls:
         print("[Feishu] 跳过推送：未检测到环境变量 FEISHU_WEBHOOK")
         return
     payload = {
@@ -992,14 +998,18 @@ def send_feishu(webhook_url: str, title: str, lines: List[str], is_urgent: bool 
             "elements": [{"tag": "markdown", "content": "\n".join(lines)}],
         },
     }
-    r = SESSION.post(webhook_url, json=payload, timeout=HTTP_TIMEOUT)
-    try:
-        body = r.json()
-        code = body.get("code", body.get("StatusCode"))
-        msg = body.get("msg", body.get("StatusMessage", ""))
-        print(f"[Feishu] status={r.status_code} code={code} msg={msg}")
-    except Exception:
-        print(f"[Feishu] status={r.status_code} body={r.text[:200]}")
+    for idx, url in enumerate(urls, 1):
+        try:
+            r = SESSION.post(url, json=payload, timeout=HTTP_TIMEOUT)
+            try:
+                body = r.json()
+                code = body.get("code", body.get("StatusCode"))
+                msg = body.get("msg", body.get("StatusMessage", ""))
+                print(f"[Feishu #{idx}/{len(urls)}] status={r.status_code} code={code} msg={msg}")
+            except Exception:
+                print(f"[Feishu #{idx}/{len(urls)}] status={r.status_code} body={r.text[:200]}")
+        except Exception as exc:
+            print(f"[Feishu #{idx}/{len(urls)}] 发送失败: {exc}", file=sys.stderr)
 
 
 def send_wecom(webhook_url: str, title: str, lines: List[str]) -> None:
@@ -1293,7 +1303,7 @@ def main() -> None:
     print(
         f"检测完成：当前在榜(做空拥挤={len(curr_short_syms)}, 做多拥挤={len(curr_long_syms)}) | "
         f"新进榜推送={len(board_new_alerts)} | 在榜波动≥{surge_pct:.0f}%推送={len(board_surge_alerts)} | "
-        f"FEISHU_WEBHOOK={'已配置' if feishu_url else '未配置'}"
+        f"FEISHU_WEBHOOK={len(parse_webhook_urls(feishu_url))}个"
     )
 
 
