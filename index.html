@@ -97,14 +97,9 @@
     #inputShortMin::-moz-range-thumb { background: #34d399; box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.25); }
     .asset-row { transition: background-color 140ms ease; }
     canvas { touch-action: pan-y; }
-    .heat-pill {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      border-radius: 0.45rem;
-      padding: 0.15rem 0.45rem;
-      line-height: 1.25;
-      min-width: 3.1rem;
+    .asset-row-active {
+      background: rgba(56, 189, 248, 0.085);
+      box-shadow: inset 3px 0 0 #38bdf8;
     }
     @media (max-width: 639px) {
       .mobile-compact-table th, .mobile-compact-table td {
@@ -118,32 +113,39 @@
 
   <!-- Compact Header Bar -->
   <header class="mx-auto max-w-7xl px-3 pt-3.5 pb-2.5 sm:px-6 sm:pt-5 sm:pb-3.5">
-    <div class="flex items-center gap-2.5 sm:gap-3">
-      <div class="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-sky-500/20 to-cyan-400/10 text-sky-400 ring-1 ring-sky-400/30 shadow-sm">
-        <i data-lucide="radar" class="h-4 w-4"></i>
+    <div class="flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+        <div class="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-sky-500/20 to-cyan-400/10 text-sky-400 ring-1 ring-sky-400/30 shadow-sm">
+          <i data-lucide="radar" class="h-4 w-4"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base font-bold tracking-tight text-white sm:text-xl truncate">美股加密货币多空人数比</h1>
+          <p class="mt-0.5 text-[11px] text-slate-400 truncate sm:whitespace-normal">
+            <span class="sm:hidden">持仓 ≥ <span class="text-sky-300 font-medium">$50M</span> · Binance + OKX + Bybit</span>
+            <span class="hidden sm:inline">筛选条件：<span class="text-sky-300 font-medium">币圈期货持仓量 ≥ $50M</span> · 数据源：<span class="text-slate-200 font-medium">Binance + OKX + Bybit</span>（按币圈期货持仓量加权合并）</span>
+          </p>
+        </div>
       </div>
-      <div class="min-w-0">
-        <h1 class="text-base font-bold tracking-tight text-white sm:text-xl truncate">美股加密货币多空人数比</h1>
-        <p class="mt-0.5 text-[11px] text-slate-400 truncate sm:whitespace-normal">
-          <span class="sm:hidden">持仓 ≥ <span class="text-sky-300 font-medium">$50M</span> · Binance + OKX + Bybit</span>
-          <span class="hidden sm:inline">筛选条件：<span class="text-sky-300 font-medium">币圈期货持仓量 ≥ $50M</span> · 数据源：<span class="text-slate-200 font-medium">Binance + OKX + Bybit</span>（按币圈期货持仓量加权合并）</span>
-        </p>
-      </div>
+
     </div>
   </header>
 
   <main class="mx-auto max-w-7xl px-3 pb-10 sm:px-6 sm:pb-12 space-y-4 sm:space-y-5">
 
     <!-- Filter & Search Bar -->
-    <section class="glass-card flex flex-wrap items-center justify-between gap-2 sm:gap-3 rounded-2xl p-2.5 sm:px-3.5 sm:py-2.5">
+    <section class="glass-card relative z-30 flex flex-wrap items-center justify-between gap-2 sm:gap-3 rounded-2xl p-2.5 sm:px-3.5 sm:py-2.5">
       <div class="flex w-full sm:w-auto items-center gap-1 rounded-xl bg-slate-950/75 p-1 ring-1 ring-slate-800/90" id="categoryTabs">
         <button data-cat="us_stock" class="cat-tab flex-1 sm:flex-none rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all bg-sky-400 text-slate-950 shadow-sm">只看股票</button>
         <button data-cat="crypto" class="cat-tab flex-1 sm:flex-none rounded-lg px-3.5 py-1.5 text-xs font-medium transition-all text-slate-400 hover:text-slate-100 hover:bg-slate-800/60">只看加密</button>
         <button data-cat="all" class="cat-tab flex-1 sm:flex-none rounded-lg px-3.5 py-1.5 text-xs font-medium transition-all text-slate-400 hover:text-slate-100 hover:bg-slate-800/60">全部</button>
       </div>
-      <div class="relative w-full sm:w-64">
+      <div id="topSearchWrap" class="relative w-full sm:w-72">
         <i data-lucide="search" class="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-500"></i>
-        <input id="searchInput" type="text" placeholder="搜索代码或名称 (如 NVDA、BTC)..." class="w-full rounded-xl border border-slate-700/80 bg-slate-950/80 pl-8.5 pr-3 py-2 text-xs text-slate-200 placeholder-slate-500 transition focus:border-sky-400/70 focus:outline-none focus:ring-2 focus:ring-sky-400/15" style="padding-left:2.1rem;" />
+        <input id="searchInput" type="text" autocomplete="off" placeholder="搜索全库标的 (如 NVDA、BTC)..." class="w-full rounded-xl border border-slate-700/80 bg-slate-950/80 pr-7 py-2 text-xs text-slate-200 placeholder-slate-500 transition focus:border-sky-400/70 focus:outline-none focus:ring-2 focus:ring-sky-400/15" style="padding-left:2.1rem;" />
+        <button id="clearTopSearchBtn" type="button" aria-label="清空搜索" class="hidden absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-0.5 text-slate-500 hover:bg-slate-800 hover:text-slate-200 transition">
+          <i data-lucide="x" class="h-3.5 w-3.5"></i>
+        </button>
+        <div id="searchDropdown" class="hidden absolute left-0 right-0 top-full mt-1.5 z-50 max-h-80 overflow-y-auto rounded-xl border border-slate-700/80 bg-slate-950/95 p-1 shadow-2xl backdrop-blur-xl"></div>
       </div>
     </section>
 
@@ -168,9 +170,9 @@
           <table class="mobile-compact-table w-full text-left text-xs">
             <thead class="border-b border-slate-800/80 bg-slate-950/60 text-[11px] text-slate-400 whitespace-nowrap">
               <tr>
-                <th class="px-3.5 py-2 font-medium"><span class="sm:hidden">标的</span><span class="hidden sm:inline">标的 / 来源</span></th>
-                <th class="px-2 py-2 font-medium"><span class="sm:hidden">多空比</span><span class="hidden sm:inline">做多人数/做空人数</span></th>
-                <th class="px-2 py-2 font-medium hidden sm:table-cell">多/空人数占比</th>
+                <th class="px-3.5 py-2 font-medium">标的</th>
+                <th class="px-2.5 py-2 font-medium text-right"><span class="sm:hidden">多空比</span><span class="hidden sm:inline">做多人数/做空人数</span></th>
+                <th class="pl-5 pr-2 py-2 font-medium hidden sm:table-cell">多/空人数占比</th>
                 <th class="px-3.5 py-2 font-medium text-right"><span class="sm:hidden">持仓量</span><span class="hidden sm:inline">币圈期货持仓量</span></th>
               </tr>
             </thead>
@@ -202,9 +204,9 @@
           <table class="mobile-compact-table w-full text-left text-xs">
             <thead class="border-b border-slate-800/80 bg-slate-950/60 text-[11px] text-slate-400 whitespace-nowrap">
               <tr>
-                <th class="px-3.5 py-2 font-medium"><span class="sm:hidden">标的</span><span class="hidden sm:inline">标的 / 来源</span></th>
-                <th class="px-2 py-2 font-medium"><span class="sm:hidden">多空比</span><span class="hidden sm:inline">做多人数/做空人数</span></th>
-                <th class="px-2 py-2 font-medium hidden sm:table-cell">多/空人数占比</th>
+                <th class="px-3.5 py-2 font-medium">标的</th>
+                <th class="px-2.5 py-2 font-medium text-right"><span class="sm:hidden">多空比</span><span class="hidden sm:inline">做多人数/做空人数</span></th>
+                <th class="pl-5 pr-2 py-2 font-medium hidden sm:table-cell">多/空人数占比</th>
                 <th class="px-3.5 py-2 font-medium text-right"><span class="sm:hidden">持仓量</span><span class="hidden sm:inline">币圈期货持仓量</span></th>
               </tr>
             </thead>
@@ -223,19 +225,16 @@
     <section id="detailSection" class="glass-card rounded-2xl p-2.5 sm:p-5 scroll-mt-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-baseline gap-1.5 min-w-0">
-          <h2 id="detailSymbol" class="font-mono-num text-sm sm:text-base font-bold text-white truncate">NVDAUSDT</h2>
+          <h2 id="detailSymbol" class="font-mono-num text-sm sm:text-base font-bold text-white truncate">NVDA</h2>
           <span id="detailName" class="text-[11px] sm:text-xs text-slate-400 truncate">NVIDIA</span>
         </div>
-        <div class="flex items-center gap-1.5 sm:gap-2">
-          <div class="inline-flex items-center gap-1 rounded-lg bg-slate-950/90 px-2 sm:px-2.5 py-1 ring-1 ring-slate-800">
-            <span class="hidden sm:inline text-[11px] text-slate-400">周期</span>
-            <select id="detailTimeframeSelect" class="bg-transparent text-[11px] sm:text-xs font-semibold text-cyan-300 focus:outline-none cursor-pointer">
-              <option value="1d" class="bg-slate-900 text-slate-100" selected>1D 日线</option>
-              <option value="4h" class="bg-slate-900 text-slate-100">4H 趋势</option>
-              <option value="1h" class="bg-slate-900 text-slate-100">1H 小时</option>
-              <option value="15m" class="bg-slate-900 text-slate-100">15m 分钟</option>
-              <option value="5m" class="bg-slate-900 text-slate-100">5m 分钟</option>
-            </select>
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          <div id="detailTimeframeTabs" class="inline-flex items-center gap-0.5 rounded-lg bg-slate-950/90 p-0.5 ring-1 ring-slate-800/90 font-mono-num">
+            <button type="button" data-tf="1d" class="tf-tab rounded-md px-2 py-1 text-[11px] font-semibold transition bg-sky-400/20 text-sky-300 ring-1 ring-sky-400/35">1D</button>
+            <button type="button" data-tf="4h" class="tf-tab rounded-md px-2 py-1 text-[11px] font-medium transition text-slate-400 hover:text-slate-100 hover:bg-slate-800/60">4H</button>
+            <button type="button" data-tf="1h" class="tf-tab rounded-md px-2 py-1 text-[11px] font-medium transition text-slate-400 hover:text-slate-100 hover:bg-slate-800/60">1H</button>
+            <button type="button" data-tf="15m" class="tf-tab rounded-md px-2 py-1 text-[11px] font-medium transition text-slate-400 hover:text-slate-100 hover:bg-slate-800/60">15m</button>
+            <button type="button" data-tf="5m" class="tf-tab rounded-md px-2 py-1 text-[11px] font-medium transition text-slate-400 hover:text-slate-100 hover:bg-slate-800/60">5m</button>
           </div>
           <div id="detailBadgeContainer"></div>
         </div>
@@ -250,10 +249,10 @@
         <!-- Panel 1: Price Line -->
         <div class="px-2 sm:px-3 pt-1.5 pb-1">
           <div class="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 mb-0.5 px-0.5">
-            <span class="inline-flex items-center gap-1.5 text-[10px] font-semibold tracking-wide text-amber-300/90">
-              <span class="h-1.5 w-1.5 rounded-full bg-amber-400"></span>价格
+            <span class="inline-flex items-center gap-1.5 text-[10px] font-semibold tracking-wide text-slate-200">
+              <span class="h-1.5 w-1.5 rounded-full bg-slate-100"></span>价格
             </span>
-            <span id="priceLatestVal" class="text-[11px] font-mono-num font-semibold text-amber-300"></span>
+            <span id="priceLatestVal" class="text-[11px] font-mono-num font-semibold text-white"></span>
           </div>
           <div class="h-32 sm:h-36 w-full">
             <canvas id="priceChart"></canvas>
@@ -300,7 +299,10 @@
         </div>
         <div class="relative hidden sm:block sm:w-56">
           <i data-lucide="search" class="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-500"></i>
-          <input id="allTableSearchInput" type="text" placeholder="搜索标的 (如 NVDA、BTC)..." class="w-full rounded-xl border border-slate-700/80 bg-slate-950/80 pl-8 pr-3 py-1.5 text-xs text-slate-200 placeholder-slate-500 transition focus:border-sky-400/70 focus:outline-none focus:ring-2 focus:ring-sky-400/15" />
+          <input id="allTableSearchInput" type="text" placeholder="搜索标的 (如 NVDA、BTC)..." class="w-full rounded-xl border border-slate-700/80 bg-slate-950/80 pl-8 pr-7 py-1.5 text-xs text-slate-200 placeholder-slate-500 transition focus:border-sky-400/70 focus:outline-none focus:ring-2 focus:ring-sky-400/15" />
+          <button id="clearAllSearchBtn" type="button" aria-label="清空搜索" class="hidden absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-0.5 text-slate-500 hover:bg-slate-800 hover:text-slate-200 transition">
+            <i data-lucide="x" class="h-3.5 w-3.5"></i>
+          </button>
         </div>
       </div>
 
@@ -309,11 +311,11 @@
           <thead class="sticky top-0 z-10 border-b border-slate-800/90 bg-slate-950/90 backdrop-blur-md text-[11px] text-slate-400 whitespace-nowrap">
             <tr>
               <th class="px-4 py-2.5 font-medium"><span class="sm:hidden">标的</span><span class="hidden sm:inline">标的 / 类型 / 数据源</span></th>
-              <th class="px-2.5 py-2.5 font-medium cursor-pointer hover:text-white select-none" data-sort="lsRatio">
+              <th class="px-2.5 py-2.5 font-medium cursor-pointer hover:text-white select-none text-right" data-sort="lsRatio">
                 <span class="sm:hidden">多空比</span><span class="hidden sm:inline">做多人数/做空人数</span> <span class="sort-ind text-cyan-400"></span>
               </th>
-              <th class="px-2.5 py-2.5 font-medium hidden sm:table-cell">多/空人数占比</th>
-              <th class="px-2.5 py-2.5 font-medium cursor-pointer hover:text-white select-none text-right sm:text-left" data-sort="oiUsd">
+              <th class="pl-6 pr-2.5 py-2.5 font-medium hidden sm:table-cell">多/空人数占比</th>
+              <th class="px-2.5 py-2.5 font-medium cursor-pointer hover:text-white select-none text-right" data-sort="oiUsd">
                 <span class="sm:hidden">持仓量</span><span class="hidden sm:inline">币圈期货持仓量</span> <span class="sort-ind text-cyan-400"></span>
               </th>
               <th class="px-4 py-2.5 font-medium text-right hidden sm:table-cell">告警状态</th>
@@ -369,10 +371,10 @@
 
             <div>
               <div class="flex justify-between mb-1">
-                <span class="text-slate-300">单周期陡变提示阈值 (|&Delta;%| &ge;)</span>
-                <span id="valSpikePct" class="font-mono-num font-semibold text-amber-300">25%</span>
+                <span class="text-slate-300">在榜波动提示阈值 (|&Delta;%| &ge;)</span>
+                <span id="valSpikePct" class="font-mono-num font-semibold text-amber-300">20%</span>
               </div>
-              <input id="inputSpikePct" type="range" min="10" max="60" step="5" value="25" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
+              <input id="inputSpikePct" type="range" min="10" max="60" step="5" value="20" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
             </div>
 
             <div>
@@ -420,7 +422,7 @@
                 </button>
               </div>
               <p class="text-[11px] text-slate-500">
-                支持随时测试推送极值 Top 5 到群；如需关机后 24h 自动推送，请将地址填入 <a href="https://github.com/jansenliuhappy/longshort/settings/secrets/actions/new" target="_blank" rel="noopener" class="text-cyan-400 underline">GitHub Secrets</a> 的 <code class="text-slate-300">FEISHU_WEBHOOK</code>。
+                自动推送规则：新进榜 + 在榜标的 1H/4H/1D 持仓量或多空比波动 ≥ 20%。请将机器人地址（多个可换行或逗号隔开）填入 <a href="https://github.com/jansenliuhappy/longshort/settings/secrets/actions" target="_blank" rel="noopener" class="text-cyan-400 underline">GitHub Secrets</a> 的 <code class="text-slate-300">FEISHU_WEBHOOK</code>。
               </p>
             </div>
       </div>
@@ -459,7 +461,7 @@
       thresholds: {
         longMax: 3.0,
         shortMin: 0.6,
-        spikePct: 25,
+        spikePct: 20,
         minOiUsd: 50000000
       }
     };
@@ -585,22 +587,9 @@
     }
 
     function ratioHeatHtml(ratio, isLongSideHint = null) {
-      const val = Number(ratio) || 0;
-      const lMax = Number(state.thresholds.longMax) || 3.0;
-      const sMin = Number(state.thresholds.shortMin) || 0.6;
-      if (val >= lMax || isLongSideHint === true) {
-        const t = Math.max(0, Math.min(1, (val - lMax) / 3.0));
-        const bgA = (0.12 + 0.24 * t).toFixed(2);
-        const bdA = (0.28 + 0.38 * t).toFixed(2);
-        return `<span class="heat-pill font-mono-num text-sm font-bold text-rose-300" style="background:rgba(244,63,94,${bgA});border:1px solid rgba(251,113,133,${bdA});">${val.toFixed(2)}</span>`;
-      }
-      if (val <= sMin || isLongSideHint === false) {
-        const t = Math.max(0, Math.min(1, (sMin - val) / Math.max(0.25, sMin - 0.15)));
-        const bgA = (0.12 + 0.24 * t).toFixed(2);
-        const bdA = (0.28 + 0.38 * t).toFixed(2);
-        return `<span class="heat-pill font-mono-num text-sm font-bold text-emerald-300" style="background:rgba(16,185,129,${bgA});border:1px solid rgba(52,211,153,${bdA});">${val.toFixed(2)}</span>`;
-      }
-      return `<span class="inline-flex items-center justify-center min-w-[3.1rem] font-mono-num text-sm font-semibold text-slate-100">${val.toFixed(2)}</span>`;
+      const val = Number(ratio);
+      if (!Number.isFinite(val)) return '<div class="font-mono-num text-slate-400">--</div>';
+      return `<div class="font-mono-num text-[13px] font-medium text-slate-200 leading-tight">${val.toFixed(2)}</div>`;
     }
 
     function buildCompactRow(a, isLongSide, isNew = false) {
@@ -608,44 +597,44 @@
       const pct = ratioToPercentages(m.lsRatio);
       const isSelected = a.symbol === state.selectedSymbol;
       const ratioColor = isLongSide ? 'text-rose-400 font-bold' : 'text-emerald-400 font-bold';
-      const chgColor = m.change > 0 ? 'text-emerald-400' : (m.change < 0 ? 'text-rose-400' : 'text-slate-400');
+      const chgColor = m.change > 0 ? 'text-cyan-400' : (m.change < 0 ? 'text-amber-400' : 'text-slate-500');
       const chgPrefix = m.change > 0 ? '+' : '';
       const newBadge = isNew
         ? '<span class="inline-flex items-center rounded bg-amber-400 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-slate-950 shadow-sm">NEW</span>'
         : '';
       return `
-        <tr data-symbol="${a.symbol}" class="asset-row cursor-pointer transition ${isSelected ? 'bg-cyan-500/10' : 'hover:bg-slate-800/50'}">
+        <tr data-symbol="${a.symbol}" class="asset-row cursor-pointer transition ${isSelected ? 'asset-row-active' : 'hover:bg-slate-800/45'}">
           <td class="px-3.5 py-2.5">
             <div class="flex items-center gap-1.5 flex-wrap">
               <span class="font-mono-num font-semibold text-white">${a.symbol.replace('USDT', '')}</span>
               ${newBadge}
               ${assetClassBadgeHtml(a)}
             </div>
-            <div class="text-[11px] text-slate-500 font-mono-num">${a.name} · ${formatPrice(a.price)}</div>
+            <div class="text-[11px] text-slate-500 font-mono-num">${(a.name && a.name.toUpperCase() !== a.symbol.replace(/USDT$/i, '').toUpperCase()) ? `${a.name} · ` : ''}${formatPrice(a.price)}</div>
           </td>
-          <td class="px-2 py-2.5 whitespace-nowrap">
-            <div class="inline-flex flex-col items-center">
-              ${ratioHeatHtml(m.lsRatio, isLongSide)}
-              <div class="mt-0.5 text-[10px] font-mono-num ${chgColor}">${chgPrefix}${m.change.toFixed(1)}%</div>
-            </div>
+          <td class="px-2.5 py-2.5 text-right font-mono-num whitespace-nowrap">
+            ${ratioHeatHtml(m.lsRatio, isLongSide)}
+            <div class="mt-0.5 text-[10px] ${chgColor}">${chgPrefix}${m.change.toFixed(1)}%</div>
           </td>
-          <td class="px-2 py-2.5 hidden sm:table-cell">
-            <div class="flex items-center justify-between text-[10px] font-mono-num mb-1">
-              <span class="text-rose-400">${pct.longPct}%</span>
-              <span class="text-emerald-400">${pct.shortPct}%</span>
-            </div>
-            <div class="h-1.5 w-20 rounded-full bg-emerald-500/40 overflow-hidden">
-              <div class="h-full bg-rose-500" style="width: ${pct.longPct}%"></div>
+          <td class="pl-5 pr-2 py-2.5 hidden sm:table-cell">
+            <div class="w-24">
+              <div class="flex items-center justify-between text-[10px] font-mono-num mb-1">
+                <span class="text-rose-400/90">${pct.longPct}%</span>
+                <span class="text-emerald-400/90">${pct.shortPct}%</span>
+              </div>
+              <div class="h-1.5 w-full rounded-full bg-emerald-500/35 overflow-hidden">
+                <div class="h-full bg-rose-500/90 rounded-l-full" style="width: ${pct.longPct}%"></div>
+              </div>
             </div>
           </td>
           <td class="px-3.5 py-2.5 text-right font-mono-num whitespace-nowrap">
-          <div class="text-slate-200">${formatOi(a.oiUsd)}</div>
-          ${(() => {
-            const oiChg = Number(a[`oiChange${state.timeframe}`] ?? a.oiChange1d ?? 0);
-            const c = oiChg > 0 ? 'text-cyan-400' : (oiChg < 0 ? 'text-amber-400' : 'text-slate-500');
-            return `<div class="text-[10px] ${c}">${oiChg > 0 ? '+' : ''}${oiChg.toFixed(1)}%</div>`;
-          })()}
-        </td>
+            <div class="text-[13px] font-medium text-slate-200 leading-tight">${formatOi(a.oiUsd)}</div>
+            ${(() => {
+              const oiChg = Number(a[`oiChange${state.timeframe}`] ?? a.oiChange1d ?? 0);
+              const c = oiChg > 0 ? 'text-cyan-400' : (oiChg < 0 ? 'text-amber-400' : 'text-slate-500');
+              return `<div class="mt-0.5 text-[10px] ${c}">${oiChg > 0 ? '+' : ''}${oiChg.toFixed(1)}%</div>`;
+            })()}
+          </td>
         </tr>
       `;
     }
@@ -684,9 +673,34 @@
       return out;
     }
 
+    function matchesSearchText(a, q) {
+      if (!q) return true;
+      const sym = String(a.symbol || '').toLowerCase();
+      const shortSym = sym.replace(/usdt$/, '');
+      const name = String(a.name || '').toLowerCase();
+      return shortSym.includes(q) || sym.includes(q) || name.includes(q);
+    }
+
+    function searchAllAssets(rawQuery) {
+      const q = String(rawQuery || '').trim().toLowerCase();
+      if (!q) return [];
+      return state.assets
+        .filter(a => matchesSearchText(a, q))
+        .sort((a, b) => {
+          const sa = String(a.symbol || '').toLowerCase().replace(/usdt$/, '');
+          const sb = String(b.symbol || '').toLowerCase().replace(/usdt$/, '');
+          const na = String(a.name || '').toLowerCase();
+          const nb = String(b.name || '').toLowerCase();
+          const score = (s, n) => (s === q ? 4 : s.startsWith(q) ? 3 : n.startsWith(q) ? 2 : 1);
+          const diff = score(sb, nb) - score(sa, na);
+          if (diff !== 0) return diff;
+          return (Number(b.oiUsd) || 0) - (Number(a.oiUsd) || 0);
+        });
+    }
+
     function matchesCategoryAndSearch(a) {
       const q = state.searchQuery.trim().toLowerCase();
-      if (q && !a.symbol.toLowerCase().includes(q) && !(a.name || '').toLowerCase().includes(q)) return false;
+      if (q) return matchesSearchText(a, q);
       const cls = a.assetClass || (a.universe === 'ETF' ? 'ETF' : 'US_STOCK');
       const ticker = a.symbol.replace('USDT', '');
       const isNdx = Boolean(a.isNdx) || a.universe === 'NDX100' || NDX_TICKERS.has(ticker);
@@ -703,8 +717,9 @@
     }
 
     function renderAll() {
+      const hasSearch = Boolean(state.searchQuery.trim());
       const validPool = state.assets
-        .filter(a => !state.oiFilterEnabled || (Number(a.oiUsd) || 0) >= state.thresholds.minOiUsd)
+        .filter(a => hasSearch || !state.oiFilterEnabled || (Number(a.oiUsd) || 0) >= state.thresholds.minOiUsd)
         .filter(matchesCategoryAndSearch);
 
       // 1. Long Ranking (filtered by >= longMax, sorted Descending)
@@ -795,39 +810,39 @@
           const sig = evaluateSignal(a);
           const isSelected = a.symbol === state.selectedSymbol;
           const ratioColor = m.lsRatio >= state.thresholds.longMax ? 'text-rose-400 font-bold' : (m.lsRatio <= state.thresholds.shortMin ? 'text-emerald-400 font-bold' : 'text-slate-100 font-semibold');
-          const chgColor = m.change > 0 ? 'text-emerald-400' : (m.change < 0 ? 'text-rose-400' : 'text-slate-400');
+          const chgColor = m.change > 0 ? 'text-cyan-400' : (m.change < 0 ? 'text-amber-400' : 'text-slate-500');
           const chgPrefix = m.change > 0 ? '+' : '';
           return `
-            <tr data-symbol="${a.symbol}" class="asset-row cursor-pointer transition ${isSelected ? 'bg-cyan-500/10' : 'hover:bg-slate-800/50'}">
+            <tr data-symbol="${a.symbol}" class="asset-row cursor-pointer transition ${isSelected ? 'asset-row-active' : 'hover:bg-slate-800/45'}">
               <td class="px-4 py-2.5">
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <span class="font-mono-num font-semibold text-white">${a.symbol.replace('USDT', '')}</span>
                   ${assetClassBadgeHtml(a)}
                   <span class="hidden sm:inline-flex items-center gap-1">${sourceBadgeHtml(a.source)}</span>
                 </div>
-                <div class="text-[11px] text-slate-500 font-mono-num">${a.name} · ${formatPrice(a.price)}</div>
+                <div class="text-[11px] text-slate-500 font-mono-num">${(a.name && a.name.toUpperCase() !== a.symbol.replace(/USDT$/i, '').toUpperCase()) ? `${a.name} · ` : ''}${formatPrice(a.price)}</div>
               </td>
-              <td class="px-2.5 py-2.5 whitespace-nowrap">
-                <div class="inline-flex flex-col items-center">
-                  ${ratioHeatHtml(m.lsRatio)}
-                  <div class="mt-0.5 text-[10px] font-mono-num ${chgColor}">${chgPrefix}${m.change.toFixed(1)}%</div>
+              <td class="px-2.5 py-2.5 text-right font-mono-num whitespace-nowrap">
+                ${ratioHeatHtml(m.lsRatio)}
+                <div class="mt-0.5 text-[10px] ${chgColor}">${chgPrefix}${m.change.toFixed(1)}%</div>
+              </td>
+              <td class="pl-6 pr-2.5 py-2.5 hidden sm:table-cell">
+                <div class="w-28">
+                  <div class="flex items-center justify-between text-[10px] font-mono-num mb-1">
+                    <span class="text-rose-400/90">多 ${pct.longPct}%</span>
+                    <span class="text-emerald-400/90">空 ${pct.shortPct}%</span>
+                  </div>
+                  <div class="h-1.5 w-full rounded-full bg-emerald-500/35 overflow-hidden">
+                    <div class="h-full bg-rose-500/90 rounded-l-full" style="width: ${pct.longPct}%"></div>
+                  </div>
                 </div>
               </td>
-              <td class="px-2.5 py-2.5 hidden sm:table-cell">
-                <div class="flex items-center justify-between text-[10px] font-mono-num mb-1">
-                  <span class="text-rose-400">多 ${pct.longPct}%</span>
-                  <span class="text-emerald-400">空 ${pct.shortPct}%</span>
-                </div>
-                <div class="h-1.5 w-24 rounded-full bg-emerald-500/40 overflow-hidden">
-                  <div class="h-full bg-rose-500" style="width: ${pct.longPct}%"></div>
-                </div>
-              </td>
-              <td class="px-2.5 py-2.5 font-mono-num text-right sm:text-left whitespace-nowrap">
-                <div class="text-slate-200">${formatOi(a.oiUsd)}</div>
+              <td class="px-2.5 py-2.5 font-mono-num text-right whitespace-nowrap">
+                <div class="text-[13px] font-medium text-slate-200 leading-tight">${formatOi(a.oiUsd)}</div>
                 ${(() => {
                   const oiChg = Number(a[`oiChange${state.timeframe}`] ?? a.oiChange1d ?? 0);
                   const c = oiChg > 0 ? 'text-cyan-400' : (oiChg < 0 ? 'text-amber-400' : 'text-slate-500');
-                  return `<div class="text-[10px] ${c}">${oiChg > 0 ? '+' : ''}${oiChg.toFixed(1)}%</div>`;
+                  return `<div class="mt-0.5 text-[10px] ${c}">${oiChg > 0 ? '+' : ''}${oiChg.toFixed(1)}%</div>`;
                 })()}
               </td>
               <td class="px-4 py-2.5 text-right hidden sm:table-cell">
@@ -843,8 +858,8 @@
         if (ind) ind.textContent = th.dataset.sort === state.sortBy ? (state.sortDir === 'desc' ? '↓' : '↑') : '';
       });
 
-      // 5. Detail Chart Selection
-      const selectedAsset = validPool.find(a => a.symbol === state.selectedSymbol)
+      // 5. Detail Chart Selection (allow inspecting any searched asset even outside current category tab)
+      const selectedAsset = state.assets.find(a => a.symbol === state.selectedSymbol)
         || crowdedShort[0]
         || crowdedLong[0]
         || validPool[0];
@@ -1231,11 +1246,9 @@
         ? roll24.oiChg24h
         : (oiPrev > 0 ? ((oiNow - oiPrev) / oiPrev) * 100 : (Number(asset.oiChange1d) || 0));
 
-      const fmtPct = (v, forceEmerald = false) => {
-        const cls = forceEmerald
-          ? (v >= 0 ? 'text-teal-400' : 'text-slate-300')
-          : (v > 0.05 ? 'text-emerald-400' : (v < -0.05 ? 'text-rose-400' : 'text-slate-300'));
-        return `<strong class="font-mono-num ${cls}">${v >= 0 ? '+' : ''}${v.toFixed(1)}%</strong>`;
+      const fmtPct = (v) => {
+        const cls = v > 0.05 ? 'text-cyan-400' : (v < -0.05 ? 'text-amber-400' : 'text-slate-400');
+        return `<strong class="font-mono-num ${cls}">${v > 0 ? '+' : ''}${v.toFixed(1)}%</strong>`;
       };
 
       // 1) 价格：过去一周 + 近 24 小时涨跌幅与阶段判断
@@ -1366,7 +1379,7 @@
           badgeCls = 'bg-rose-500/15 text-rose-300 ring-rose-500/35';
           conclusion = `散户扎堆做多导致筹码偏重；在多空比有效回落前，<strong class="text-rose-300">不宜盲目追多</strong>。`;
         }
-      } else if (Math.abs(Number(asset.change1d) || 0) >= (Number(state.thresholds.spikePct) || 25)) {
+      } else if (Math.abs(Number(asset.change1d) || 0) >= (Number(state.thresholds.spikePct) || 20)) {
         verdictBadge = '情绪异动 · 观察确认';
         badgeCls = 'bg-amber-500/15 text-amber-300 ring-amber-500/35';
         conclusion = `多空比出现单周期剧烈拐点，建议结合接下来 1~2 根 K 线的持仓量变化确认主力方向。`;
@@ -1381,7 +1394,7 @@
           <span class="inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${badgeCls}">${verdictBadge}</span>
         </div>
         <div class="space-y-1.5 text-[11.5px] leading-relaxed text-slate-300">
-          <p><span class="text-amber-300 font-semibold mr-1">1）价格：</span>${priceText}</p>
+          <p><span class="text-slate-100 font-semibold mr-1">1）价格：</span>${priceText}</p>
           <p><span class="text-sky-300 font-semibold mr-1">2）多空比：</span>${lsText}</p>
           <p><span class="text-teal-300 font-semibold mr-1">3）持仓量：</span>${oiText}</p>
           <p class="pt-1.5 mt-1 border-t border-slate-800/60 text-slate-200"><span class="text-white font-semibold mr-1">4）小结：</span>${formulaHtml}，${conclusion}</p>
@@ -1394,8 +1407,10 @@
       const pct = ratioToPercentages(m.lsRatio);
       const sig = evaluateSignal(asset);
 
-      document.getElementById('detailSymbol').textContent = asset.symbol;
-      document.getElementById('detailName').textContent = asset.name;
+      const cleanSym = String(asset.symbol || '').replace(/USDT$/i, '');
+      document.getElementById('detailSymbol').textContent = cleanSym;
+      const showSubName = asset.name && asset.name.toUpperCase() !== cleanSym.toUpperCase();
+      document.getElementById('detailName').textContent = showSubName ? asset.name : '';
       document.getElementById('detailBadgeContainer').innerHTML = `
         <span class="inline-flex items-center whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${sig.badgeClass}">${sig.label}</span>
       `;
@@ -1479,23 +1494,28 @@
       } else if (lastIdx > 0 && Number(syncCtxData.price[lastIdx - 1]) > 0) {
         latestPriceChg = (syncCtxData.latestPrice - Number(syncCtxData.price[lastIdx - 1])) / Number(syncCtxData.price[lastIdx - 1]) * 100;
       }
-      const latestPriceTag = useRolling24h ? '24H ' : '';
+      const tfPrefixMap = { '1d': '1D ', '4h': '4H ', '1h': '1H ', '15m': '15m ', '5m': '5m ' };
+      const tfTag = tfPrefixMap[state.timeframe] || '1D ';
+      const latestPriceTag = useRolling24h ? '24H ' : tfTag;
+      const flowDeltaCls = (v) => v > 0 ? 'text-cyan-400' : (v < 0 ? 'text-amber-400' : 'text-slate-500');
 
       let pChgStr = '';
       if (hasIdx && idx > 0 && Number(syncCtxData.price[idx - 1]) > 0) {
         const dp = (pv - Number(syncCtxData.price[idx - 1])) / Number(syncCtxData.price[idx - 1]) * 100;
-        pChgStr = ` <span class="${dp >= 0 ? 'text-emerald-400' : 'text-rose-400'}">(${dp >= 0 ? '+' : ''}${dp.toFixed(1)}%)</span>`;
+        pChgStr = ` <span class="${flowDeltaCls(dp)}">(${tfTag}${dp > 0 ? '+' : ''}${dp.toFixed(1)}%)</span>`;
       } else if (!hasIdx && latestPriceChg !== null) {
-        pChgStr = ` <span class="${latestPriceChg >= 0 ? 'text-emerald-400' : 'text-rose-400'}">(${latestPriceTag}${latestPriceChg >= 0 ? '+' : ''}${latestPriceChg.toFixed(1)}%)</span>`;
+        pChgStr = ` <span class="${flowDeltaCls(latestPriceChg)}">(${latestPriceTag}${latestPriceChg > 0 ? '+' : ''}${latestPriceChg.toFixed(1)}%)</span>`;
       }
+
+
 
       let lsChgStr = '';
       if (hasIdx && idx > 0 && Number(syncCtxData.ls[idx - 1]) > 0) {
         const dl = (lv - Number(syncCtxData.ls[idx - 1])) / Number(syncCtxData.ls[idx - 1]) * 100;
-        lsChgStr = ` <span class="${dl >= 0 ? 'text-rose-400' : 'text-emerald-400'}">(${dl >= 0 ? '+' : ''}${dl.toFixed(1)}%)</span>`;
+        lsChgStr = ` <span class="${flowDeltaCls(dl)}">(${tfTag}${dl > 0 ? '+' : ''}${dl.toFixed(1)}%)</span>`;
       } else if (!hasIdx && lastIdx > 0 && Number(syncCtxData.ls[lastIdx - 1]) > 0) {
         const dl = (syncCtxData.latestLs - Number(syncCtxData.ls[lastIdx - 1])) / Number(syncCtxData.ls[lastIdx - 1]) * 100;
-        lsChgStr = ` <span class="${dl >= 0 ? 'text-rose-400' : 'text-emerald-400'}">(${dl >= 0 ? '+' : ''}${dl.toFixed(1)}%)</span>`;
+        lsChgStr = ` <span class="${flowDeltaCls(dl)}">(${tfTag}${dl > 0 ? '+' : ''}${dl.toFixed(1)}%)</span>`;
       }
 
       let oiChg = syncCtxData.oiChg;
@@ -1504,44 +1524,47 @@
       }
 
       if (hudEl) {
-        const dateChip = dateStr
-          ? `<span class="rounded bg-slate-800/90 px-1.5 py-0.5 text-[10px] font-semibold text-slate-300">${hasIdx ? dateStr : '截止 ' + dateStr}</span>`
-          : '';
-        const resetBtn = hasIdx
-          ? `<button type="button" onclick="resetChartHover()" class="sm:hidden ml-auto rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-medium text-sky-300 ring-1 ring-slate-700 active:bg-slate-700">恢复最新</button>`
-          : '';
-        const hideIdleMob = hasIdx ? 'inline-flex' : 'hidden sm:inline-flex';
-        const mobileIdleHint = hasIdx ? '' : `<span class="sm:hidden text-[10px] text-slate-500">轻触图表可查看任意时点数据</span>`;
-        hudEl.innerHTML = [
-          dateChip,
-          mobileIdleHint,
-          `<span class="${hideIdleMob} items-center gap-1"><span class="text-slate-500">价格</span><strong class="text-amber-300">${formatPrice(pv)}</strong>${pChgStr}</span>`,
-          `<span class="hidden sm:inline text-slate-700">|</span>`,
-          `<span class="${hideIdleMob} items-center gap-1"><span class="text-slate-500">多空比</span><strong class="text-sky-300">${Number.isFinite(lv) ? lv.toFixed(2) : '--'}</strong>${lsChgStr}</span>`,
-          `<span class="hidden sm:inline text-slate-700">|</span>`,
-          `<span class="${hideIdleMob} items-center gap-1"><span class="text-slate-500">持仓量</span><strong class="text-slate-100">${formatOi(ov)}</strong><span class="${oiChg >= 0 ? 'text-teal-400' : 'text-slate-400'}">(${oiChg >= 0 ? '+' : ''}${oiChg.toFixed(1)}%)</span></span>`,
-          resetBtn
-        ].filter(Boolean).join('');
+        if (!hasIdx) {
+          hudEl.innerHTML = `<span class="text-[10.5px] text-slate-500"><span class="sm:hidden">轻触图表可联读任意时点数据</span><span class="hidden sm:inline">移动鼠标到图表上可联读任意时点的价格、多空比与持仓量</span></span>`;
+        } else {
+          const dateChip = dateStr
+            ? `<span class="rounded bg-slate-800/90 px-1.5 py-0.5 text-[10px] font-semibold text-slate-300">${dateStr}</span>`
+            : '';
+          const resetBtn = `<button type="button" onclick="resetChartHover()" class="sm:hidden ml-auto rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-medium text-sky-300 ring-1 ring-slate-700 active:bg-slate-700">恢复最新</button>`;
+          hudEl.innerHTML = [
+            dateChip,
+            `<span class="inline-flex items-center gap-1"><span class="text-slate-500">价格</span><strong class="text-white">${formatPrice(pv)}</strong>${pChgStr}</span>`,
+            `<span class="hidden sm:inline text-slate-700">|</span>`,
+            `<span class="inline-flex items-center gap-1"><span class="text-slate-500">多空比</span><strong class="text-sky-300">${Number.isFinite(lv) ? lv.toFixed(2) : '--'}</strong>${lsChgStr}</span>`,
+            `<span class="hidden sm:inline text-slate-700">|</span>`,
+            `<span class="inline-flex items-center gap-1"><span class="text-slate-500">持仓量</span><strong class="text-teal-300">${formatOi(ov)}</strong><span class="${flowDeltaCls(oiChg)}">(${tfTag}${oiChg > 0 ? '+' : ''}${oiChg.toFixed(1)}%)</span></span>`,
+            resetBtn
+          ].filter(Boolean).join('');
+        }
       }
 
       const priceLatestEl = document.getElementById('priceLatestVal');
       if (priceLatestEl) {
         const chgHtml = latestPriceChg !== null
-          ? ` <span class="text-[10px] font-normal ${latestPriceChg >= 0 ? 'text-emerald-400' : 'text-rose-400'}">(${latestPriceTag}${latestPriceChg >= 0 ? '+' : ''}${latestPriceChg.toFixed(1)}%)</span>`
+          ? ` <span class="text-[10px] font-normal ${flowDeltaCls(latestPriceChg)}">(${latestPriceTag}${latestPriceChg > 0 ? '+' : ''}${latestPriceChg.toFixed(1)}%)</span>`
           : '';
-        priceLatestEl.innerHTML = `<strong class="text-amber-300">${formatPrice(syncCtxData.latestPrice)}</strong>${chgHtml}`;
+        priceLatestEl.innerHTML = `<strong class="text-white">${formatPrice(syncCtxData.latestPrice)}</strong>${chgHtml}`;
       }
 
       const lsLatestEl = document.getElementById('lsLatestVal');
       if (lsLatestEl) {
-        const latestPct = ratioToPercentages(syncCtxData.latestLs);
-        lsLatestEl.innerHTML = `<strong class="text-sky-300">${Number.isFinite(syncCtxData.latestLs) ? syncCtxData.latestLs.toFixed(2) : '--'}</strong> <span class="text-[10px]">(多 <span class="text-rose-300">${latestPct.longPct}%</span> / 空 <span class="text-emerald-300">${latestPct.shortPct}%</span>)</span>`;
+        let latestLsChgHtml = '';
+        if (lastIdx > 0 && Number(syncCtxData.ls[lastIdx - 1]) > 0) {
+          const dl = (syncCtxData.latestLs - Number(syncCtxData.ls[lastIdx - 1])) / Number(syncCtxData.ls[lastIdx - 1]) * 100;
+          latestLsChgHtml = ` <span class="text-[10px] font-normal ${flowDeltaCls(dl)}">(${tfTag}${dl > 0 ? '+' : ''}${dl.toFixed(1)}%)</span>`;
+        }
+        lsLatestEl.innerHTML = `<strong class="text-sky-300">${Number.isFinite(syncCtxData.latestLs) ? syncCtxData.latestLs.toFixed(2) : '--'}</strong>${latestLsChgHtml}`;
       }
 
       const oiLatestEl = document.getElementById('oiLatestVal');
       if (oiLatestEl) {
         const latestOiChg = Number(syncCtxData.oiChg) || 0;
-        oiLatestEl.innerHTML = `<strong class="text-teal-300">${formatOi(syncCtxData.latestOi)}</strong> <span class="text-[10px] ${latestOiChg >= 0 ? 'text-teal-400' : 'text-slate-400'}">(${latestOiChg >= 0 ? '+' : ''}${latestOiChg.toFixed(1)}%)</span>`;
+        oiLatestEl.innerHTML = `<strong class="text-teal-300">${formatOi(syncCtxData.latestOi)}</strong> <span class="text-[10px] font-normal ${flowDeltaCls(latestOiChg)}">(${tfTag}${latestOiChg > 0 ? '+' : ''}${latestOiChg.toFixed(1)}%)</span>`;
       }
 
       if (lsHintEl) {
@@ -1631,6 +1654,8 @@
         }
 
         const cid = chart.canvas && chart.canvas.id;
+        const tfTagMap = { '1d': '1D ', '4h': '4H ', '1h': '1H ', '15m': '15m ', '5m': '5m ' };
+        const tfTagHover = tfTagMap[state.timeframe] || '1D ';
         let labelText = '';
         let accent = '#38bdf8';
         let borderCol = 'rgba(56, 189, 248, 0.72)';
@@ -1640,17 +1665,17 @@
           let chg = '';
           if (syncHoverIdx > 0 && Number(syncCtxData.price[syncHoverIdx - 1]) > 0) {
             const dp = (pv - Number(syncCtxData.price[syncHoverIdx - 1])) / Number(syncCtxData.price[syncHoverIdx - 1]) * 100;
-            chg = ` (${dp >= 0 ? '+' : ''}${dp.toFixed(1)}%)`;
+            chg = ` (${tfTagHover}${dp > 0 ? '+' : ''}${dp.toFixed(1)}%)`;
           }
           labelText = `${formatPrice(pv)}${chg}`;
-          accent = '#fbbf24';
-          borderCol = 'rgba(251, 191, 36, 0.75)';
+          accent = '#f1f5f9';
+          borderCol = 'rgba(226, 232, 240, 0.72)';
         } else if (cid === 'trendChart') {
           const lv = Number(syncCtxData.ls[syncHoverIdx]);
           let chg = '';
           if (syncHoverIdx > 0 && Number(syncCtxData.ls[syncHoverIdx - 1]) > 0) {
             const dl = (lv - Number(syncCtxData.ls[syncHoverIdx - 1])) / Number(syncCtxData.ls[syncHoverIdx - 1]) * 100;
-            chg = ` (${dl >= 0 ? '+' : ''}${dl.toFixed(1)}%)`;
+            chg = ` (${tfTagHover}${dl > 0 ? '+' : ''}${dl.toFixed(1)}%)`;
           }
           labelText = `${Number.isFinite(lv) ? lv.toFixed(2) : '--'}${chg}`;
           accent = '#38bdf8';
@@ -1660,7 +1685,7 @@
           let chg = '';
           if (syncHoverIdx > 0 && Number(syncCtxData.oi[syncHoverIdx - 1]) > 0) {
             const dOi = (ov - Number(syncCtxData.oi[syncHoverIdx - 1])) / Number(syncCtxData.oi[syncHoverIdx - 1]) * 100;
-            chg = ` (${dOi >= 0 ? '+' : ''}${dOi.toFixed(1)}%)`;
+            chg = ` (${tfTagHover}${dOi > 0 ? '+' : ''}${dOi.toFixed(1)}%)`;
           }
           labelText = `${formatOi(ov)}${chg}`;
           accent = '#2dd4bf';
@@ -1867,8 +1892,8 @@
 
         if (priceChartInstance) priceChartInstance.destroy();
         const pGrad = pCtx.createLinearGradient(0, 0, 0, 144);
-        pGrad.addColorStop(0, 'rgba(251, 191, 36, 0.18)');
-        pGrad.addColorStop(1, 'rgba(251, 191, 36, 0.0)');
+        pGrad.addColorStop(0, 'rgba(241, 245, 249, 0.14)');
+        pGrad.addColorStop(1, 'rgba(241, 245, 249, 0.0)');
 
         priceChartInstance = new Chart(pCtx, {
           type: 'line',
@@ -1877,7 +1902,7 @@
             datasets: [{
               label: '价格',
               data: prVals,
-              borderColor: '#fbbf24',
+              borderColor: '#f1f5f9',
               backgroundColor: pGrad,
               borderWidth: 2.1,
               tension: 0.28,
@@ -1885,12 +1910,12 @@
               pointRadius: 0,
               pointHitRadius: 12,
               pointHoverRadius: 4.5,
-              pointHoverBackgroundColor: '#fbbf24',
+              pointHoverBackgroundColor: '#f1f5f9',
               pointHoverBorderColor: '#040914',
               pointHoverBorderWidth: 2
             }]
           },
-          plugins: [makeMinMaxPlugin('#fbbf24', formatPrice), syncCrosshairPlugin, makeEndDotPlugin('#fbbf24')],
+          plugins: [makeMinMaxPlugin('#f1f5f9', formatPrice), syncCrosshairPlugin, makeEndDotPlugin('#f1f5f9')],
           options: {
             responsive: true,
             maintainAspectRatio: false,
@@ -1912,7 +1937,7 @@
                 afterFit: commonRightFit,
                 ticks: {
                   count: 4,
-                  color: '#fbbf24',
+                  color: '#cbd5e1',
                   font: { size: 10, weight: '600' },
                   padding: 6,
                   callback: (v) => formatPrice(v)
@@ -2193,20 +2218,33 @@
     document.getElementById('clearLongNewBtn').addEventListener('click', () => acknowledgeSide('long'));
     document.getElementById('clearShortNewBtn').addEventListener('click', () => acknowledgeSide('short'));
 
+    function syncTimeframeTabsUI() {
+      document.querySelectorAll('.tf-tab').forEach(btn => {
+        const active = btn.dataset.tf === state.timeframe;
+        btn.className = active
+          ? 'tf-tab rounded-md px-2 py-1 text-[11px] font-semibold transition bg-sky-400/20 text-sky-300 ring-1 ring-sky-400/35'
+          : 'tf-tab rounded-md px-2 py-1 text-[11px] font-medium transition text-slate-400 hover:text-slate-100 hover:bg-slate-800/60';
+      });
+    }
     function setTimeframe(tf) {
       state.timeframe = tf || '1d';
-      const topSel = document.getElementById('timeframeSelect');
-      const detSel = document.getElementById('detailTimeframeSelect');
-      if (topSel) topSel.value = state.timeframe;
-      if (detSel) detSel.value = state.timeframe;
+      syncTimeframeTabsUI();
       renderAll();
     }
-    const _topTfSel = document.getElementById('timeframeSelect'); if (_topTfSel) _topTfSel.addEventListener('change', (e) => setTimeframe(e.target.value));
-    document.getElementById('detailTimeframeSelect').addEventListener('change', (e) => setTimeframe(e.target.value));
+    document.querySelectorAll('.tf-tab').forEach(btn => {
+      btn.addEventListener('click', () => setTimeframe(btn.dataset.tf));
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (syncHoverIdx >= 0) resetChartHover();
+        else if (state.searchQuery) syncSearchQuery('', null);
+      }
+    });
 
     document.querySelectorAll('.cat-tab').forEach(btn => {
       btn.addEventListener('click', () => {
         state.categoryMode = btn.dataset.cat;
+        state.selectedSymbol = '';
         document.querySelectorAll('.cat-tab').forEach(b => {
           b.className = b === btn
             ? 'cat-tab flex-1 sm:flex-none rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all bg-sky-400 text-slate-950 shadow-sm'
@@ -2255,17 +2293,138 @@
 
     const topSearchEl = document.getElementById('searchInput');
     const allSearchEl = document.getElementById('allTableSearchInput');
+    const clearTopBtn = document.getElementById('clearTopSearchBtn');
+    const clearAllBtn = document.getElementById('clearAllSearchBtn');
+    const searchDropdownEl = document.getElementById('searchDropdown');
+    const topSearchWrapEl = document.getElementById('topSearchWrap');
+    let searchActiveIdx = -1;
+    let searchMatchesCache = [];
+
+    function closeSearchDropdown() {
+      if (searchDropdownEl) searchDropdownEl.classList.add('hidden');
+      searchActiveIdx = -1;
+    }
+
+    function selectSearchedSymbol(sym) {
+      if (!sym) return;
+      state.selectedSymbol = sym;
+      closeSearchDropdown();
+      state.searchQuery = '';
+      if (topSearchEl) topSearchEl.value = '';
+      if (allSearchEl) allSearchEl.value = '';
+      if (clearTopBtn) clearTopBtn.classList.add('hidden');
+      if (clearAllBtn) clearAllBtn.classList.add('hidden');
+      renderAll();
+      const sec = document.getElementById('detailSection');
+      if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function renderSearchDropdown(val) {
+      if (!searchDropdownEl) return;
+      const q = String(val || '').trim();
+      if (!q) {
+        closeSearchDropdown();
+        return;
+      }
+      searchMatchesCache = searchAllAssets(q).slice(0, 12);
+      searchActiveIdx = searchMatchesCache.length > 0 ? 0 : -1;
+      if (!searchMatchesCache.length) {
+        searchDropdownEl.innerHTML = `<div class="px-3 py-2.5 text-center text-[11px] text-slate-500">未找到匹配「${q.replace(/</g, '&lt;')}」的已收录标的</div>`;
+        searchDropdownEl.classList.remove('hidden');
+        return;
+      }
+      searchDropdownEl.innerHTML = searchMatchesCache.map((a, idx) => {
+        const m = getMetric(a, state.timeframe);
+        const cls = a.assetClass || (a.universe === 'ETF' ? 'ETF' : 'US_STOCK');
+        const clsTag = cls === 'CRYPTO'
+          ? '<span class="rounded bg-amber-500/15 px-1 py-0.5 text-[9px] font-medium text-amber-300 ring-1 ring-amber-500/25">加密</span>'
+          : (cls === 'ETF'
+            ? '<span class="rounded bg-violet-500/15 px-1 py-0.5 text-[9px] font-medium text-violet-300 ring-1 ring-violet-500/25">ETF</span>'
+            : '<span class="rounded bg-sky-500/15 px-1 py-0.5 text-[9px] font-medium text-sky-300 ring-1 ring-sky-500/25">美股</span>');
+        const activeCls = idx === searchActiveIdx ? 'bg-sky-500/15' : 'hover:bg-slate-800/80';
+        return `
+          <button type="button" data-search-sym="${a.symbol}" class="search-drop-item w-full flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left transition ${activeCls}">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="font-mono-num text-xs font-semibold text-white">${String(a.symbol || '').replace(/USDT$/i, '')}</span>
+                ${clsTag}
+              </div>
+              <div class="truncate text-[10px] text-slate-400 font-mono-num">${(a.name && a.name.toUpperCase() !== String(a.symbol || '').replace(/USDT$/i, '').toUpperCase()) ? `${a.name} · ` : ''}${formatPrice(a.price)}</div>
+            </div>
+            <div class="shrink-0 text-right font-mono-num">
+              <div class="text-[11px] font-medium text-slate-200">${Number(m.lsRatio || 0).toFixed(2)}</div>
+              <div class="text-[10px] text-slate-400">${formatOi(a.oiUsd)}</div>
+            </div>
+          </button>
+        `;
+      }).join('');
+      searchDropdownEl.classList.remove('hidden');
+      searchDropdownEl.querySelectorAll('.search-drop-item').forEach(btn => {
+        btn.addEventListener('mousedown', (e) => {
+          e.preventDefault();
+          selectSearchedSymbol(btn.dataset.searchSym);
+        });
+      });
+    }
+
+    function updateSearchHighlight() {
+      if (!searchDropdownEl) return;
+      searchDropdownEl.querySelectorAll('.search-drop-item').forEach((btn, idx) => {
+        btn.classList.toggle('bg-sky-500/15', idx === searchActiveIdx);
+        if (idx === searchActiveIdx) btn.scrollIntoView({ block: 'nearest' });
+      });
+    }
+
     function syncSearchQuery(val, sourceEl) {
       state.searchQuery = val;
       if (topSearchEl && topSearchEl !== sourceEl) topSearchEl.value = val;
       if (allSearchEl && allSearchEl !== sourceEl) allSearchEl.value = val;
+      const hasVal = Boolean(val && val.length);
+      if (clearTopBtn) clearTopBtn.classList.toggle('hidden', !hasVal);
+      if (clearAllBtn) clearAllBtn.classList.toggle('hidden', !hasVal);
+      if (sourceEl === topSearchEl) renderSearchDropdown(val);
+      else closeSearchDropdown();
       renderAll();
     }
     if (topSearchEl) {
       topSearchEl.addEventListener('input', (e) => syncSearchQuery(e.target.value, topSearchEl));
+      topSearchEl.addEventListener('focus', () => {
+        if (topSearchEl.value.trim()) renderSearchDropdown(topSearchEl.value);
+      });
+      topSearchEl.addEventListener('keydown', (e) => {
+        if (!searchDropdownEl || searchDropdownEl.classList.contains('hidden')) return;
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          if (searchMatchesCache.length) {
+            searchActiveIdx = (searchActiveIdx + 1) % searchMatchesCache.length;
+            updateSearchHighlight();
+          }
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          if (searchMatchesCache.length) {
+            searchActiveIdx = (searchActiveIdx - 1 + searchMatchesCache.length) % searchMatchesCache.length;
+            updateSearchHighlight();
+          }
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          const target = searchMatchesCache[searchActiveIdx >= 0 ? searchActiveIdx : 0];
+          if (target) selectSearchedSymbol(target.symbol);
+        } else if (e.key === 'Escape') {
+          closeSearchDropdown();
+        }
+      });
     }
+    document.addEventListener('click', (e) => {
+      if (topSearchWrapEl && !topSearchWrapEl.contains(e.target)) closeSearchDropdown();
+    });
     if (allSearchEl) {
       allSearchEl.addEventListener('input', (e) => syncSearchQuery(e.target.value, allSearchEl));
+    }
+    if (clearTopBtn) {
+      clearTopBtn.addEventListener('click', () => { syncSearchQuery('', null); closeSearchDropdown(); if (topSearchEl) topSearchEl.focus(); });
+    }
+    if (clearAllBtn) {
+      clearAllBtn.addEventListener('click', () => { syncSearchQuery('', null); if (allSearchEl) allSearchEl.focus(); });
     }
 
     document.querySelectorAll('[data-sort]').forEach(th => {
@@ -2326,11 +2485,8 @@
       const qTf = (params.get('tf') || '').toLowerCase();
       if (['1d', '4h', '1h', '15m', '5m'].includes(qTf)) {
         state.timeframe = qTf;
-        const ts = document.getElementById('timeframeSelect');
-        const ds = document.getElementById('detailTimeframeSelect');
-        if (ts) ts.value = qTf;
-        if (ds) ds.value = qTf;
       }
+      syncTimeframeTabsUI();
       const qSym = (params.get('symbol') || '').toUpperCase();
       if (qSym) state.selectedSymbol = qSym;
       loadPublishedSnapshot(false);
