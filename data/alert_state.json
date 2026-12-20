@@ -21,9 +21,9 @@
     "short": {
       "ANTUSDT": 0.0,
       "FIGHTUSDT": 1797434634.358569,
+      "INITUSDT": 1797810444.1615741,
       "PIEVERSEUSDT": 1797435529.8816226,
-      "VVVUSDT": 1797705690.312687,
-      "SPYUSDT": 1797744798.4245458
+      "VVVUSDT": 1797705690.312687
     }
   },
   "BTCUSDT_L2": 1797521878.7533972,
@@ -83,7 +83,8 @@
     "short": [
       "ANTUSDT",
       "PIEVERSEUSDT",
-      "FIGHTUSDT"
+      "FIGHTUSDT",
+      "INITUSDT"
     ]
   }
 }
