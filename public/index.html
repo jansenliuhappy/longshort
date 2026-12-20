@@ -126,10 +126,7 @@
           </p>
         </div>
       </div>
-      <div id="headerUpdatedBadge" class="hidden sm:inline-flex shrink-0 items-center gap-1.5 rounded-full border border-slate-800/90 bg-slate-950/75 px-2.5 py-1 text-[11px] font-mono-num text-slate-400">
-        <span class="h-1.5 w-1.5 rounded-full bg-emerald-400/90"></span>
-        <span id="headerUpdatedText">同步中...</span>
-      </div>
+
     </div>
   </header>
 
@@ -374,10 +371,10 @@
 
             <div>
               <div class="flex justify-between mb-1">
-                <span class="text-slate-300">单周期陡变提示阈值 (|&Delta;%| &ge;)</span>
-                <span id="valSpikePct" class="font-mono-num font-semibold text-amber-300">25%</span>
+                <span class="text-slate-300">在榜波动提示阈值 (|&Delta;%| &ge;)</span>
+                <span id="valSpikePct" class="font-mono-num font-semibold text-amber-300">20%</span>
               </div>
-              <input id="inputSpikePct" type="range" min="10" max="60" step="5" value="25" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
+              <input id="inputSpikePct" type="range" min="10" max="60" step="5" value="20" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
             </div>
 
             <div>
@@ -425,7 +422,7 @@
                 </button>
               </div>
               <p class="text-[11px] text-slate-500">
-                支持随时测试推送极值 Top 5 到群；如需关机后 24h 自动推送，请将地址填入 <a href="https://github.com/jansenliuhappy/longshort/settings/secrets/actions/new" target="_blank" rel="noopener" class="text-cyan-400 underline">GitHub Secrets</a> 的 <code class="text-slate-300">FEISHU_WEBHOOK</code>。
+                自动推送规则：新进榜 + 在榜标的 1H/4H/1D 持仓量或多空比波动 ≥ 20%。请将机器人地址（多个可换行或逗号隔开）填入 <a href="https://github.com/jansenliuhappy/longshort/settings/secrets/actions" target="_blank" rel="noopener" class="text-cyan-400 underline">GitHub Secrets</a> 的 <code class="text-slate-300">FEISHU_WEBHOOK</code>。
               </p>
             </div>
       </div>
@@ -464,7 +461,7 @@
       thresholds: {
         longMax: 3.0,
         shortMin: 0.6,
-        spikePct: 25,
+        spikePct: 20,
         minOiUsd: 50000000
       }
     };
@@ -613,7 +610,7 @@
               ${newBadge}
               ${assetClassBadgeHtml(a)}
             </div>
-            <div class="text-[11px] text-slate-500 font-mono-num">${a.name} · ${formatPrice(a.price)}</div>
+            <div class="text-[11px] text-slate-500 font-mono-num">${(a.name && a.name.toUpperCase() !== a.symbol.replace(/USDT$/i, '').toUpperCase()) ? `${a.name} · ` : ''}${formatPrice(a.price)}</div>
           </td>
           <td class="px-2.5 py-2.5 text-right font-mono-num whitespace-nowrap">
             ${ratioHeatHtml(m.lsRatio, isLongSide)}
@@ -823,7 +820,7 @@
                   ${assetClassBadgeHtml(a)}
                   <span class="hidden sm:inline-flex items-center gap-1">${sourceBadgeHtml(a.source)}</span>
                 </div>
-                <div class="text-[11px] text-slate-500 font-mono-num">${a.name} · ${formatPrice(a.price)}</div>
+                <div class="text-[11px] text-slate-500 font-mono-num">${(a.name && a.name.toUpperCase() !== a.symbol.replace(/USDT$/i, '').toUpperCase()) ? `${a.name} · ` : ''}${formatPrice(a.price)}</div>
               </td>
               <td class="px-2.5 py-2.5 text-right font-mono-num whitespace-nowrap">
                 ${ratioHeatHtml(m.lsRatio)}
@@ -1249,11 +1246,9 @@
         ? roll24.oiChg24h
         : (oiPrev > 0 ? ((oiNow - oiPrev) / oiPrev) * 100 : (Number(asset.oiChange1d) || 0));
 
-      const fmtPct = (v, forceEmerald = false) => {
-        const cls = forceEmerald
-          ? (v >= 0 ? 'text-teal-400' : 'text-slate-300')
-          : (v > 0.05 ? 'text-emerald-400' : (v < -0.05 ? 'text-rose-400' : 'text-slate-300'));
-        return `<strong class="font-mono-num ${cls}">${v >= 0 ? '+' : ''}${v.toFixed(1)}%</strong>`;
+      const fmtPct = (v) => {
+        const cls = v > 0.05 ? 'text-cyan-400' : (v < -0.05 ? 'text-amber-400' : 'text-slate-400');
+        return `<strong class="font-mono-num ${cls}">${v > 0 ? '+' : ''}${v.toFixed(1)}%</strong>`;
       };
 
       // 1) 价格：过去一周 + 近 24 小时涨跌幅与阶段判断
@@ -1384,7 +1379,7 @@
           badgeCls = 'bg-rose-500/15 text-rose-300 ring-rose-500/35';
           conclusion = `散户扎堆做多导致筹码偏重；在多空比有效回落前，<strong class="text-rose-300">不宜盲目追多</strong>。`;
         }
-      } else if (Math.abs(Number(asset.change1d) || 0) >= (Number(state.thresholds.spikePct) || 25)) {
+      } else if (Math.abs(Number(asset.change1d) || 0) >= (Number(state.thresholds.spikePct) || 20)) {
         verdictBadge = '情绪异动 · 观察确认';
         badgeCls = 'bg-amber-500/15 text-amber-300 ring-amber-500/35';
         conclusion = `多空比出现单周期剧烈拐点，建议结合接下来 1~2 根 K 线的持仓量变化确认主力方向。`;
@@ -1412,8 +1407,10 @@
       const pct = ratioToPercentages(m.lsRatio);
       const sig = evaluateSignal(asset);
 
-      document.getElementById('detailSymbol').textContent = String(asset.symbol || '').replace(/USDT$/i, '');
-      document.getElementById('detailName').textContent = asset.name;
+      const cleanSym = String(asset.symbol || '').replace(/USDT$/i, '');
+      document.getElementById('detailSymbol').textContent = cleanSym;
+      const showSubName = asset.name && asset.name.toUpperCase() !== cleanSym.toUpperCase();
+      document.getElementById('detailName').textContent = showSubName ? asset.name : '';
       document.getElementById('detailBadgeContainer').innerHTML = `
         <span class="inline-flex items-center whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${sig.badgeClass}">${sig.label}</span>
       `;
@@ -1497,27 +1494,28 @@
       } else if (lastIdx > 0 && Number(syncCtxData.price[lastIdx - 1]) > 0) {
         latestPriceChg = (syncCtxData.latestPrice - Number(syncCtxData.price[lastIdx - 1])) / Number(syncCtxData.price[lastIdx - 1]) * 100;
       }
-      const latestPriceTag = useRolling24h ? '24H ' : '';
+      const tfPrefixMap = { '1d': '1D ', '4h': '4H ', '1h': '1H ', '15m': '15m ', '5m': '5m ' };
+      const tfTag = tfPrefixMap[state.timeframe] || '1D ';
+      const latestPriceTag = useRolling24h ? '24H ' : tfTag;
+      const flowDeltaCls = (v) => v > 0 ? 'text-cyan-400' : (v < 0 ? 'text-amber-400' : 'text-slate-500');
 
       let pChgStr = '';
       if (hasIdx && idx > 0 && Number(syncCtxData.price[idx - 1]) > 0) {
         const dp = (pv - Number(syncCtxData.price[idx - 1])) / Number(syncCtxData.price[idx - 1]) * 100;
-        pChgStr = ` <span class="${dp >= 0 ? 'text-emerald-400' : 'text-rose-400'}">(${dp >= 0 ? '+' : ''}${dp.toFixed(1)}%)</span>`;
+        pChgStr = ` <span class="${flowDeltaCls(dp)}">(${tfTag}${dp > 0 ? '+' : ''}${dp.toFixed(1)}%)</span>`;
       } else if (!hasIdx && latestPriceChg !== null) {
-        pChgStr = ` <span class="${latestPriceChg >= 0 ? 'text-emerald-400' : 'text-rose-400'}">(${latestPriceTag}${latestPriceChg >= 0 ? '+' : ''}${latestPriceChg.toFixed(1)}%)</span>`;
+        pChgStr = ` <span class="${flowDeltaCls(latestPriceChg)}">(${latestPriceTag}${latestPriceChg > 0 ? '+' : ''}${latestPriceChg.toFixed(1)}%)</span>`;
       }
 
-      const headerUpdEl = document.getElementById('headerUpdatedText');
-      if (headerUpdEl && cutoffTimeStr) headerUpdEl.textContent = `更新于 ${cutoffTimeStr}`;
 
-      const flowDeltaCls = (v) => v > 0 ? 'text-cyan-400' : (v < 0 ? 'text-amber-400' : 'text-slate-500');
+
       let lsChgStr = '';
       if (hasIdx && idx > 0 && Number(syncCtxData.ls[idx - 1]) > 0) {
         const dl = (lv - Number(syncCtxData.ls[idx - 1])) / Number(syncCtxData.ls[idx - 1]) * 100;
-        lsChgStr = ` <span class="${flowDeltaCls(dl)}">(${dl > 0 ? '+' : ''}${dl.toFixed(1)}%)</span>`;
+        lsChgStr = ` <span class="${flowDeltaCls(dl)}">(${tfTag}${dl > 0 ? '+' : ''}${dl.toFixed(1)}%)</span>`;
       } else if (!hasIdx && lastIdx > 0 && Number(syncCtxData.ls[lastIdx - 1]) > 0) {
         const dl = (syncCtxData.latestLs - Number(syncCtxData.ls[lastIdx - 1])) / Number(syncCtxData.ls[lastIdx - 1]) * 100;
-        lsChgStr = ` <span class="${flowDeltaCls(dl)}">(${dl > 0 ? '+' : ''}${dl.toFixed(1)}%)</span>`;
+        lsChgStr = ` <span class="${flowDeltaCls(dl)}">(${tfTag}${dl > 0 ? '+' : ''}${dl.toFixed(1)}%)</span>`;
       }
 
       let oiChg = syncCtxData.oiChg;
@@ -1526,30 +1524,29 @@
       }
 
       if (hudEl) {
-        const dateChip = dateStr
-          ? `<span class="rounded bg-slate-800/90 px-1.5 py-0.5 text-[10px] font-semibold text-slate-300">${hasIdx ? dateStr : '截止 ' + dateStr}</span>`
-          : '';
-        const resetBtn = hasIdx
-          ? `<button type="button" onclick="resetChartHover()" class="sm:hidden ml-auto rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-medium text-sky-300 ring-1 ring-slate-700 active:bg-slate-700">恢复最新</button>`
-          : '';
-        const hideIdleMob = hasIdx ? 'inline-flex' : 'hidden sm:inline-flex';
-        const mobileIdleHint = hasIdx ? '' : `<span class="sm:hidden text-[10px] text-slate-500">轻触图表可查看任意时点数据</span>`;
-        hudEl.innerHTML = [
-          dateChip,
-          mobileIdleHint,
-          `<span class="${hideIdleMob} items-center gap-1"><span class="text-slate-500">价格</span><strong class="text-amber-300">${formatPrice(pv)}</strong>${pChgStr}</span>`,
-          `<span class="hidden sm:inline text-slate-700">|</span>`,
-          `<span class="${hideIdleMob} items-center gap-1"><span class="text-slate-500">多空比</span><strong class="text-sky-300">${Number.isFinite(lv) ? lv.toFixed(2) : '--'}</strong>${lsChgStr}</span>`,
-          `<span class="hidden sm:inline text-slate-700">|</span>`,
-          `<span class="${hideIdleMob} items-center gap-1"><span class="text-slate-500">持仓量</span><strong class="text-teal-300">${formatOi(ov)}</strong><span class="${flowDeltaCls(oiChg)}">(${oiChg > 0 ? '+' : ''}${oiChg.toFixed(1)}%)</span></span>`,
-          resetBtn
-        ].filter(Boolean).join('');
+        if (!hasIdx) {
+          hudEl.innerHTML = `<span class="text-[10.5px] text-slate-500"><span class="sm:hidden">轻触图表可联读任意时点数据</span><span class="hidden sm:inline">移动鼠标到图表上可联读任意时点的价格、多空比与持仓量</span></span>`;
+        } else {
+          const dateChip = dateStr
+            ? `<span class="rounded bg-slate-800/90 px-1.5 py-0.5 text-[10px] font-semibold text-slate-300">${dateStr}</span>`
+            : '';
+          const resetBtn = `<button type="button" onclick="resetChartHover()" class="sm:hidden ml-auto rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-medium text-sky-300 ring-1 ring-slate-700 active:bg-slate-700">恢复最新</button>`;
+          hudEl.innerHTML = [
+            dateChip,
+            `<span class="inline-flex items-center gap-1"><span class="text-slate-500">价格</span><strong class="text-amber-300">${formatPrice(pv)}</strong>${pChgStr}</span>`,
+            `<span class="hidden sm:inline text-slate-700">|</span>`,
+            `<span class="inline-flex items-center gap-1"><span class="text-slate-500">多空比</span><strong class="text-sky-300">${Number.isFinite(lv) ? lv.toFixed(2) : '--'}</strong>${lsChgStr}</span>`,
+            `<span class="hidden sm:inline text-slate-700">|</span>`,
+            `<span class="inline-flex items-center gap-1"><span class="text-slate-500">持仓量</span><strong class="text-teal-300">${formatOi(ov)}</strong><span class="${flowDeltaCls(oiChg)}">(${tfTag}${oiChg > 0 ? '+' : ''}${oiChg.toFixed(1)}%)</span></span>`,
+            resetBtn
+          ].filter(Boolean).join('');
+        }
       }
 
       const priceLatestEl = document.getElementById('priceLatestVal');
       if (priceLatestEl) {
         const chgHtml = latestPriceChg !== null
-          ? ` <span class="text-[10px] font-normal ${latestPriceChg >= 0 ? 'text-emerald-400' : 'text-rose-400'}">(${latestPriceTag}${latestPriceChg >= 0 ? '+' : ''}${latestPriceChg.toFixed(1)}%)</span>`
+          ? ` <span class="text-[10px] font-normal ${flowDeltaCls(latestPriceChg)}">(${latestPriceTag}${latestPriceChg > 0 ? '+' : ''}${latestPriceChg.toFixed(1)}%)</span>`
           : '';
         priceLatestEl.innerHTML = `<strong class="text-amber-300">${formatPrice(syncCtxData.latestPrice)}</strong>${chgHtml}`;
       }
@@ -1559,7 +1556,7 @@
         let latestLsChgHtml = '';
         if (lastIdx > 0 && Number(syncCtxData.ls[lastIdx - 1]) > 0) {
           const dl = (syncCtxData.latestLs - Number(syncCtxData.ls[lastIdx - 1])) / Number(syncCtxData.ls[lastIdx - 1]) * 100;
-          latestLsChgHtml = ` <span class="text-[10px] font-normal ${flowDeltaCls(dl)}">(${dl > 0 ? '+' : ''}${dl.toFixed(1)}%)</span>`;
+          latestLsChgHtml = ` <span class="text-[10px] font-normal ${flowDeltaCls(dl)}">(${tfTag}${dl > 0 ? '+' : ''}${dl.toFixed(1)}%)</span>`;
         }
         lsLatestEl.innerHTML = `<strong class="text-sky-300">${Number.isFinite(syncCtxData.latestLs) ? syncCtxData.latestLs.toFixed(2) : '--'}</strong>${latestLsChgHtml}`;
       }
@@ -1567,7 +1564,7 @@
       const oiLatestEl = document.getElementById('oiLatestVal');
       if (oiLatestEl) {
         const latestOiChg = Number(syncCtxData.oiChg) || 0;
-        oiLatestEl.innerHTML = `<strong class="text-teal-300">${formatOi(syncCtxData.latestOi)}</strong> <span class="text-[10px] font-normal ${flowDeltaCls(latestOiChg)}">(${latestOiChg > 0 ? '+' : ''}${latestOiChg.toFixed(1)}%)</span>`;
+        oiLatestEl.innerHTML = `<strong class="text-teal-300">${formatOi(syncCtxData.latestOi)}</strong> <span class="text-[10px] font-normal ${flowDeltaCls(latestOiChg)}">(${tfTag}${latestOiChg > 0 ? '+' : ''}${latestOiChg.toFixed(1)}%)</span>`;
       }
 
       if (lsHintEl) {
@@ -1657,6 +1654,8 @@
         }
 
         const cid = chart.canvas && chart.canvas.id;
+        const tfTagMap = { '1d': '1D ', '4h': '4H ', '1h': '1H ', '15m': '15m ', '5m': '5m ' };
+        const tfTagHover = tfTagMap[state.timeframe] || '1D ';
         let labelText = '';
         let accent = '#38bdf8';
         let borderCol = 'rgba(56, 189, 248, 0.72)';
@@ -1666,7 +1665,7 @@
           let chg = '';
           if (syncHoverIdx > 0 && Number(syncCtxData.price[syncHoverIdx - 1]) > 0) {
             const dp = (pv - Number(syncCtxData.price[syncHoverIdx - 1])) / Number(syncCtxData.price[syncHoverIdx - 1]) * 100;
-            chg = ` (${dp >= 0 ? '+' : ''}${dp.toFixed(1)}%)`;
+            chg = ` (${tfTagHover}${dp > 0 ? '+' : ''}${dp.toFixed(1)}%)`;
           }
           labelText = `${formatPrice(pv)}${chg}`;
           accent = '#fbbf24';
@@ -1676,7 +1675,7 @@
           let chg = '';
           if (syncHoverIdx > 0 && Number(syncCtxData.ls[syncHoverIdx - 1]) > 0) {
             const dl = (lv - Number(syncCtxData.ls[syncHoverIdx - 1])) / Number(syncCtxData.ls[syncHoverIdx - 1]) * 100;
-            chg = ` (${dl >= 0 ? '+' : ''}${dl.toFixed(1)}%)`;
+            chg = ` (${tfTagHover}${dl > 0 ? '+' : ''}${dl.toFixed(1)}%)`;
           }
           labelText = `${Number.isFinite(lv) ? lv.toFixed(2) : '--'}${chg}`;
           accent = '#38bdf8';
@@ -1686,7 +1685,7 @@
           let chg = '';
           if (syncHoverIdx > 0 && Number(syncCtxData.oi[syncHoverIdx - 1]) > 0) {
             const dOi = (ov - Number(syncCtxData.oi[syncHoverIdx - 1])) / Number(syncCtxData.oi[syncHoverIdx - 1]) * 100;
-            chg = ` (${dOi >= 0 ? '+' : ''}${dOi.toFixed(1)}%)`;
+            chg = ` (${tfTagHover}${dOi > 0 ? '+' : ''}${dOi.toFixed(1)}%)`;
           }
           labelText = `${formatOi(ov)}${chg}`;
           accent = '#2dd4bf';
@@ -2350,7 +2349,7 @@
                 <span class="font-mono-num text-xs font-semibold text-white">${String(a.symbol || '').replace(/USDT$/i, '')}</span>
                 ${clsTag}
               </div>
-              <div class="truncate text-[10px] text-slate-400 font-mono-num">${a.name || ''} · ${formatPrice(a.price)}</div>
+              <div class="truncate text-[10px] text-slate-400 font-mono-num">${(a.name && a.name.toUpperCase() !== String(a.symbol || '').replace(/USDT$/i, '').toUpperCase()) ? `${a.name} · ` : ''}${formatPrice(a.price)}</div>
             </div>
             <div class="shrink-0 text-right font-mono-num">
               <div class="text-[11px] font-medium text-slate-200">${Number(m.lsRatio || 0).toFixed(2)}</div>
