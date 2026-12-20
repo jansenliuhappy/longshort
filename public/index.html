@@ -1510,13 +1510,14 @@
       const headerUpdEl = document.getElementById('headerUpdatedText');
       if (headerUpdEl && cutoffTimeStr) headerUpdEl.textContent = `更新于 ${cutoffTimeStr}`;
 
+      const flowDeltaCls = (v) => v > 0 ? 'text-cyan-400' : (v < 0 ? 'text-amber-400' : 'text-slate-500');
       let lsChgStr = '';
       if (hasIdx && idx > 0 && Number(syncCtxData.ls[idx - 1]) > 0) {
         const dl = (lv - Number(syncCtxData.ls[idx - 1])) / Number(syncCtxData.ls[idx - 1]) * 100;
-        lsChgStr = ` <span class="${dl >= 0 ? 'text-emerald-400' : 'text-rose-400'}">(${dl >= 0 ? '+' : ''}${dl.toFixed(1)}%)</span>`;
+        lsChgStr = ` <span class="${flowDeltaCls(dl)}">(${dl > 0 ? '+' : ''}${dl.toFixed(1)}%)</span>`;
       } else if (!hasIdx && lastIdx > 0 && Number(syncCtxData.ls[lastIdx - 1]) > 0) {
         const dl = (syncCtxData.latestLs - Number(syncCtxData.ls[lastIdx - 1])) / Number(syncCtxData.ls[lastIdx - 1]) * 100;
-        lsChgStr = ` <span class="${dl >= 0 ? 'text-emerald-400' : 'text-rose-400'}">(${dl >= 0 ? '+' : ''}${dl.toFixed(1)}%)</span>`;
+        lsChgStr = ` <span class="${flowDeltaCls(dl)}">(${dl > 0 ? '+' : ''}${dl.toFixed(1)}%)</span>`;
       }
 
       let oiChg = syncCtxData.oiChg;
@@ -1540,7 +1541,7 @@
           `<span class="hidden sm:inline text-slate-700">|</span>`,
           `<span class="${hideIdleMob} items-center gap-1"><span class="text-slate-500">多空比</span><strong class="text-sky-300">${Number.isFinite(lv) ? lv.toFixed(2) : '--'}</strong>${lsChgStr}</span>`,
           `<span class="hidden sm:inline text-slate-700">|</span>`,
-          `<span class="${hideIdleMob} items-center gap-1"><span class="text-slate-500">持仓量</span><strong class="text-slate-100">${formatOi(ov)}</strong><span class="${oiChg >= 0 ? 'text-teal-400' : 'text-slate-400'}">(${oiChg >= 0 ? '+' : ''}${oiChg.toFixed(1)}%)</span></span>`,
+          `<span class="${hideIdleMob} items-center gap-1"><span class="text-slate-500">持仓量</span><strong class="text-teal-300">${formatOi(ov)}</strong><span class="${flowDeltaCls(oiChg)}">(${oiChg > 0 ? '+' : ''}${oiChg.toFixed(1)}%)</span></span>`,
           resetBtn
         ].filter(Boolean).join('');
       }
@@ -1555,14 +1556,18 @@
 
       const lsLatestEl = document.getElementById('lsLatestVal');
       if (lsLatestEl) {
-        const latestPct = ratioToPercentages(syncCtxData.latestLs);
-        lsLatestEl.innerHTML = `<strong class="text-sky-300">${Number.isFinite(syncCtxData.latestLs) ? syncCtxData.latestLs.toFixed(2) : '--'}</strong> <span class="text-[10px]">(多 <span class="text-rose-300">${latestPct.longPct}%</span> / 空 <span class="text-emerald-300">${latestPct.shortPct}%</span>)</span>`;
+        let latestLsChgHtml = '';
+        if (lastIdx > 0 && Number(syncCtxData.ls[lastIdx - 1]) > 0) {
+          const dl = (syncCtxData.latestLs - Number(syncCtxData.ls[lastIdx - 1])) / Number(syncCtxData.ls[lastIdx - 1]) * 100;
+          latestLsChgHtml = ` <span class="text-[10px] font-normal ${flowDeltaCls(dl)}">(${dl > 0 ? '+' : ''}${dl.toFixed(1)}%)</span>`;
+        }
+        lsLatestEl.innerHTML = `<strong class="text-sky-300">${Number.isFinite(syncCtxData.latestLs) ? syncCtxData.latestLs.toFixed(2) : '--'}</strong>${latestLsChgHtml}`;
       }
 
       const oiLatestEl = document.getElementById('oiLatestVal');
       if (oiLatestEl) {
         const latestOiChg = Number(syncCtxData.oiChg) || 0;
-        oiLatestEl.innerHTML = `<strong class="text-teal-300">${formatOi(syncCtxData.latestOi)}</strong> <span class="text-[10px] ${latestOiChg >= 0 ? 'text-teal-400' : 'text-slate-400'}">(${latestOiChg >= 0 ? '+' : ''}${latestOiChg.toFixed(1)}%)</span>`;
+        oiLatestEl.innerHTML = `<strong class="text-teal-300">${formatOi(syncCtxData.latestOi)}</strong> <span class="text-[10px] font-normal ${flowDeltaCls(latestOiChg)}">(${latestOiChg > 0 ? '+' : ''}${latestOiChg.toFixed(1)}%)</span>`;
       }
 
       if (lsHintEl) {
