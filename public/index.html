@@ -1172,6 +1172,36 @@
           asset[`change${tf}`] = result.change;
           asset[`oiChange${tf}`] = result.oiChange;
           asset[`hist${tf}`] = result.hist;
+
+          // Sync latest real-time values back to asset & 1D tail so switching timeframes stays aligned
+          const latestRealPx = result.hist.price && result.hist.price.length
+            ? Number(result.hist.price[result.hist.price.length - 1])
+            : 0;
+          const latestRealLs = Number(result.lsRatio) || 0;
+          const latestRealOi = result.hist.oi && result.hist.oi.length
+            ? Number(result.hist.oi[result.hist.oi.length - 1])
+            : 0;
+
+          if (latestRealPx > 0) asset.price = latestRealPx;
+          if (latestRealLs > 0) asset.lsRatio1d = latestRealLs;
+          if (latestRealOi > 0) asset.oiUsd = latestRealOi;
+
+          const syncTail = (histObj, px, ls, oi) => {
+            if (!histObj) return;
+            if (px > 0 && Array.isArray(histObj.price) && histObj.price.length) {
+              histObj.price[histObj.price.length - 1] = px;
+            }
+            if (ls > 0 && Array.isArray(histObj.ls) && histObj.ls.length) {
+              histObj.ls[histObj.ls.length - 1] = ls;
+            }
+            if (oi > 0 && Array.isArray(histObj.oi) && histObj.oi.length) {
+              histObj.oi[histObj.oi.length - 1] = oi;
+            }
+          };
+          syncTail(asset.hist1d, latestRealPx, latestRealLs, latestRealOi);
+          syncTail(asset.hist4h, latestRealPx, latestRealLs, latestRealOi);
+          syncTail(asset.hist1h, latestRealPx, latestRealLs, latestRealOi);
+
           if (result.perVenue && asset.venues) {
             for (const [vk, vd] of Object.entries(result.perVenue)) {
               if (asset.venues[vk]) {
@@ -1179,6 +1209,20 @@
                 asset.venues[vk][`change${tf}`] = vd.change;
                 asset.venues[vk][`oiChange${tf}`] = vd.oiChange;
                 asset.venues[vk][`hist${tf}`] = vd.hist;
+
+                const vPx = vd.hist && vd.hist.price && vd.hist.price.length
+                  ? Number(vd.hist.price[vd.hist.price.length - 1])
+                  : 0;
+                const vLs = Number(vd.lsRatio) || 0;
+                const vOi = vd.hist && vd.hist.oi && vd.hist.oi.length
+                  ? Number(vd.hist.oi[vd.hist.oi.length - 1])
+                  : 0;
+                if (vPx > 0) asset.venues[vk].price = vPx;
+                if (vLs > 0) asset.venues[vk].lsRatio1d = vLs;
+                if (vOi > 0) asset.venues[vk].oiUsd = vOi;
+                syncTail(asset.venues[vk].hist1d, vPx, vLs, vOi);
+                syncTail(asset.venues[vk].hist4h, vPx, vLs, vOi);
+                syncTail(asset.venues[vk].hist1h, vPx, vLs, vOi);
               }
             }
           }
