@@ -228,7 +228,7 @@
           <h2 id="detailSymbol" class="font-mono-num text-sm sm:text-base font-bold text-white truncate">NVDA</h2>
           <span id="detailName" class="text-[11px] sm:text-xs text-slate-400 truncate">NVIDIA</span>
         </div>
-        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <div class="flex flex-wrap items-center justify-end gap-1.5 sm:gap-2 ml-auto">
           <div id="detailVenueTabs" class="hidden inline-flex items-center gap-0.5 rounded-lg bg-slate-950/90 p-0.5 ring-1 ring-slate-800/90 text-[11px]"></div>
           <div id="detailTimeframeTabs" class="inline-flex items-center gap-0.5 rounded-lg bg-slate-950/90 p-0.5 ring-1 ring-slate-800/90 font-mono-num">
             <button type="button" data-tf="1d" class="tf-tab rounded-md px-2 py-1 text-[11px] font-semibold transition bg-sky-400/20 text-sky-300 ring-1 ring-sky-400/35">1D</button>
@@ -237,7 +237,6 @@
             <button type="button" data-tf="15m" class="tf-tab rounded-md px-2 py-1 text-[11px] font-medium transition text-slate-400 hover:text-slate-100 hover:bg-slate-800/60">15m</button>
             <button type="button" data-tf="5m" class="tf-tab rounded-md px-2 py-1 text-[11px] font-medium transition text-slate-400 hover:text-slate-100 hover:bg-slate-800/60">5m</button>
           </div>
-          <div id="detailBadgeContainer"></div>
         </div>
       </div>
 
@@ -1553,15 +1552,12 @@
       renderDetailVenueTabs(asset);
       const { viewAsset, venueNotice, effectiveTf } = resolveDetailAssetView(asset, state.detailVenue);
       const m = getMetric(viewAsset, effectiveTf);
-      const sig = evaluateSignal(viewAsset);
 
       const cleanSym = String(asset.symbol || '').replace(/USDT$/i, '');
       document.getElementById('detailSymbol').textContent = cleanSym;
       const showSubName = asset.name && asset.name.toUpperCase() !== cleanSym.toUpperCase();
       document.getElementById('detailName').textContent = showSubName ? asset.name : '';
-      document.getElementById('detailBadgeContainer').innerHTML = `
-        <span class="inline-flex items-center whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${sig.badgeClass}">${sig.label}</span>
-      `;
+
 
       let insight = '';
       const availVenues = getAvailableVenues(asset);
