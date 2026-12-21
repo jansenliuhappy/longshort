@@ -74,6 +74,7 @@
   "LITUSDT_SPIKE": 1797604878.0444527,
   "board_members": {
     "long": [
+      "SOLUSDT",
       "NVDAUSDT",
       "GOOGLUSDT",
       "CRCLUSDT",
