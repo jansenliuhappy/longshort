@@ -896,17 +896,34 @@ def process_single_ticker(
         if not merged[tf_k]:
             merged[tf_k] = fallback_d
 
+    def compact_venue_hist(d: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+        if not d or not isinstance(d.get("hist"), dict):
+            return None
+        h = d["hist"]
+        return {
+            "labels": h.get("labels", []),
+            "ls": h.get("ls", []),
+            "price": h.get("price", []),
+            "oi": [round(float(x)) for x in h.get("oi", [])],
+        }
+
     def build_venue_entry(v_map: Dict[str, Any], v_oi: float, v_price: float) -> Dict[str, Any]:
         fb = v_map.get("1d") or v_map.get("4h") or next((v for v in v_map.values() if v), None)
-        return {
-            "lsRatio1d": (v_map.get("1d") or fb)["lsRatio"],
-            "lsRatio4h": (v_map.get("4h") or fb)["lsRatio"],
-            "lsRatio1h": (v_map.get("1h") or fb)["lsRatio"],
+        entry: Dict[str, Any] = {
             "longPct": fb["longPct"],
             "shortPct": fb["shortPct"],
-            "oiUsd": v_oi,
+            "oiUsd": round(v_oi, 2),
             "price": v_price,
         }
+        for tf_k in ("1d", "4h", "1h"):
+            dm = v_map.get(tf_k) or fb
+            entry[f"lsRatio{tf_k}"] = dm["lsRatio"]
+            entry[f"change{tf_k}"] = dm.get("changePct", 0.0)
+            entry[f"oiChange{tf_k}"] = dm.get("oiChangePct", 0.0)
+            ch = compact_venue_hist(v_map.get(tf_k))
+            if ch:
+                entry[f"hist{tf_k}"] = ch
+        return entry
 
     venues: Dict[str, Any] = {}
     if has_b:
