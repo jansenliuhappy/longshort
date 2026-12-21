@@ -425,13 +425,30 @@ def fetch_binance_oi_hist(symbol: str, period: str, limit: int = 30) -> Dict[str
     return out
 
 
-def fetch_okx_oi_hist(inst_id: str, period: str, limit: int = 30) -> Dict[str, float]:
+def align_oi_series(labels: List[str], oi_map: Dict[str, float], live_oi: float) -> List[float]:
+    first_real = next((oi_map[lbl] for lbl in labels if oi_map.get(lbl, 0.0) > 0), 0.0)
+    last_val = first_real if first_real > 0 else (live_oi if live_oi > 0 else 0.0)
+    series: List[float] = []
+    n = len(labels)
+    for idx, lbl in enumerate(labels):
+        raw = oi_map.get(lbl, 0.0)
+        if raw > 0:
+            last_val = raw
+            series.append(raw)
+        elif idx == n - 1 and live_oi > 0:
+            series.append(round(live_oi, 2))
+        else:
+            series.append(round(last_val, 2) if last_val > 0 else 0.0)
+    return series
+
+
+def fetch_okx_oi_hist(inst_id: str, period: str, limit: int = 30, price_by_label: Optional[Dict[str, float]] = None, fallback_price: float = 0.0) -> Dict[str, float]:
     is_daily = period.upper() == "1D"
     norm_p = normalize_okx_period(period)
     out: Dict[str, float] = {}
     try:
         r = SESSION.get(
-            f"{OKX_BASE}/api/v5/rubik/stat/contracts/open-interest-history",
+            f"{ACTIVE_OKX_API}/api/v5/rubik/stat/contracts/open-interest-history",
             params={"instId": inst_id, "period": norm_p, "limit": str(min(limit, 100))},
             timeout=HTTP_TIMEOUT,
         )
@@ -440,9 +457,15 @@ def fetch_okx_oi_hist(inst_id: str, period: str, limit: int = 30) -> Dict[str, f
             if j.get("code") == "0":
                 for x in reversed(j.get("data", [])):
                     ts = int(x[0])
+                    lbl = fmt_ts(ts, is_daily)
                     val = float(x[3]) if len(x) >= 4 and x[3] not in ("", None) else 0.0
+                    if val <= 0 and len(x) >= 3 and x[2] not in ("", None):
+                        oi_ccy = float(x[2])
+                        px = (price_by_label or {}).get(lbl, fallback_price)
+                        if oi_ccy > 0 and px > 0:
+                            val = oi_ccy * px
                     if ts > 0 and val > 0:
-                        out[fmt_ts(ts, is_daily)] = round(val, 2)
+                        out[lbl] = round(val, 2)
     except Exception:
         pass
     return out
@@ -493,8 +516,9 @@ def fetch_binance_period(symbol: str, period: str, price: float, oi_usd: float, 
         is_daily = period.lower() == "1d"
         labels = [fmt_ts(int(x["timestamp"]), is_daily) for x in rows]
         oi_map = fetch_binance_oi_hist(symbol, period, max(len(rows), 30))
-        oi_series = [oi_map.get(lbl, 0.0) for lbl in labels]
-        real_oi = [v for v in oi_series if v > 0]
+        raw_real_oi = [oi_map[lbl] for lbl in labels if oi_map.get(lbl, 0.0) > 0]
+        oi_series = align_oi_series(labels, oi_map, oi_usd)
+        real_oi = raw_real_oi if len(raw_real_oi) >= 2 else [v for v in oi_series if v > 0]
         oi_chg = ((real_oi[-1] - real_oi[-2]) / real_oi[-2] * 100.0) if len(real_oi) >= 2 and real_oi[-2] > 0 else 0.0
         return {
             "source": "Binance",
@@ -586,9 +610,11 @@ def fetch_okx_period(inst_id: str, periods: List[str], price: float, oi_usd: flo
         long_pct = round((ratio_now / (1 + ratio_now)) * 100, 1)
         is_daily = used_period == "1D"
         labels = [fmt_ts(int(x[0]), is_daily) for x in rows]
-        oi_map = fetch_okx_oi_hist(inst_id, used_period, max(len(rows), 30))
-        oi_series = [oi_map.get(lbl, 0.0) for lbl in labels]
-        real_oi = [v for v in oi_series if v > 0]
+        px_map = dict(zip(labels, closes))
+        oi_map = fetch_okx_oi_hist(inst_id, used_period, max(len(rows), 30), px_map, price)
+        raw_real_oi = [oi_map[lbl] for lbl in labels if oi_map.get(lbl, 0.0) > 0]
+        oi_series = align_oi_series(labels, oi_map, oi_usd)
+        real_oi = raw_real_oi if len(raw_real_oi) >= 2 else [v for v in oi_series if v > 0]
         oi_chg = ((real_oi[-1] - real_oi[-2]) / real_oi[-2] * 100.0) if len(real_oi) >= 2 and real_oi[-2] > 0 else 0.0
         return {
             "source": "OKX",
@@ -656,8 +682,9 @@ def fetch_bybit_period(symbol: str, period: str, price: float, oi_usd: float, li
         labels = [fmt_ts(int(x["timestamp"]), is_daily) for x in rows]
         px_map = dict(zip(labels, closes))
         oi_map = fetch_bybit_oi_hist(symbol, period, px_map, price, max(len(rows), 30))
-        oi_series = [oi_map.get(lbl, 0.0) for lbl in labels]
-        real_oi = [v for v in oi_series if v > 0]
+        raw_real_oi = [oi_map[lbl] for lbl in labels if oi_map.get(lbl, 0.0) > 0]
+        oi_series = align_oi_series(labels, oi_map, oi_usd)
+        real_oi = raw_real_oi if len(raw_real_oi) >= 2 else [v for v in oi_series if v > 0]
         oi_chg = ((real_oi[-1] - real_oi[-2]) / real_oi[-2] * 100.0) if len(real_oi) >= 2 and real_oi[-2] > 0 else 0.0
         return {
             "source": "Bybit",
