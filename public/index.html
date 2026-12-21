@@ -229,6 +229,7 @@
           <span id="detailName" class="text-[11px] sm:text-xs text-slate-400 truncate">NVIDIA</span>
         </div>
         <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          <div id="detailVenueTabs" class="hidden inline-flex items-center gap-0.5 rounded-lg bg-slate-950/90 p-0.5 ring-1 ring-slate-800/90 text-[11px]"></div>
           <div id="detailTimeframeTabs" class="inline-flex items-center gap-0.5 rounded-lg bg-slate-950/90 p-0.5 ring-1 ring-slate-800/90 font-mono-num">
             <button type="button" data-tf="1d" class="tf-tab rounded-md px-2 py-1 text-[11px] font-semibold transition bg-sky-400/20 text-sky-300 ring-1 ring-sky-400/35">1D</button>
             <button type="button" data-tf="4h" class="tf-tab rounded-md px-2 py-1 text-[11px] font-medium transition text-slate-400 hover:text-slate-100 hover:bg-slate-800/60">4H</button>
@@ -448,6 +449,7 @@
     const state = {
       assets: [],
       timeframe: '1d', // Default to 1D daily chart
+      detailVenue: 'all', // 'all' | 'binance' | 'okx' | 'bybit'
       selectedSymbol: '',
       oiFilterEnabled: true,
       quietMode: true,
@@ -1011,6 +1013,16 @@
           asset[`oiChange${tf}`] = cached.data.oiChange;
           asset[`hist${tf}`] = cached.data.hist;
         }
+        if (cached.data.perVenue && asset.venues) {
+          for (const [vk, vd] of Object.entries(cached.data.perVenue)) {
+            if (asset.venues[vk]) {
+              asset.venues[vk][`lsRatio${tf}`] = vd.lsRatio;
+              asset.venues[vk][`change${tf}`] = vd.change;
+              asset.venues[vk][`oiChange${tf}`] = vd.oiChange;
+              asset.venues[vk][`hist${tf}`] = vd.hist;
+            }
+          }
+        }
         return;
       }
       if (liveShortTfInFlight.has(cacheKey)) return;
@@ -1116,6 +1128,32 @@
             mergedOhlc.push(barOhlc ? barOhlc.map(v => Number(Number(v).toFixed(4))) : [cVal, cVal, cVal, cVal]);
           }
 
+          const perVenue = {};
+          for (const av of alignedVenues) {
+            const vMeta = asset.venues && asset.venues[av.venue];
+            let vLastPx = Number(vMeta && vMeta.price) || Number(asset.price) || 0;
+            for (const lbl of baseLabels) {
+              if (Number.isFinite(av.priceMap[lbl]) && av.priceMap[lbl] > 0) { vLastPx = av.priceMap[lbl]; break; }
+            }
+            const vPrices = baseLabels.map(lbl => {
+              const p = av.priceMap[lbl];
+              if (Number.isFinite(p) && p > 0) vLastPx = p;
+              return Number(vLastPx.toFixed(4));
+            });
+            const vLsArr = av.lsSeries.map(v => Number(v.toFixed(2)));
+            const vOiArr = av.oiSeries.map(v => Math.round(v));
+            const vLastLs = vLsArr[vLsArr.length - 1];
+            const vPrevLs = vLsArr[vLsArr.length - 2];
+            const vLastOi = vOiArr[vOiArr.length - 1];
+            const vPrevOi = vOiArr[vOiArr.length - 2];
+            perVenue[av.venue] = {
+              lsRatio: vLastLs,
+              change: vPrevLs > 0 ? Number(((vLastLs - vPrevLs) / vPrevLs * 100).toFixed(1)) : 0,
+              oiChange: vPrevOi > 0 ? Number(((vLastOi - vPrevOi) / vPrevOi * 100).toFixed(1)) : 0,
+              hist: { labels: baseLabels, ls: vLsArr, price: vPrices, oi: vOiArr }
+            };
+          }
+
           const lastLs = mergedLs[mergedLs.length - 1];
           const prevLs = mergedLs[mergedLs.length - 2];
           const lastOi = mergedOi[mergedOi.length - 1];
@@ -1124,7 +1162,8 @@
             lsRatio: lastLs,
             change: prevLs > 0 ? Number(((lastLs - prevLs) / prevLs * 100).toFixed(1)) : 0,
             oiChange: prevOi > 0 ? Number(((lastOi - prevOi) / prevOi * 100).toFixed(1)) : 0,
-            hist: { labels: baseLabels, ls: mergedLs, price: mergedPrice, ohlc: mergedOhlc, oi: mergedOi }
+            hist: { labels: baseLabels, ls: mergedLs, price: mergedPrice, ohlc: mergedOhlc, oi: mergedOi },
+            perVenue
           };
         }
 
@@ -1134,6 +1173,16 @@
           asset[`change${tf}`] = result.change;
           asset[`oiChange${tf}`] = result.oiChange;
           asset[`hist${tf}`] = result.hist;
+          if (result.perVenue && asset.venues) {
+            for (const [vk, vd] of Object.entries(result.perVenue)) {
+              if (asset.venues[vk]) {
+                asset.venues[vk][`lsRatio${tf}`] = vd.lsRatio;
+                asset.venues[vk][`change${tf}`] = vd.change;
+                asset.venues[vk][`oiChange${tf}`] = vd.oiChange;
+                asset.venues[vk][`hist${tf}`] = vd.hist;
+              }
+            }
+          }
           if (state.selectedSymbol === asset.symbol && state.timeframe === tf) {
             renderDetail(asset);
           }
@@ -1389,7 +1438,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2 pb-2 mb-2 border-b border-slate-800/80">
           <div class="flex items-center gap-2">
             <span class="inline-flex h-5 w-5 items-center justify-center rounded-md bg-sky-500/15 text-sky-300 text-[11px]">✦</span>
-            <span class="text-xs font-semibold text-white tracking-wide">${sym} 盘面解读</span>
+            <span class="text-xs font-semibold text-white tracking-wide">${sym}${asset._venueLabel ? ` · ${asset._venueLabel}` : ''} 盘面解读</span>
           </div>
           <span class="inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${badgeCls}">${verdictBadge}</span>
         </div>
@@ -1402,10 +1451,109 @@
       `;
     }
 
+    const VENUE_META = {
+      binance: { label: 'Binance', accent: 'text-amber-300/90' },
+      okx: { label: 'OKX', accent: 'text-slate-200' },
+      bybit: { label: 'Bybit', accent: 'text-amber-400/90' }
+    };
+
+    function getAvailableVenues(asset) {
+      if (!asset || !asset.venues || typeof asset.venues !== 'object') return [];
+      return ['binance', 'okx', 'bybit'].filter(k => Boolean(asset.venues[k]));
+    }
+
+    function setDetailVenue(venueKey) {
+      state.detailVenue = venueKey || 'all';
+      const current = state.assets.find(a => a.symbol === state.selectedSymbol);
+      if (current) renderDetail(current);
+    }
+
+    function renderDetailVenueTabs(asset) {
+      const wrap = document.getElementById('detailVenueTabs');
+      if (!wrap) return;
+      const avail = getAvailableVenues(asset);
+      if (avail.length <= 1) {
+        state.detailVenue = 'all';
+        wrap.classList.add('hidden');
+        wrap.innerHTML = '';
+        return;
+      }
+      if (state.detailVenue !== 'all' && !avail.includes(state.detailVenue)) {
+        state.detailVenue = 'all';
+      }
+      const tabs = [{ key: 'all', label: '汇总' }, ...avail.map(k => ({ key: k, label: VENUE_META[k].label }))];
+      wrap.classList.remove('hidden');
+      wrap.innerHTML = tabs.map(t => {
+        const active = state.detailVenue === t.key;
+        const cls = active
+          ? 'rounded-md px-2 py-1 font-semibold transition bg-sky-400/20 text-sky-300 ring-1 ring-sky-400/35'
+          : 'rounded-md px-2 py-1 font-medium transition text-slate-400 hover:text-slate-100 hover:bg-slate-800/60';
+        return `<button type="button" data-venue="${t.key}" class="${cls}">${t.label}</button>`;
+      }).join('');
+      wrap.querySelectorAll('button[data-venue]').forEach(btn => {
+        btn.addEventListener('click', () => setDetailVenue(btn.dataset.venue));
+      });
+    }
+
+    function resolveDetailAssetView(asset, venueKey) {
+      if (!venueKey || venueKey === 'all' || !asset.venues || !asset.venues[venueKey]) {
+        return { viewAsset: asset, venueLabel: '', venueNotice: '', effectiveTf: state.timeframe };
+      }
+      const v = asset.venues[venueKey];
+      const venueLabel = (VENUE_META[venueKey] && VENUE_META[venueKey].label) || venueKey;
+      const basePrice = Number(v.price) || Number(asset.price) || 0;
+      const baseOi = Number(v.oiUsd) || 0;
+      const ls1d = Number(v.lsRatio1d ?? v.lsRatio4h ?? asset.lsRatio1d) || 1;
+      const ls4h = Number(v.lsRatio4h ?? v.lsRatio1d ?? asset.lsRatio4h) || ls1d;
+      const ls1h = Number(v.lsRatio1h ?? v.lsRatio4h ?? v.lsRatio1d ?? asset.lsRatio1h) || ls4h;
+      const viewAsset = {
+        ...asset,
+        _venueKey: venueKey,
+        _venueLabel: venueLabel,
+        price: basePrice,
+        oiUsd: baseOi,
+        lsRatio1d: ls1d,
+        lsRatio4h: ls4h,
+        lsRatio1h: ls1h,
+        lsRatio15m: v.lsRatio15m,
+        lsRatio5m: v.lsRatio5m,
+        change1d: Number(v.change1d ?? 0),
+        change4h: Number(v.change4h ?? 0),
+        change1h: Number(v.change1h ?? 0),
+        change15m: Number(v.change15m ?? 0),
+        change5m: Number(v.change5m ?? 0),
+        oiChange1d: Number(v.oiChange1d ?? 0),
+        oiChange4h: Number(v.oiChange4h ?? 0),
+        oiChange1h: Number(v.oiChange1h ?? 0),
+        oiChange15m: Number(v.oiChange15m ?? 0),
+        oiChange5m: Number(v.oiChange5m ?? 0),
+        hist1d: v.hist1d || null,
+        hist4h: v.hist4h || null,
+        hist1h: v.hist1h || null,
+        hist15m: v.hist15m || null,
+        hist5m: v.hist5m || null
+      };
+
+      let effectiveTf = state.timeframe;
+      let venueNotice = '';
+      if (venueKey === 'okx' && (state.timeframe === '15m' || state.timeframe === '5m')) {
+        effectiveTf = '1h';
+        venueNotice = 'OKX 暂不支持 15m/5m 实时曲线，当前展示 OKX 1H 数据';
+      }
+      if (!viewAsset[`hist${effectiveTf}`]) {
+        const isShort = effectiveTf === '15m' || effectiveTf === '5m';
+        if (!isShort) {
+          venueNotice = `${venueLabel} 单所历史曲线将在下次自动采集后补齐，当前展示最新快照`;
+        }
+      }
+      return { viewAsset, venueLabel, venueNotice, effectiveTf };
+    }
+
     function renderDetail(asset) {
-      const m = getMetric(asset, state.timeframe);
-      const pct = ratioToPercentages(m.lsRatio);
-      const sig = evaluateSignal(asset);
+      renderDetailVenueTabs(asset);
+      const { viewAsset, venueNotice, effectiveTf } = resolveDetailAssetView(asset, state.detailVenue);
+      const m = getMetric(viewAsset, effectiveTf);
+      const sig = evaluateSignal(viewAsset);
 
       const cleanSym = String(asset.symbol || '').replace(/USDT$/i, '');
       document.getElementById('detailSymbol').textContent = cleanSym;
@@ -1416,19 +1564,23 @@
       `;
 
       let insight = '';
-      if (asset.venues && Object.keys(asset.venues).length > 1) {
-        const parts = [];
+      const availVenues = getAvailableVenues(asset);
+      if (availVenues.length > 1) {
         const pickR = (v) => v[`lsRatio${state.timeframe}`] ?? v.lsRatio1d ?? v.lsRatio4h;
-        if (asset.venues.binance) parts.push(`<span><span class="text-amber-300/90 font-semibold">Binance</span> ${Number(pickR(asset.venues.binance)).toFixed(2)} (${formatOi(asset.venues.binance.oiUsd)})</span>`);
-        if (asset.venues.okx) parts.push(`<span><span class="text-slate-200 font-semibold">OKX</span> ${Number(pickR(asset.venues.okx)).toFixed(2)} (${formatOi(asset.venues.okx.oiUsd)})</span>`);
-        if (asset.venues.bybit) parts.push(`<span><span class="text-amber-400/90 font-semibold">Bybit</span> ${Number(pickR(asset.venues.bybit)).toFixed(2)} (${formatOi(asset.venues.bybit.oiUsd)})</span>`);
-        if (parts.length) {
-          insight = `<div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] font-mono-num text-slate-300"><span class="text-slate-400">按币圈期货持仓量加权明细:</span>${parts.join('<span class="text-slate-700">·</span>')}</div>`;
-        }
+        const parts = availVenues.map(k => {
+          const v = asset.venues[k];
+          const meta = VENUE_META[k];
+          const isAct = state.detailVenue === k;
+          const btnCls = isAct
+            ? 'inline-flex items-center gap-1 rounded px-1.5 py-0.5 bg-sky-400/15 ring-1 ring-sky-400/40 text-slate-100 transition cursor-pointer'
+            : 'inline-flex items-center gap-1 rounded px-1 py-0.5 hover:bg-slate-800/70 transition cursor-pointer';
+          return `<button type="button" data-insight-venue="${k}" class="${btnCls}" title="点击切换查看 ${meta.label} 单所图表"><span class="${meta.accent} font-semibold">${meta.label}</span><span>${Number(pickR(v)).toFixed(2)} (${formatOi(v.oiUsd)})</span></button>`;
+        });
+        insight = `<div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-mono-num text-slate-300"><span class="text-slate-400">按币圈期货持仓量加权明细:</span>${parts.join('<span class="text-slate-700">·</span>')}</div>`;
       }
       const summaryEl = document.getElementById('detailSummary');
       if (summaryEl) {
-        const sumHtml = buildAssetSummaryHtml(asset);
+        const sumHtml = buildAssetSummaryHtml(viewAsset);
         summaryEl.innerHTML = sumHtml;
         summaryEl.classList.toggle('hidden', !sumHtml);
       }
@@ -1436,9 +1588,15 @@
       const insightEl = document.getElementById('detailInsight');
       insightEl.innerHTML = insight;
       insightEl.classList.toggle('hidden', !insight);
+      insightEl.querySelectorAll('button[data-insight-venue]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const k = btn.dataset.insightVenue;
+          setDetailVenue(state.detailVenue === k ? 'all' : k);
+        });
+      });
 
-      renderChart(asset, m);
-      renderOiChart(asset, m);
+      renderChart(viewAsset, m, { venueNotice, effectiveTf });
+      renderOiChart(viewAsset, m);
       ensureShortTimeframeLoaded(asset, state.timeframe);
     }
 
@@ -1487,7 +1645,8 @@
       const ov = hasIdx ? Number(syncCtxData.oi[idx]) : syncCtxData.latestOi;
       const pct = ratioToPercentages(lv);
 
-      const useRolling24h = state.timeframe === '1d' && syncCtxData.rolling24hPriceChg !== null && Number.isFinite(syncCtxData.rolling24hPriceChg);
+      const activeTf = syncCtxData.effectiveTf || state.timeframe;
+      const useRolling24h = activeTf === '1d' && syncCtxData.rolling24hPriceChg !== null && Number.isFinite(syncCtxData.rolling24hPriceChg);
       let latestPriceChg = null;
       if (useRolling24h) {
         latestPriceChg = syncCtxData.rolling24hPriceChg;
@@ -1495,7 +1654,7 @@
         latestPriceChg = (syncCtxData.latestPrice - Number(syncCtxData.price[lastIdx - 1])) / Number(syncCtxData.price[lastIdx - 1]) * 100;
       }
       const tfPrefixMap = { '1d': '1D ', '4h': '4H ', '1h': '1H ', '15m': '15m ', '5m': '5m ' };
-      const tfTag = tfPrefixMap[state.timeframe] || '1D ';
+      const tfTag = tfPrefixMap[activeTf] || '1D ';
       const latestPriceTag = useRolling24h ? '24H ' : tfTag;
       const flowDeltaCls = (v) => v > 0 ? 'text-cyan-400' : (v < 0 ? 'text-amber-400' : 'text-slate-500');
 
@@ -1525,7 +1684,11 @@
 
       if (hudEl) {
         if (!hasIdx) {
-          hudEl.innerHTML = `<span class="text-[10.5px] text-slate-500"><span class="sm:hidden">轻触图表可联读任意时点数据</span><span class="hidden sm:inline">移动鼠标到图表上可联读任意时点的价格、多空比与持仓量</span></span>`;
+          if (syncCtxData.venueNotice) {
+            hudEl.innerHTML = `<span class="text-[10.5px] text-amber-300/90">${syncCtxData.venueNotice}</span>`;
+          } else {
+            hudEl.innerHTML = `<span class="text-[10.5px] text-slate-500"><span class="sm:hidden">轻触图表可联读任意时点数据</span><span class="hidden sm:inline">移动鼠标到图表上可联读任意时点的价格、多空比与持仓量</span></span>`;
+          }
         } else {
           const dateChip = dateStr
             ? `<span class="rounded bg-slate-800/90 px-1.5 py-0.5 text-[10px] font-semibold text-slate-300">${dateStr}</span>`
@@ -1852,8 +2015,9 @@
       };
     }
 
-    function renderChart(asset, m) {
-      const hist = m.hist || { labels: ['最新'], ls: [m.lsRatio], price: [asset.price] };
+    function renderChart(asset, m, opts = {}) {
+      const activeTf = opts.effectiveTf || state.timeframe;
+      const hist = m.hist || { labels: ['最新'], ls: [m.lsRatio], price: [asset.price], oi: [asset.oiUsd] };
       const labels = hist.labels || ['最新'];
       const prVals = (hist.price || []).map(Number);
       const lsVals = (hist.ls || []).map(Number);
@@ -1870,9 +2034,11 @@
         latestPrice: Number(asset.price) || 0,
         latestLs: Number(m.lsRatio) || 0,
         latestOi: Number(asset.oiUsd) || 0,
-        oiChg: Number(asset[`oiChange${state.timeframe}`] ?? asset.oiChange1d ?? 0),
+        oiChg: Number(asset[`oiChange${activeTf}`] ?? asset.oiChange1d ?? 0),
         rolling24hPriceChg: getRolling24hStats(asset).priceChg24h,
-        pct: ratioToPercentages(m.lsRatio)
+        pct: ratioToPercentages(m.lsRatio),
+        effectiveTf: activeTf,
+        venueNotice: opts.venueNotice || ''
       };
       updateStripSummaries(-1);
 
