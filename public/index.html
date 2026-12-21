@@ -509,7 +509,7 @@
     }
 
     function evaluateSignal(asset) {
-      const m = getMetric(asset, state.timeframe);
+      const m = getMetric(asset, '1d');
       const t = state.thresholds;
       const isOverLong = m.lsRatio >= t.longMax;
       const isOverShort = m.lsRatio <= t.shortMin;
@@ -594,7 +594,7 @@
     }
 
     function buildCompactRow(a, isLongSide, isNew = false) {
-      const m = getMetric(a, state.timeframe);
+      const m = getMetric(a, '1d');
       const pct = ratioToPercentages(m.lsRatio);
       const isSelected = a.symbol === state.selectedSymbol;
       const ratioColor = isLongSide ? 'text-rose-400 font-bold' : 'text-emerald-400 font-bold';
@@ -631,7 +631,7 @@
           <td class="px-3.5 py-2.5 text-right font-mono-num whitespace-nowrap">
             <div class="text-[13px] font-medium text-slate-200 leading-tight">${formatOi(a.oiUsd)}</div>
             ${(() => {
-              const oiChg = Number(a[`oiChange${state.timeframe}`] ?? a.oiChange1d ?? 0);
+              const oiChg = Number(a.oiChange1d ?? 0);
               const c = oiChg > 0 ? 'text-cyan-400' : (oiChg < 0 ? 'text-amber-400' : 'text-slate-500');
               return `<div class="mt-0.5 text-[10px] ${c}">${oiChg > 0 ? '+' : ''}${oiChg.toFixed(1)}%</div>`;
             })()}
@@ -723,15 +723,16 @@
         .filter(a => hasSearch || !state.oiFilterEnabled || (Number(a.oiUsd) || 0) >= state.thresholds.minOiUsd)
         .filter(matchesCategoryAndSearch);
 
+      const POOL_TF = '1d';
       // 1. Long Ranking (filtered by >= longMax, sorted Descending)
       const crowdedLong = validPool
-        .filter(a => getMetric(a, state.timeframe).lsRatio >= state.thresholds.longMax)
-        .sort((a, b) => getMetric(b, state.timeframe).lsRatio - getMetric(a, state.timeframe).lsRatio);
+        .filter(a => getMetric(a, POOL_TF).lsRatio >= state.thresholds.longMax)
+        .sort((a, b) => getMetric(b, POOL_TF).lsRatio - getMetric(a, POOL_TF).lsRatio);
 
       // 2. Short Ranking (filtered by <= shortMin, sorted Ascending)
       const crowdedShort = validPool
-        .filter(a => getMetric(a, state.timeframe).lsRatio <= state.thresholds.shortMin)
-        .sort((a, b) => getMetric(a, state.timeframe).lsRatio - getMetric(b, state.timeframe).lsRatio);
+        .filter(a => getMetric(a, POOL_TF).lsRatio <= state.thresholds.shortMin)
+        .sort((a, b) => getMetric(a, POOL_TF).lsRatio - getMetric(b, POOL_TF).lsRatio);
 
       const longTop5 = crowdedLong.slice(0, 5);
       const shortTop5 = crowdedShort.slice(0, 5);
@@ -792,8 +793,8 @@
       // 3. Full Table (inherits top category & search filter)
       const allFiltered = [...validPool];
       allFiltered.sort((a, b) => {
-        const ma = getMetric(a, state.timeframe);
-        const mb = getMetric(b, state.timeframe);
+        const ma = getMetric(a, POOL_TF);
+        const mb = getMetric(b, POOL_TF);
         const valA = state.sortBy === 'oiUsd' ? a.oiUsd : ma[state.sortBy];
         const valB = state.sortBy === 'oiUsd' ? b.oiUsd : mb[state.sortBy];
         return state.sortDir === 'desc' ? valB - valA : valA - valB;
@@ -806,7 +807,7 @@
       if (allEmptyEl) allEmptyEl.classList.toggle('hidden', allFiltered.length > 0);
       if (allBodyEl) {
         allBodyEl.innerHTML = allFiltered.map(a => {
-          const m = getMetric(a, state.timeframe);
+          const m = getMetric(a, POOL_TF);
           const pct = ratioToPercentages(m.lsRatio);
           const sig = evaluateSignal(a);
           const isSelected = a.symbol === state.selectedSymbol;
@@ -841,7 +842,7 @@
               <td class="px-2.5 py-2.5 font-mono-num text-right whitespace-nowrap">
                 <div class="text-[13px] font-medium text-slate-200 leading-tight">${formatOi(a.oiUsd)}</div>
                 ${(() => {
-                  const oiChg = Number(a[`oiChange${state.timeframe}`] ?? a.oiChange1d ?? 0);
+                  const oiChg = Number(a.oiChange1d ?? 0);
                   const c = oiChg > 0 ? 'text-cyan-400' : (oiChg < 0 ? 'text-amber-400' : 'text-slate-500');
                   return `<div class="mt-0.5 text-[10px] ${c}">${oiChg > 0 ? '+' : ''}${oiChg.toFixed(1)}%</div>`;
                 })()}
@@ -1060,13 +1061,12 @@
             const liveOi = Number(vMeta && vMeta.oiUsd) || 0;
             const firstRealOi = baseLabels.map(l => vd.oiMap[l]).find(v => Number.isFinite(v) && v > 0) || liveOi;
             let lastOi = firstRealOi;
-            const oiSeries = baseLabels.map((l, idx) => {
+            const oiSeries = baseLabels.map((l) => {
               const raw = vd.oiMap[l];
               if (Number.isFinite(raw) && raw > 0) {
                 lastOi = raw;
                 return raw;
               }
-              if (idx === baseLabels.length - 1 && liveOi > 0) return liveOi;
               return lastOi;
             });
             const firstRealLs = baseLabels.map(l => vd.lsMap[l]).find(v => Number.isFinite(v) && v > 0) || 1;
@@ -2021,18 +2021,34 @@
         ? hist.oi.map(Number)
         : labels.map(() => Number(asset.oiUsd) || 0);
 
+      const lastValid = (arr, fallback) => {
+        for (let i = arr.length - 1; i >= 0; i--) {
+          if (Number.isFinite(arr[i]) && arr[i] > 0) return arr[i];
+        }
+        return fallback;
+      };
+      const latestPriceVal = lastValid(prVals, Number(asset.price) || 0);
+      const latestLsVal = lastValid(lsVals, Number(m.lsRatio) || 0);
+      const latestOiVal = lastValid(oiVals, Number(asset.oiUsd) || 0);
+      const prevOiVal = oiVals.length >= 2 && Number.isFinite(oiVals[oiVals.length - 2]) && oiVals[oiVals.length - 2] > 0
+        ? oiVals[oiVals.length - 2]
+        : 0;
+      const latestOiChgVal = prevOiVal > 0
+        ? ((latestOiVal - prevOiVal) / prevOiVal) * 100
+        : Number(asset[`oiChange${activeTf}`] ?? asset.oiChange1d ?? 0);
+
       syncHoverIdx = -1;
       syncCtxData = {
         labels,
         price: prVals,
         ls: lsVals,
         oi: oiVals,
-        latestPrice: Number(asset.price) || 0,
-        latestLs: Number(m.lsRatio) || 0,
-        latestOi: Number(asset.oiUsd) || 0,
-        oiChg: Number(asset[`oiChange${activeTf}`] ?? asset.oiChange1d ?? 0),
+        latestPrice: latestPriceVal,
+        latestLs: latestLsVal,
+        latestOi: latestOiVal,
+        oiChg: latestOiChgVal,
         rolling24hPriceChg: getRolling24hStats(asset).priceChg24h,
-        pct: ratioToPercentages(m.lsRatio),
+        pct: ratioToPercentages(latestLsVal),
         effectiveTf: activeTf,
         venueNotice: opts.venueNotice || ''
       };
@@ -2391,7 +2407,12 @@
     function setTimeframe(tf) {
       state.timeframe = tf || '1d';
       syncTimeframeTabsUI();
-      renderAll();
+      const current = state.assets.find(a => a.symbol === state.selectedSymbol);
+      if (current) {
+        renderDetail(current);
+      } else {
+        renderAll();
+      }
     }
     document.querySelectorAll('.tf-tab').forEach(btn => {
       btn.addEventListener('click', () => setTimeframe(btn.dataset.tf));
