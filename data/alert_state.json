@@ -14,16 +14,16 @@
     "long": {
       "GOOGLUSDT": 0.0,
       "INTCUSDT": 0.0,
-      "NVDAUSDT": 0.0,
       "CRCLUSDT": 1797468279.317265,
+      "NVDAUSDT": 0.0,
       "KORUUSDT": 1797661347.7473023
     },
     "short": {
       "ANTUSDT": 0.0,
       "FIGHTUSDT": 1797434634.358569,
-      "INITUSDT": 1797810444.1615741,
       "PIEVERSEUSDT": 1797435529.8816226,
-      "VVVUSDT": 1797705690.312687
+      "VVVUSDT": 1797705690.312687,
+      "SPYUSDT": 1797825592.6219597
     }
   },
   "BTCUSDT_L2": 1797521878.7533972,
@@ -83,8 +83,7 @@
     "short": [
       "ANTUSDT",
       "PIEVERSEUSDT",
-      "FIGHTUSDT",
-      "INITUSDT"
+      "FIGHTUSDT"
     ]
   }
 }
