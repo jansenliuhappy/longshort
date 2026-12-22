@@ -509,7 +509,7 @@
     }
 
     function evaluateSignal(asset) {
-      const m = getMetric(asset, '1d');
+      const m = getMetric(asset, state.timeframe);
       const t = state.thresholds;
       const isOverLong = m.lsRatio >= t.longMax;
       const isOverShort = m.lsRatio <= t.shortMin;
@@ -594,7 +594,7 @@
     }
 
     function buildCompactRow(a, isLongSide, isNew = false) {
-      const m = getMetric(a, '1d');
+      const m = getMetric(a, state.timeframe);
       const pct = ratioToPercentages(m.lsRatio);
       const isSelected = a.symbol === state.selectedSymbol;
       const ratioColor = isLongSide ? 'text-rose-400 font-bold' : 'text-emerald-400 font-bold';
@@ -631,7 +631,7 @@
           <td class="px-3.5 py-2.5 text-right font-mono-num whitespace-nowrap">
             <div class="text-[13px] font-medium text-slate-200 leading-tight">${formatOi(a.oiUsd)}</div>
             ${(() => {
-              const oiChg = Number(a.oiChange1d ?? 0);
+              const oiChg = Number(a[`oiChange${state.timeframe}`] ?? a.oiChange1d ?? 0);
               const c = oiChg > 0 ? 'text-cyan-400' : (oiChg < 0 ? 'text-amber-400' : 'text-slate-500');
               return `<div class="mt-0.5 text-[10px] ${c}">${oiChg > 0 ? '+' : ''}${oiChg.toFixed(1)}%</div>`;
             })()}
@@ -723,16 +723,15 @@
         .filter(a => hasSearch || !state.oiFilterEnabled || (Number(a.oiUsd) || 0) >= state.thresholds.minOiUsd)
         .filter(matchesCategoryAndSearch);
 
-      const POOL_TF = '1d';
       // 1. Long Ranking (filtered by >= longMax, sorted Descending)
       const crowdedLong = validPool
-        .filter(a => getMetric(a, POOL_TF).lsRatio >= state.thresholds.longMax)
-        .sort((a, b) => getMetric(b, POOL_TF).lsRatio - getMetric(a, POOL_TF).lsRatio);
+        .filter(a => getMetric(a, state.timeframe).lsRatio >= state.thresholds.longMax)
+        .sort((a, b) => getMetric(b, state.timeframe).lsRatio - getMetric(a, state.timeframe).lsRatio);
 
       // 2. Short Ranking (filtered by <= shortMin, sorted Ascending)
       const crowdedShort = validPool
-        .filter(a => getMetric(a, POOL_TF).lsRatio <= state.thresholds.shortMin)
-        .sort((a, b) => getMetric(a, POOL_TF).lsRatio - getMetric(b, POOL_TF).lsRatio);
+        .filter(a => getMetric(a, state.timeframe).lsRatio <= state.thresholds.shortMin)
+        .sort((a, b) => getMetric(a, state.timeframe).lsRatio - getMetric(b, state.timeframe).lsRatio);
 
       const longTop5 = crowdedLong.slice(0, 5);
       const shortTop5 = crowdedShort.slice(0, 5);
@@ -793,8 +792,8 @@
       // 3. Full Table (inherits top category & search filter)
       const allFiltered = [...validPool];
       allFiltered.sort((a, b) => {
-        const ma = getMetric(a, POOL_TF);
-        const mb = getMetric(b, POOL_TF);
+        const ma = getMetric(a, state.timeframe);
+        const mb = getMetric(b, state.timeframe);
         const valA = state.sortBy === 'oiUsd' ? a.oiUsd : ma[state.sortBy];
         const valB = state.sortBy === 'oiUsd' ? b.oiUsd : mb[state.sortBy];
         return state.sortDir === 'desc' ? valB - valA : valA - valB;
@@ -807,7 +806,7 @@
       if (allEmptyEl) allEmptyEl.classList.toggle('hidden', allFiltered.length > 0);
       if (allBodyEl) {
         allBodyEl.innerHTML = allFiltered.map(a => {
-          const m = getMetric(a, POOL_TF);
+          const m = getMetric(a, state.timeframe);
           const pct = ratioToPercentages(m.lsRatio);
           const sig = evaluateSignal(a);
           const isSelected = a.symbol === state.selectedSymbol;
@@ -842,7 +841,7 @@
               <td class="px-2.5 py-2.5 font-mono-num text-right whitespace-nowrap">
                 <div class="text-[13px] font-medium text-slate-200 leading-tight">${formatOi(a.oiUsd)}</div>
                 ${(() => {
-                  const oiChg = Number(a.oiChange1d ?? 0);
+                  const oiChg = Number(a[`oiChange${state.timeframe}`] ?? a.oiChange1d ?? 0);
                   const c = oiChg > 0 ? 'text-cyan-400' : (oiChg < 0 ? 'text-amber-400' : 'text-slate-500');
                   return `<div class="mt-0.5 text-[10px] ${c}">${oiChg > 0 ? '+' : ''}${oiChg.toFixed(1)}%</div>`;
                 })()}
@@ -1002,6 +1001,66 @@
       }
     }
 
+    async function fetchOkxShortTf(okxId, tf, stepMs, fallbackPrice, limit = 48) {
+      const okPeriod = tf === '15m' ? '15m' : '5m';
+      try {
+        const [rLs, rKl, rOi] = await Promise.all([
+          fetch(proxyUrl('/api/okx', '/api/v5/rubik/stat/contracts/long-short-account-ratio-contract', { instId: okxId, period: okPeriod, limit: String(limit) })),
+          fetch(proxyUrl('/api/okx', '/api/v5/market/candles', { instId: okxId, bar: okPeriod, limit: String(limit) })),
+          fetch(proxyUrl('/api/okx', '/api/v5/rubik/stat/contracts/open-interest-history', { instId: okxId, period: okPeriod, limit: String(limit) }))
+        ]);
+        const jLs = rLs.ok ? await rLs.json() : null;
+        const rawLs = jLs && jLs.code === '0' && Array.isArray(jLs.data) ? jLs.data : [];
+        if (rawLs.length < 2) return null;
+        const jKl = rKl.ok ? await rKl.json() : null;
+        const jOi = rOi.ok ? await rOi.json() : null;
+
+        const labels = [];
+        const lsMap = {};
+        for (const x of [...rawLs].reverse()) {
+          const ts = Number(x[0]), r = Number(x[1]);
+          if (!Number.isFinite(ts) || !Number.isFinite(r) || r <= 0) continue;
+          const lbl = fmtShortTfLabel(ts, stepMs);
+          if (!(lbl in lsMap)) labels.push(lbl);
+          lsMap[lbl] = Number(r.toFixed(4));
+        }
+        if (labels.length < 2) return null;
+
+        const priceMap = {};
+        const ohlcMap = {};
+        const rawKl = jKl && jKl.code === '0' && Array.isArray(jKl.data) ? jKl.data : [];
+        for (const k of [...rawKl].reverse()) {
+          const ts = Number(k[0]), o = Number(k[1]), h = Number(k[2]), l = Number(k[3]), close = Number(k[4]);
+          if (Number.isFinite(ts) && Number.isFinite(close) && close > 0) {
+            const lbl = fmtShortTfLabel(ts, stepMs);
+            priceMap[lbl] = close;
+            if (Number.isFinite(o) && Number.isFinite(h) && Number.isFinite(l)) {
+              ohlcMap[lbl] = [o, h, l, close];
+            }
+          }
+        }
+
+        const oiMap = {};
+        const rawOi = jOi && jOi.code === '0' && Array.isArray(jOi.data) ? jOi.data : [];
+        for (const x of [...rawOi].reverse()) {
+          const ts = Number(x[0]);
+          const lbl = fmtShortTfLabel(ts, stepMs);
+          let ov = x.length >= 4 && x[3] !== '' && x[3] != null ? Number(x[3]) : 0;
+          if ((!Number.isFinite(ov) || ov <= 0) && x.length >= 3 && x[2] !== '' && x[2] != null) {
+            const ccy = Number(x[2]);
+            const px = priceMap[lbl] || fallbackPrice || 0;
+            if (Number.isFinite(ccy) && ccy > 0 && px > 0) ov = ccy * px;
+          }
+          if (Number.isFinite(ts) && Number.isFinite(ov) && ov > 0) {
+            oiMap[lbl] = ov;
+          }
+        }
+        return { venue: 'okx', labels, lsMap, priceMap, ohlcMap, oiMap };
+      } catch (e) {
+        return null;
+      }
+    }
+
     async function ensureShortTimeframeLoaded(asset, tf) {
       if (!asset || (tf !== '15m' && tf !== '5m')) return;
       const cacheKey = `${asset.symbol}_${tf}`;
@@ -1036,16 +1095,19 @@
       const sym = asset.symbol;
       const stepMs = tf === '15m' ? 15 * 60 * 1000 : 5 * 60 * 1000;
       const hasVenueMap = asset.venues && typeof asset.venues === 'object' && Object.keys(asset.venues).length > 0;
+      const okxId = asset.okxId || `${sym.replace(/USDT$/i, '')}-USDT-SWAP`;
       const tryBinance = !hasVenueMap || Boolean(asset.venues.binance);
+      const tryOkx = !hasVenueMap || Boolean(asset.venues.okx);
       const tryBybit = !hasVenueMap || Boolean(asset.venues.bybit);
 
       try {
-        const [bnRes, byRes] = await Promise.all([
+        const [bnRes, okRes, byRes] = await Promise.all([
           tryBinance ? fetchBinanceShortTf(sym, tf, stepMs, 48) : Promise.resolve(null),
+          tryOkx ? fetchOkxShortTf(okxId, tf, stepMs, Number(asset.price) || 0, 48) : Promise.resolve(null),
           tryBybit ? fetchBybitShortTf(sym, tf, stepMs, Number(asset.price) || 0, 48) : Promise.resolve(null)
         ]);
 
-        const venuesData = [bnRes, byRes].filter(Boolean);
+        const venuesData = [bnRes, okRes, byRes].filter(Boolean);
         let result = null;
 
         if (venuesData.length > 0) {
@@ -1061,12 +1123,13 @@
             const liveOi = Number(vMeta && vMeta.oiUsd) || 0;
             const firstRealOi = baseLabels.map(l => vd.oiMap[l]).find(v => Number.isFinite(v) && v > 0) || liveOi;
             let lastOi = firstRealOi;
-            const oiSeries = baseLabels.map((l) => {
+            const oiSeries = baseLabels.map((l, idx) => {
               const raw = vd.oiMap[l];
               if (Number.isFinite(raw) && raw > 0) {
                 lastOi = raw;
                 return raw;
               }
+              if (idx === baseLabels.length - 1 && liveOi > 0) return liveOi;
               return lastOi;
             });
             const firstRealLs = baseLabels.map(l => vd.lsMap[l]).find(v => Number.isFinite(v) && v > 0) || 1;
@@ -1082,8 +1145,9 @@
             return { venue: vd.venue, weight: liveOi > 0 ? liveOi : (firstRealOi || 1), oiSeries, lsSeries, priceMap: vd.priceMap, ohlcMap: vd.ohlcMap || {} };
           });
 
-          // If OKX exists in asset.venues, preserve its OI baseline so total OI stays consistent with 1D/4H/1H
-          const okxBaselineOi = (asset.venues && asset.venues.okx && Number(asset.venues.okx.oiUsd) > 0)
+          // If OKX exists in asset.venues but failed live fetch, preserve its OI baseline so total OI stays consistent
+          const hasLiveOkx = alignedVenues.some(av => av.venue === 'okx');
+          const okxBaselineOi = (!hasLiveOkx && asset.venues && asset.venues.okx && Number(asset.venues.okx.oiUsd) > 0)
             ? Number(asset.venues.okx.oiUsd)
             : 0;
 
@@ -1172,36 +1236,6 @@
           asset[`change${tf}`] = result.change;
           asset[`oiChange${tf}`] = result.oiChange;
           asset[`hist${tf}`] = result.hist;
-
-          // Sync latest real-time values back to asset & 1D tail so switching timeframes stays aligned
-          const latestRealPx = result.hist.price && result.hist.price.length
-            ? Number(result.hist.price[result.hist.price.length - 1])
-            : 0;
-          const latestRealLs = Number(result.lsRatio) || 0;
-          const latestRealOi = result.hist.oi && result.hist.oi.length
-            ? Number(result.hist.oi[result.hist.oi.length - 1])
-            : 0;
-
-          if (latestRealPx > 0) asset.price = latestRealPx;
-          if (latestRealLs > 0) asset.lsRatio1d = latestRealLs;
-          if (latestRealOi > 0) asset.oiUsd = latestRealOi;
-
-          const syncTail = (histObj, px, ls, oi) => {
-            if (!histObj) return;
-            if (px > 0 && Array.isArray(histObj.price) && histObj.price.length) {
-              histObj.price[histObj.price.length - 1] = px;
-            }
-            if (ls > 0 && Array.isArray(histObj.ls) && histObj.ls.length) {
-              histObj.ls[histObj.ls.length - 1] = ls;
-            }
-            if (oi > 0 && Array.isArray(histObj.oi) && histObj.oi.length) {
-              histObj.oi[histObj.oi.length - 1] = oi;
-            }
-          };
-          syncTail(asset.hist1d, latestRealPx, latestRealLs, latestRealOi);
-          syncTail(asset.hist4h, latestRealPx, latestRealLs, latestRealOi);
-          syncTail(asset.hist1h, latestRealPx, latestRealLs, latestRealOi);
-
           if (result.perVenue && asset.venues) {
             for (const [vk, vd] of Object.entries(result.perVenue)) {
               if (asset.venues[vk]) {
@@ -1209,20 +1243,6 @@
                 asset.venues[vk][`change${tf}`] = vd.change;
                 asset.venues[vk][`oiChange${tf}`] = vd.oiChange;
                 asset.venues[vk][`hist${tf}`] = vd.hist;
-
-                const vPx = vd.hist && vd.hist.price && vd.hist.price.length
-                  ? Number(vd.hist.price[vd.hist.price.length - 1])
-                  : 0;
-                const vLs = Number(vd.lsRatio) || 0;
-                const vOi = vd.hist && vd.hist.oi && vd.hist.oi.length
-                  ? Number(vd.hist.oi[vd.hist.oi.length - 1])
-                  : 0;
-                if (vPx > 0) asset.venues[vk].price = vPx;
-                if (vLs > 0) asset.venues[vk].lsRatio1d = vLs;
-                if (vOi > 0) asset.venues[vk].oiUsd = vOi;
-                syncTail(asset.venues[vk].hist1d, vPx, vLs, vOi);
-                syncTail(asset.venues[vk].hist4h, vPx, vLs, vOi);
-                syncTail(asset.venues[vk].hist1h, vPx, vLs, vOi);
               }
             }
           }
@@ -1579,9 +1599,8 @@
 
       let effectiveTf = state.timeframe;
       let venueNotice = '';
-      if (venueKey === 'okx' && (state.timeframe === '15m' || state.timeframe === '5m')) {
-        effectiveTf = '1h';
-        venueNotice = 'OKX 暂不支持 15m/5m 实时曲线，当前展示 OKX 1H 数据';
+      if (venueKey === 'okx' && (state.timeframe === '15m' || state.timeframe === '5m') && !viewAsset[`hist${state.timeframe}`]) {
+        venueNotice = `正在加载 OKX ${state.timeframe} 实时数据...`;
       }
       if (!viewAsset[`hist${effectiveTf}`]) {
         const isShort = effectiveTf === '15m' || effectiveTf === '5m';
@@ -2065,21 +2084,16 @@
         ? hist.oi.map(Number)
         : labels.map(() => Number(asset.oiUsd) || 0);
 
-      const lastValid = (arr, fallback) => {
+      const lastFinite = (arr, fallback) => {
         for (let i = arr.length - 1; i >= 0; i--) {
-          if (Number.isFinite(arr[i]) && arr[i] > 0) return arr[i];
+          const v = Number(arr[i]);
+          if (Number.isFinite(v) && v > 0) return v;
         }
-        return fallback;
+        return Number(fallback) || 0;
       };
-      const latestPriceVal = lastValid(prVals, Number(asset.price) || 0);
-      const latestLsVal = lastValid(lsVals, Number(m.lsRatio) || 0);
-      const latestOiVal = lastValid(oiVals, Number(asset.oiUsd) || 0);
-      const prevOiVal = oiVals.length >= 2 && Number.isFinite(oiVals[oiVals.length - 2]) && oiVals[oiVals.length - 2] > 0
-        ? oiVals[oiVals.length - 2]
-        : 0;
-      const latestOiChgVal = prevOiVal > 0
-        ? ((latestOiVal - prevOiVal) / prevOiVal) * 100
-        : Number(asset[`oiChange${activeTf}`] ?? asset.oiChange1d ?? 0);
+      const liveLatestPrice = lastFinite(prVals, asset.price);
+      const liveLatestLs = lastFinite(lsVals, m.lsRatio);
+      const liveLatestOi = lastFinite(oiVals, asset.oiUsd);
 
       syncHoverIdx = -1;
       syncCtxData = {
@@ -2087,12 +2101,21 @@
         price: prVals,
         ls: lsVals,
         oi: oiVals,
-        latestPrice: latestPriceVal,
-        latestLs: latestLsVal,
-        latestOi: latestOiVal,
-        oiChg: latestOiChgVal,
+        latestPrice: liveLatestPrice,
+        latestLs: liveLatestLs,
+        latestOi: liveLatestOi,
+        oiChg: (() => {
+          if (oiVals.length >= 2) {
+            const oNow = Number(oiVals[oiVals.length - 1]);
+            const oPrev = Number(oiVals[oiVals.length - 2]);
+            if (Number.isFinite(oNow) && Number.isFinite(oPrev) && oPrev > 0) {
+              return Number(((oNow - oPrev) / oPrev * 100).toFixed(1));
+            }
+          }
+          return Number(asset[`oiChange${activeTf}`] ?? asset.oiChange1d ?? 0);
+        })(),
         rolling24hPriceChg: getRolling24hStats(asset).priceChg24h,
-        pct: ratioToPercentages(latestLsVal),
+        pct: ratioToPercentages(m.lsRatio),
         effectiveTf: activeTf,
         venueNotice: opts.venueNotice || ''
       };
