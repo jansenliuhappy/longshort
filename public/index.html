@@ -508,6 +508,88 @@
       return { lsRatio: Number(ls) || 1, change: Number(chg) || 0, hist };
     }
 
+    function getLatestSnapshot(asset) {
+      const price = Number(asset._livePrice ?? asset.price) || 0;
+      const lsRatio = Number(asset._liveLsRatio ?? asset.lsRatio5m ?? asset.lsRatio15m ?? asset.lsRatio1h ?? asset.lsRatio4h ?? asset.lsRatio1d) || 1;
+      const oiUsd = Number(asset._liveOiUsd ?? asset.oiUsd) || 0;
+      return { price, lsRatio, oiUsd };
+    }
+
+    function applyLiveSnapshotToHist(targetObj, livePrice, liveLs, liveOi) {
+      if (!targetObj) return;
+      if (Number.isFinite(livePrice) && livePrice > 0) {
+        targetObj._livePrice = livePrice;
+        targetObj.price = livePrice;
+      }
+      if (Number.isFinite(liveLs) && liveLs > 0) {
+        targetObj._liveLsRatio = liveLs;
+      }
+      if (Number.isFinite(liveOi) && liveOi > 0) {
+        targetObj._liveOiUsd = liveOi;
+        targetObj.oiUsd = liveOi;
+      }
+      for (const tfk of ['1d', '4h', '1h']) {
+        if (Number.isFinite(liveLs) && liveLs > 0) {
+          targetObj[`lsRatio${tfk}`] = liveLs;
+        }
+        const h = targetObj[`hist${tfk}`];
+        if (h && Array.isArray(h.labels) && h.labels.length > 0) {
+          const last = h.labels.length - 1;
+          if (Number.isFinite(livePrice) && livePrice > 0 && Array.isArray(h.price) && h.price.length > last) {
+            h.price[last] = livePrice;
+          }
+          if (Number.isFinite(liveLs) && liveLs > 0 && Array.isArray(h.ls) && h.ls.length > last) {
+            h.ls[last] = liveLs;
+            if (last > 0 && Number(h.ls[last - 1]) > 0) {
+              targetObj[`change${tfk}`] = Number(((liveLs - Number(h.ls[last - 1])) / Number(h.ls[last - 1]) * 100).toFixed(1));
+            }
+          }
+          if (Number.isFinite(liveOi) && liveOi > 0 && Array.isArray(h.oi) && h.oi.length > last) {
+            h.oi[last] = Math.round(liveOi);
+            if (last > 0 && Number(h.oi[last - 1]) > 0) {
+              targetObj[`oiChange${tfk}`] = Number(((liveOi - Number(h.oi[last - 1])) / Number(h.oi[last - 1]) * 100).toFixed(1));
+            }
+          }
+        }
+      }
+    }
+
+    function refreshVisibleRowCells(asset) {
+      if (!asset || !asset.symbol) return;
+      const snap = getLatestSnapshot(asset);
+      const pct = ratioToPercentages(snap.lsRatio);
+      const lsChg = Number(asset.change1d ?? asset.change4h ?? 0);
+      const oiChg = Number(asset.oiChange1d ?? asset.oiChange4h ?? 0);
+      const lsChgCls = lsChg > 0 ? 'text-cyan-400' : (lsChg < 0 ? 'text-amber-400' : 'text-slate-500');
+      const oiChgCls = oiChg > 0 ? 'text-cyan-400' : (oiChg < 0 ? 'text-amber-400' : 'text-slate-500');
+      const cleanSym = String(asset.symbol || '').replace(/USDT$/i, '');
+      const subText = `${(asset.name && asset.name.toUpperCase() !== cleanSym.toUpperCase()) ? `${asset.name} · ` : ''}${formatPrice(snap.price)}`;
+      document.querySelectorAll(`tr.asset-row[data-symbol="${asset.symbol}"]`).forEach(tr => {
+        const pxEl = tr.querySelector('[data-cell="price"]');
+        if (pxEl) pxEl.textContent = subText;
+        const lsEl = tr.querySelector('[data-cell="ls"]');
+        if (lsEl) lsEl.textContent = snap.lsRatio.toFixed(2);
+        const lsChgEl = tr.querySelector('[data-cell="ls-chg"]');
+        if (lsChgEl) {
+          lsChgEl.className = `mt-0.5 text-[10px] ${lsChgCls}`;
+          lsChgEl.textContent = `${lsChg > 0 ? '+' : ''}${lsChg.toFixed(1)}%`;
+        }
+        const longPctEl = tr.querySelector('[data-cell="long-pct"]');
+        if (longPctEl) longPctEl.textContent = longPctEl.dataset.prefix ? `${longPctEl.dataset.prefix}${pct.longPct}%` : `${pct.longPct}%`;
+        const shortPctEl = tr.querySelector('[data-cell="short-pct"]');
+        if (shortPctEl) shortPctEl.textContent = shortPctEl.dataset.prefix ? `${shortPctEl.dataset.prefix}${pct.shortPct}%` : `${pct.shortPct}%`;
+        const barEl = tr.querySelector('[data-cell="ratio-bar"]');
+        if (barEl) barEl.style.width = `${pct.longPct}%`;
+        const oiEl = tr.querySelector('[data-cell="oi"]');
+        if (oiEl) oiEl.textContent = formatOi(snap.oiUsd);
+        const oiChgEl = tr.querySelector('[data-cell="oi-chg"]');
+        if (oiChgEl) {
+          oiChgEl.className = `mt-0.5 text-[10px] ${oiChgCls}`;
+          oiChgEl.textContent = `${oiChg > 0 ? '+' : ''}${oiChg.toFixed(1)}%`;
+        }
+      });
+    }
+
     function evaluateSignal(asset) {
       const m = getMetric(asset, state.timeframe);
       const t = state.thresholds;
@@ -589,17 +671,17 @@
 
     function ratioHeatHtml(ratio, isLongSideHint = null) {
       const val = Number(ratio);
-      if (!Number.isFinite(val)) return '<div class="font-mono-num text-slate-400">--</div>';
-      return `<div class="font-mono-num text-[13px] font-medium text-slate-200 leading-tight">${val.toFixed(2)}</div>`;
+      if (!Number.isFinite(val)) return '<div data-cell="ls" class="font-mono-num text-slate-400">--</div>';
+      return `<div data-cell="ls" class="font-mono-num text-[13px] font-medium text-slate-200 leading-tight">${val.toFixed(2)}</div>`;
     }
 
     function buildCompactRow(a, isLongSide, isNew = false) {
-      const m = getMetric(a, state.timeframe);
-      const pct = ratioToPercentages(m.lsRatio);
+      const snap = getLatestSnapshot(a);
+      const lsChg = Number(a.change1d ?? a.change4h ?? 0);
+      const pct = ratioToPercentages(snap.lsRatio);
       const isSelected = a.symbol === state.selectedSymbol;
-      const ratioColor = isLongSide ? 'text-rose-400 font-bold' : 'text-emerald-400 font-bold';
-      const chgColor = m.change > 0 ? 'text-cyan-400' : (m.change < 0 ? 'text-amber-400' : 'text-slate-500');
-      const chgPrefix = m.change > 0 ? '+' : '';
+      const chgColor = lsChg > 0 ? 'text-cyan-400' : (lsChg < 0 ? 'text-amber-400' : 'text-slate-500');
+      const chgPrefix = lsChg > 0 ? '+' : '';
       const newBadge = isNew
         ? '<span class="inline-flex items-center rounded bg-amber-400 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-slate-950 shadow-sm">NEW</span>'
         : '';
@@ -611,29 +693,29 @@
               ${newBadge}
               ${assetClassBadgeHtml(a)}
             </div>
-            <div class="text-[11px] text-slate-500 font-mono-num">${(a.name && a.name.toUpperCase() !== a.symbol.replace(/USDT$/i, '').toUpperCase()) ? `${a.name} · ` : ''}${formatPrice(a.price)}</div>
+            <div data-cell="price" class="text-[11px] text-slate-500 font-mono-num">${(a.name && a.name.toUpperCase() !== a.symbol.replace(/USDT$/i, '').toUpperCase()) ? `${a.name} · ` : ''}${formatPrice(snap.price)}</div>
           </td>
           <td class="px-2.5 py-2.5 text-right font-mono-num whitespace-nowrap">
-            ${ratioHeatHtml(m.lsRatio, isLongSide)}
-            <div class="mt-0.5 text-[10px] ${chgColor}">${chgPrefix}${m.change.toFixed(1)}%</div>
+            ${ratioHeatHtml(snap.lsRatio, isLongSide)}
+            <div data-cell="ls-chg" class="mt-0.5 text-[10px] ${chgColor}">${chgPrefix}${lsChg.toFixed(1)}%</div>
           </td>
           <td class="pl-5 pr-2 py-2.5 hidden sm:table-cell">
             <div class="w-24">
               <div class="flex items-center justify-between text-[10px] font-mono-num mb-1">
-                <span class="text-rose-400/90">${pct.longPct}%</span>
-                <span class="text-emerald-400/90">${pct.shortPct}%</span>
+                <span data-cell="long-pct" class="text-rose-400/90">${pct.longPct}%</span>
+                <span data-cell="short-pct" class="text-emerald-400/90">${pct.shortPct}%</span>
               </div>
               <div class="h-1.5 w-full rounded-full bg-emerald-500/35 overflow-hidden">
-                <div class="h-full bg-rose-500/90 rounded-l-full" style="width: ${pct.longPct}%"></div>
+                <div data-cell="ratio-bar" class="h-full bg-rose-500/90 rounded-l-full" style="width: ${pct.longPct}%"></div>
               </div>
             </div>
           </td>
           <td class="px-3.5 py-2.5 text-right font-mono-num whitespace-nowrap">
-            <div class="text-[13px] font-medium text-slate-200 leading-tight">${formatOi(a.oiUsd)}</div>
+            <div data-cell="oi" class="text-[13px] font-medium text-slate-200 leading-tight">${formatOi(snap.oiUsd)}</div>
             ${(() => {
-              const oiChg = Number(a[`oiChange${state.timeframe}`] ?? a.oiChange1d ?? 0);
+              const oiChg = Number(a.oiChange1d ?? a.oiChange4h ?? 0);
               const c = oiChg > 0 ? 'text-cyan-400' : (oiChg < 0 ? 'text-amber-400' : 'text-slate-500');
-              return `<div class="mt-0.5 text-[10px] ${c}">${oiChg > 0 ? '+' : ''}${oiChg.toFixed(1)}%</div>`;
+              return `<div data-cell="oi-chg" class="mt-0.5 text-[10px] ${c}">${oiChg > 0 ? '+' : ''}${oiChg.toFixed(1)}%</div>`;
             })()}
           </td>
         </tr>
@@ -723,15 +805,15 @@
         .filter(a => hasSearch || !state.oiFilterEnabled || (Number(a.oiUsd) || 0) >= state.thresholds.minOiUsd)
         .filter(matchesCategoryAndSearch);
 
-      // 1. Long Ranking (filtered by >= longMax, sorted Descending)
+      // 1. Long Ranking (filtered by >= longMax using latest L/S ratio, sorted Descending)
       const crowdedLong = validPool
-        .filter(a => getMetric(a, state.timeframe).lsRatio >= state.thresholds.longMax)
-        .sort((a, b) => getMetric(b, state.timeframe).lsRatio - getMetric(a, state.timeframe).lsRatio);
+        .filter(a => getLatestSnapshot(a).lsRatio >= state.thresholds.longMax)
+        .sort((a, b) => getLatestSnapshot(b).lsRatio - getLatestSnapshot(a).lsRatio);
 
-      // 2. Short Ranking (filtered by <= shortMin, sorted Ascending)
+      // 2. Short Ranking (filtered by <= shortMin using latest L/S ratio, sorted Ascending)
       const crowdedShort = validPool
-        .filter(a => getMetric(a, state.timeframe).lsRatio <= state.thresholds.shortMin)
-        .sort((a, b) => getMetric(a, state.timeframe).lsRatio - getMetric(b, state.timeframe).lsRatio);
+        .filter(a => getLatestSnapshot(a).lsRatio <= state.thresholds.shortMin)
+        .sort((a, b) => getLatestSnapshot(a).lsRatio - getLatestSnapshot(b).lsRatio);
 
       const longTop5 = crowdedLong.slice(0, 5);
       const shortTop5 = crowdedShort.slice(0, 5);
@@ -806,13 +888,13 @@
       if (allEmptyEl) allEmptyEl.classList.toggle('hidden', allFiltered.length > 0);
       if (allBodyEl) {
         allBodyEl.innerHTML = allFiltered.map(a => {
-          const m = getMetric(a, state.timeframe);
-          const pct = ratioToPercentages(m.lsRatio);
+          const snap = getLatestSnapshot(a);
+          const lsChg = Number(a.change1d ?? a.change4h ?? 0);
+          const pct = ratioToPercentages(snap.lsRatio);
           const sig = evaluateSignal(a);
           const isSelected = a.symbol === state.selectedSymbol;
-          const ratioColor = m.lsRatio >= state.thresholds.longMax ? 'text-rose-400 font-bold' : (m.lsRatio <= state.thresholds.shortMin ? 'text-emerald-400 font-bold' : 'text-slate-100 font-semibold');
-          const chgColor = m.change > 0 ? 'text-cyan-400' : (m.change < 0 ? 'text-amber-400' : 'text-slate-500');
-          const chgPrefix = m.change > 0 ? '+' : '';
+          const chgColor = lsChg > 0 ? 'text-cyan-400' : (lsChg < 0 ? 'text-amber-400' : 'text-slate-500');
+          const chgPrefix = lsChg > 0 ? '+' : '';
           return `
             <tr data-symbol="${a.symbol}" class="asset-row cursor-pointer transition ${isSelected ? 'asset-row-active' : 'hover:bg-slate-800/45'}">
               <td class="px-4 py-2.5">
@@ -821,29 +903,29 @@
                   ${assetClassBadgeHtml(a)}
                   <span class="hidden sm:inline-flex items-center gap-1">${sourceBadgeHtml(a.source)}</span>
                 </div>
-                <div class="text-[11px] text-slate-500 font-mono-num">${(a.name && a.name.toUpperCase() !== a.symbol.replace(/USDT$/i, '').toUpperCase()) ? `${a.name} · ` : ''}${formatPrice(a.price)}</div>
+                <div data-cell="price" class="text-[11px] text-slate-500 font-mono-num">${(a.name && a.name.toUpperCase() !== a.symbol.replace(/USDT$/i, '').toUpperCase()) ? `${a.name} · ` : ''}${formatPrice(snap.price)}</div>
               </td>
               <td class="px-2.5 py-2.5 text-right font-mono-num whitespace-nowrap">
-                ${ratioHeatHtml(m.lsRatio)}
-                <div class="mt-0.5 text-[10px] ${chgColor}">${chgPrefix}${m.change.toFixed(1)}%</div>
+                ${ratioHeatHtml(snap.lsRatio)}
+                <div data-cell="ls-chg" class="mt-0.5 text-[10px] ${chgColor}">${chgPrefix}${lsChg.toFixed(1)}%</div>
               </td>
               <td class="pl-6 pr-2.5 py-2.5 hidden sm:table-cell">
                 <div class="w-28">
                   <div class="flex items-center justify-between text-[10px] font-mono-num mb-1">
-                    <span class="text-rose-400/90">多 ${pct.longPct}%</span>
-                    <span class="text-emerald-400/90">空 ${pct.shortPct}%</span>
+                    <span data-cell="long-pct" data-prefix="多 " class="text-rose-400/90">多 ${pct.longPct}%</span>
+                    <span data-cell="short-pct" data-prefix="空 " class="text-emerald-400/90">空 ${pct.shortPct}%</span>
                   </div>
                   <div class="h-1.5 w-full rounded-full bg-emerald-500/35 overflow-hidden">
-                    <div class="h-full bg-rose-500/90 rounded-l-full" style="width: ${pct.longPct}%"></div>
+                    <div data-cell="ratio-bar" class="h-full bg-rose-500/90 rounded-l-full" style="width: ${pct.longPct}%"></div>
                   </div>
                 </div>
               </td>
               <td class="px-2.5 py-2.5 font-mono-num text-right whitespace-nowrap">
-                <div class="text-[13px] font-medium text-slate-200 leading-tight">${formatOi(a.oiUsd)}</div>
+                <div data-cell="oi" class="text-[13px] font-medium text-slate-200 leading-tight">${formatOi(snap.oiUsd)}</div>
                 ${(() => {
-                  const oiChg = Number(a[`oiChange${state.timeframe}`] ?? a.oiChange1d ?? 0);
+                  const oiChg = Number(a.oiChange1d ?? a.oiChange4h ?? 0);
                   const c = oiChg > 0 ? 'text-cyan-400' : (oiChg < 0 ? 'text-amber-400' : 'text-slate-500');
-                  return `<div class="mt-0.5 text-[10px] ${c}">${oiChg > 0 ? '+' : ''}${oiChg.toFixed(1)}%</div>`;
+                  return `<div data-cell="oi-chg" class="mt-0.5 text-[10px] ${c}">${oiChg > 0 ? '+' : ''}${oiChg.toFixed(1)}%</div>`;
                 })()}
               </td>
               <td class="px-4 py-2.5 text-right hidden sm:table-cell">
@@ -868,6 +950,12 @@
         state.selectedSymbol = selectedAsset.symbol;
         renderDetail(selectedAsset);
       }
+      // Background-refresh live 5m price/LS/OI for visible top-board assets so header boards always match latest chart values
+      const boardRefreshList = [...shortVisible, ...longVisible];
+      if (selectedAsset && !boardRefreshList.some(x => x.symbol === selectedAsset.symbol)) {
+        boardRefreshList.unshift(selectedAsset);
+      }
+      boardRefreshList.forEach(a => ensureShortTimeframeLoaded(a, '5m', { silent: true }));
     }
 
 
@@ -1061,7 +1149,7 @@
       }
     }
 
-    async function ensureShortTimeframeLoaded(asset, tf) {
+    async function ensureShortTimeframeLoaded(asset, tf, opts = {}) {
       if (!asset || (tf !== '15m' && tf !== '5m')) return;
       const cacheKey = `${asset.symbol}_${tf}`;
       const cached = liveShortTfCache.get(cacheKey);
@@ -1088,7 +1176,7 @@
       liveShortTfInFlight.add(cacheKey);
 
       const hudEl = document.getElementById('unifiedChartHud');
-      if (hudEl && state.selectedSymbol === asset.symbol && state.timeframe === tf && !asset[`hist${tf}`]) {
+      if (!opts.silent && hudEl && state.selectedSymbol === asset.symbol && state.timeframe === tf && !asset[`hist${tf}`]) {
         hudEl.innerHTML = `<span class="text-sky-300">正在加载 ${tf} 实时 K 线与持仓数据...</span>`;
       }
 
@@ -1236,6 +1324,13 @@
           asset[`change${tf}`] = result.change;
           asset[`oiChange${tf}`] = result.oiChange;
           asset[`hist${tf}`] = result.hist;
+          const livePx = result.hist && Array.isArray(result.hist.price) && result.hist.price.length
+            ? Number(result.hist.price[result.hist.price.length - 1])
+            : Number(asset.price);
+          const liveOi = result.hist && Array.isArray(result.hist.oi) && result.hist.oi.length
+            ? Number(result.hist.oi[result.hist.oi.length - 1])
+            : Number(asset.oiUsd);
+          applyLiveSnapshotToHist(asset, livePx, result.lsRatio, liveOi);
           if (result.perVenue && asset.venues) {
             for (const [vk, vd] of Object.entries(result.perVenue)) {
               if (asset.venues[vk]) {
@@ -1243,10 +1338,18 @@
                 asset.venues[vk][`change${tf}`] = vd.change;
                 asset.venues[vk][`oiChange${tf}`] = vd.oiChange;
                 asset.venues[vk][`hist${tf}`] = vd.hist;
+                const vPx = vd.hist && Array.isArray(vd.hist.price) && vd.hist.price.length
+                  ? Number(vd.hist.price[vd.hist.price.length - 1])
+                  : Number(asset.venues[vk].price);
+                const vOi = vd.hist && Array.isArray(vd.hist.oi) && vd.hist.oi.length
+                  ? Number(vd.hist.oi[vd.hist.oi.length - 1])
+                  : Number(asset.venues[vk].oiUsd);
+                applyLiveSnapshotToHist(asset.venues[vk], vPx, vd.lsRatio, vOi);
               }
             }
           }
-          if (state.selectedSymbol === asset.symbol && state.timeframe === tf) {
+          refreshVisibleRowCells(asset);
+          if (state.selectedSymbol === asset.symbol) {
             renderDetail(asset);
           }
         } else if (hudEl && state.selectedSymbol === asset.symbol && state.timeframe === tf) {
