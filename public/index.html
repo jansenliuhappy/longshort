@@ -231,8 +231,8 @@
         <div class="flex flex-wrap items-center justify-end gap-1.5 sm:gap-2 ml-auto">
           <div id="detailVenueTabs" class="hidden inline-flex items-center gap-0.5 rounded-lg bg-slate-950/90 p-0.5 ring-1 ring-slate-800/90 text-[11px]"></div>
           <div id="detailTimeframeTabs" class="inline-flex items-center gap-0.5 rounded-lg bg-slate-950/90 p-0.5 ring-1 ring-slate-800/90 font-mono-num">
-            <button type="button" data-tf="1d" class="tf-tab rounded-md px-2 py-1 text-[11px] font-semibold transition bg-sky-400/20 text-sky-300 ring-1 ring-sky-400/35">1D</button>
-            <button type="button" data-tf="4h" class="tf-tab rounded-md px-2 py-1 text-[11px] font-medium transition text-slate-400 hover:text-slate-100 hover:bg-slate-800/60">4H</button>
+            <button type="button" data-tf="1d" class="tf-tab rounded-md px-2 py-1 text-[11px] font-medium transition text-slate-400 hover:text-slate-100 hover:bg-slate-800/60">1D</button>
+            <button type="button" data-tf="4h" class="tf-tab rounded-md px-2 py-1 text-[11px] font-semibold transition bg-sky-400/20 text-sky-300 ring-1 ring-sky-400/35">4H</button>
             <button type="button" data-tf="1h" class="tf-tab rounded-md px-2 py-1 text-[11px] font-medium transition text-slate-400 hover:text-slate-100 hover:bg-slate-800/60">1H</button>
             <button type="button" data-tf="15m" class="tf-tab rounded-md px-2 py-1 text-[11px] font-medium transition text-slate-400 hover:text-slate-100 hover:bg-slate-800/60">15m</button>
             <button type="button" data-tf="5m" class="tf-tab rounded-md px-2 py-1 text-[11px] font-medium transition text-slate-400 hover:text-slate-100 hover:bg-slate-800/60">5m</button>
@@ -447,7 +447,7 @@
   <script>
     const state = {
       assets: [],
-      timeframe: '1d', // Default to 1D daily chart
+      timeframe: '4h', // Default to 4H chart
       detailVenue: 'all', // 'all' | 'binance' | 'okx' | 'bybit'
       selectedSymbol: '',
       oiFilterEnabled: true,
@@ -655,14 +655,33 @@
       } catch (e) {}
     }
 
+    function isFreshExtremeEntry(a, side) {
+      const lMax = Number(state.thresholds.longMax) || 3.0;
+      const sMin = Number(state.thresholds.shortMin) || 0.6;
+      const ls4 = a && a.hist4h && Array.isArray(a.hist4h.ls) ? a.hist4h.ls : null;
+      if (ls4 && ls4.length >= 3) {
+        const prevBars = ls4.slice(0, -1).slice(-6).map(Number).filter(Number.isFinite);
+        if (prevBars.length) {
+          return side === 'long' ? prevBars.some(v => v < lMax) : prevBars.some(v => v > sMin);
+        }
+      }
+      const ls1d = a && a.hist1d && Array.isArray(a.hist1d.ls) ? a.hist1d.ls : null;
+      if (ls1d && ls1d.length >= 2) {
+        const prevBars = ls1d.slice(0, -1).slice(-2).map(Number).filter(Number.isFinite);
+        if (prevBars.length) {
+          return side === 'long' ? prevBars.some(v => v < lMax) : prevBars.some(v => v > sMin);
+        }
+      }
+      return false;
+    }
+
     function computeNewSet(top5Assets, side) {
-      const top5Syms = top5Assets.map(a => a.symbol);
       const store = getSeenTop5Store();
       const newSet = new Set();
       top5Assets.forEach(a => {
         const backendNew = side === 'long' ? Boolean(a.isNewTop5Long) : Boolean(a.isNewTop5Short);
         const localNew = store && Array.isArray(store[side]) && !store[side].includes(a.symbol);
-        if ((backendNew || localNew) && !state.acknowledgedNew[side].has(a.symbol)) {
+        if ((backendNew || localNew) && isFreshExtremeEntry(a, side) && !state.acknowledgedNew[side].has(a.symbol)) {
           newSet.add(a.symbol);
         }
       });
@@ -2575,7 +2594,7 @@
       });
     }
     function setTimeframe(tf) {
-      state.timeframe = tf || '1d';
+      state.timeframe = tf || '4h';
       syncTimeframeTabsUI();
       const current = state.assets.find(a => a.symbol === state.selectedSymbol);
       if (current) {
