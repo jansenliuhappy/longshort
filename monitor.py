@@ -1182,8 +1182,8 @@ def main() -> None:
 
     # 追踪极值榜新入榜标的（仅刚跨入极值区间的标的在 24 小时内标记 NEW，排除因 OI 刚过 5000万 进来的老极值标的）
     tf_key = "lsRatio1d" if cfg.get("timeframe", "4h").lower() == "1d" else "lsRatio4h"
-    long_max = float(cfg.get("thresholds", {}).get("longMax", 3.0))
-    short_min = float(cfg.get("thresholds", {}).get("shortMin", 0.6))
+    long_max = float(cfg.get("thresholds", {}).get("longMax", 3.5))
+    short_min = float(cfg.get("thresholds", {}).get("shortMin", 0.5))
     rec_lookup = {r["symbol"]: r for r in records}
     board_long_syms = [r["symbol"] for r in sorted([x for x in records if x[tf_key] >= long_max], key=lambda x: x[tf_key], reverse=True)]
     board_short_syms = [r["symbol"] for r in sorted([x for x in records if x[tf_key] <= short_min], key=lambda x: x[tf_key])]
