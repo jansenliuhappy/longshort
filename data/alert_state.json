@@ -15,13 +15,10 @@
       "GOOGLUSDT": 0.0,
       "INTCUSDT": 0.0,
       "NVDAUSDT": 0.0,
-      "SNDKUSDT": 0.0,
-      "SOLUSDT": 1798074828.8403642,
-      "CRCLUSDT": 1797468279.317265
+      "SNDKUSDT": 0.0
     },
     "short": {
-      "ANTUSDT": 0.0,
-      "PIEVERSEUSDT": 1797435529.8816226
+      "ANTUSDT": 0.0
     }
   },
   "BTCUSDT_L2": 1797521878.7533972,
@@ -72,16 +69,13 @@
   "LITUSDT_SPIKE": 1797604878.0444527,
   "board_members": {
     "long": [
-      "SOLUSDT",
       "NVDAUSDT",
       "SNDKUSDT",
       "GOOGLUSDT",
-      "CRCLUSDT",
       "INTCUSDT"
     ],
     "short": [
-      "ANTUSDT",
-      "PIEVERSEUSDT"
+      "ANTUSDT"
     ]
   },
   "ANTUSDT_SURGE_LS_1h": 1798045255.6339324,
