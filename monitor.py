@@ -1307,7 +1307,7 @@ def main() -> None:
         lp = r.get("longPct1d", r["longPct4h"]) if tf == "1d" else r["longPct4h"]
         sp = r.get("shortPct1d", r["shortPct4h"]) if tf == "1d" else r["shortPct4h"]
         oi_chg = float(r.get("oiChange1d", 0.0))
-        link = f"{dashboard_base}?symbol={r['symbol']}&tf={tf}"
+        link = f"{dashboard_base}?symbol={r['symbol']}&tf=5m"
         board_new_alerts.append(
             f"- **[{side_tag}] {short_sym(r['symbol'])} ({r['name']})** | "
             f"价格 ${r['price']:.2f} | 多空比 **{ratio:.2f}** ({chg:+.1f}% · 多 {lp}% / 空 {sp}%) | "
@@ -1354,7 +1354,7 @@ def main() -> None:
             ratio = r["lsRatio1d"] if tf == "1d" else r["lsRatio4h"]
             lp = r.get("longPct1d", r["longPct4h"]) if tf == "1d" else r["longPct4h"]
             sp = r.get("shortPct1d", r["shortPct4h"]) if tf == "1d" else r["shortPct4h"]
-            link = f"{dashboard_base}?symbol={r['symbol']}&tf={tf}"
+            link = f"{dashboard_base}?symbol={r['symbol']}&tf=5m"
             board_surge_alerts.append(
                 f"- **[{side_tag}] {short_sym(r['symbol'])} ({r['name']})** | "
                 f"异动：**{' / '.join(hits)}** | "
