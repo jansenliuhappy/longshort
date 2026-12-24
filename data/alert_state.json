@@ -13,8 +13,7 @@
   "top5_seen": {
     "long": {
       "GOOGLUSDT": 0.0,
-      "INTCUSDT": 0.0,
-      "NVDAUSDT": 0.0
+      "INTCUSDT": 0.0
     },
     "short": {
       "ANTUSDT": 0.0,
@@ -69,7 +68,6 @@
   "LITUSDT_SPIKE": 1797604878.0444527,
   "board_members": {
     "long": [
-      "NVDAUSDT",
       "GOOGLUSDT",
       "INTCUSDT"
     ],
