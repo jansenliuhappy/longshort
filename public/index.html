@@ -232,10 +232,10 @@
           <div id="detailVenueTabs" class="hidden inline-flex items-center gap-0.5 rounded-lg bg-slate-950/90 p-0.5 ring-1 ring-slate-800/90 text-[11px]"></div>
           <div id="detailTimeframeTabs" class="inline-flex items-center gap-0.5 rounded-lg bg-slate-950/90 p-0.5 ring-1 ring-slate-800/90 font-mono-num">
             <button type="button" data-tf="1d" class="tf-tab rounded-md px-2 py-1 text-[11px] font-medium transition text-slate-400 hover:text-slate-100 hover:bg-slate-800/60">1D</button>
-            <button type="button" data-tf="4h" class="tf-tab rounded-md px-2 py-1 text-[11px] font-semibold transition bg-sky-400/20 text-sky-300 ring-1 ring-sky-400/35">4H</button>
+            <button type="button" data-tf="4h" class="tf-tab rounded-md px-2 py-1 text-[11px] font-medium transition text-slate-400 hover:text-slate-100 hover:bg-slate-800/60">4H</button>
             <button type="button" data-tf="1h" class="tf-tab rounded-md px-2 py-1 text-[11px] font-medium transition text-slate-400 hover:text-slate-100 hover:bg-slate-800/60">1H</button>
             <button type="button" data-tf="15m" class="tf-tab rounded-md px-2 py-1 text-[11px] font-medium transition text-slate-400 hover:text-slate-100 hover:bg-slate-800/60">15m</button>
-            <button type="button" data-tf="5m" class="tf-tab rounded-md px-2 py-1 text-[11px] font-medium transition text-slate-400 hover:text-slate-100 hover:bg-slate-800/60">5m</button>
+            <button type="button" data-tf="5m" class="tf-tab rounded-md px-2 py-1 text-[11px] font-semibold transition bg-sky-400/20 text-sky-300 ring-1 ring-sky-400/35">5m</button>
           </div>
         </div>
       </div>
@@ -447,7 +447,7 @@
   <script>
     const state = {
       assets: [],
-      timeframe: '4h', // Default to 4H chart
+      timeframe: '5m', // Default to 5m chart
       detailVenue: 'all', // 'all' | 'binance' | 'okx' | 'bybit'
       selectedSymbol: '',
       oiFilterEnabled: true,
@@ -2594,7 +2594,7 @@
       });
     }
     function setTimeframe(tf) {
-      state.timeframe = tf || '4h';
+      state.timeframe = tf || '5m';
       syncTimeframeTabsUI();
       const current = state.assets.find(a => a.symbol === state.selectedSymbol);
       if (current) {
