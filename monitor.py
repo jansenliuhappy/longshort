@@ -997,7 +997,7 @@ def process_single_ticker(
 # -------------------------
 
 def evaluate_signal(record: Dict[str, Any], cfg: Dict[str, Any]) -> Tuple[str, str]:
-    tf = cfg.get("timeframe", "1d").lower()
+    tf = cfg.get("timeframe", "4h").lower()
     t = cfg["thresholds"]
     ratio = record["lsRatio1d"] if tf == "1d" else record["lsRatio4h"]
     chg = record["change1d"] if tf == "1d" else record["change4h"]
@@ -1164,23 +1164,48 @@ def main() -> None:
         print(f"本次未拉取到任何满足 OI >= ${min_oi:,.0f} 的真实合约数据，保留旧快照。")
         return
 
-    # 追踪 Top 5 散户做多 / 散户做空新入榜标的（24 小时内新进入 Top 5 标记为 NEW）
-    tf_key = "lsRatio1d" if cfg.get("timeframe", "1d").lower() == "1d" else "lsRatio4h"
+    # 判断是否“刚进入极值区间”（近 24h 内存在非极值点，排除早已极化只是刚突破 5000万 持仓量门槛的标的）
+    def is_fresh_extreme_entry(rec: Dict[str, Any], side: str, l_max: float, s_min: float) -> bool:
+        h4 = rec.get("hist4h") or {}
+        ls4 = h4.get("ls") if isinstance(h4, dict) else None
+        if isinstance(ls4, list) and len(ls4) >= 3:
+            prev_bars = [float(x) for x in ls4[:-1][-6:] if x is not None]
+            if prev_bars:
+                return any(v < l_max for v in prev_bars) if side == "long" else any(v > s_min for v in prev_bars)
+        h1d = rec.get("hist1d") or {}
+        ls1d = h1d.get("ls") if isinstance(h1d, dict) else None
+        if isinstance(ls1d, list) and len(ls1d) >= 2:
+            prev_bars = [float(x) for x in ls1d[:-1][-2:] if x is not None]
+            if prev_bars:
+                return any(v < l_max for v in prev_bars) if side == "long" else any(v > s_min for v in prev_bars)
+        return False
+
+    # 追踪极值榜新入榜标的（仅刚跨入极值区间的标的在 24 小时内标记 NEW，排除因 OI 刚过 5000万 进来的老极值标的）
+    tf_key = "lsRatio1d" if cfg.get("timeframe", "4h").lower() == "1d" else "lsRatio4h"
     long_max = float(cfg.get("thresholds", {}).get("longMax", 3.0))
     short_min = float(cfg.get("thresholds", {}).get("shortMin", 0.6))
-    top5_long_syms = [r["symbol"] for r in sorted(records, key=lambda x: x[tf_key], reverse=True)[:5]]
-    top5_short_syms = [r["symbol"] for r in sorted(records, key=lambda x: x[tf_key])[:5]]
+    rec_lookup = {r["symbol"]: r for r in records}
+    board_long_syms = [r["symbol"] for r in sorted([x for x in records if x[tf_key] >= long_max], key=lambda x: x[tf_key], reverse=True)]
+    board_short_syms = [r["symbol"] for r in sorted([x for x in records if x[tf_key] <= short_min], key=lambda x: x[tf_key])]
     top5_state = state.get("top5_seen")
     is_bootstrap = not isinstance(top5_state, dict)
     prev_long = top5_state.get("long", {}) if isinstance(top5_state, dict) else {}
     prev_short = top5_state.get("short", {}) if isinstance(top5_state, dict) else {}
     new_long_map, new_short_map = {}, {}
-    fresh_top5_long_syms = [s for s in top5_long_syms if not is_bootstrap and s not in prev_long]
-    fresh_top5_short_syms = [s for s in top5_short_syms if not is_bootstrap and s not in prev_short]
-    for sym in top5_long_syms:
-        new_long_map[sym] = prev_long.get(sym, now_ts if not is_bootstrap else 0.0)
-    for sym in top5_short_syms:
-        new_short_map[sym] = prev_short.get(sym, now_ts if not is_bootstrap else 0.0)
+    for sym in board_long_syms:
+        if sym in prev_long:
+            new_long_map[sym] = prev_long[sym]
+        elif (not is_bootstrap) and is_fresh_extreme_entry(rec_lookup[sym], "long", long_max, short_min):
+            new_long_map[sym] = now_ts
+        else:
+            new_long_map[sym] = 0.0
+    for sym in board_short_syms:
+        if sym in prev_short:
+            new_short_map[sym] = prev_short[sym]
+        elif (not is_bootstrap) and is_fresh_extreme_entry(rec_lookup[sym], "short", long_max, short_min):
+            new_short_map[sym] = now_ts
+        else:
+            new_short_map[sym] = 0.0
     state["top5_seen"] = {"long": new_long_map, "short": new_short_map}
 
     new_window_sec = 24 * 3600
@@ -1261,8 +1286,14 @@ def main() -> None:
     prev_long_set = set(prev_board.get("long", [])) if isinstance(prev_board, dict) else set()
     prev_short_set = set(prev_board.get("short", [])) if isinstance(prev_board, dict) else set()
 
-    fresh_long_syms = [] if is_board_bootstrap else [s for s in curr_long_syms if s not in prev_long_set]
-    fresh_short_syms = [] if is_board_bootstrap else [s for s in curr_short_syms if s not in prev_short_set]
+    fresh_long_syms = [] if is_board_bootstrap else [
+        s for s in curr_long_syms
+        if s not in prev_long_set and is_fresh_extreme_entry(rec_by_sym[s], "long", long_max, short_min)
+    ]
+    fresh_short_syms = [] if is_board_bootstrap else [
+        s for s in curr_short_syms
+        if s not in prev_short_set and is_fresh_extreme_entry(rec_by_sym[s], "short", long_max, short_min)
+    ]
     state["board_members"] = {"long": curr_long_syms, "short": curr_short_syms}
 
     # 2. 推送类型一：新进极值榜
