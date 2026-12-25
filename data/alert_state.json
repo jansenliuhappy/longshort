@@ -18,7 +18,8 @@
     },
     "short": {
       "ANTUSDT": 0.0,
-      "HOMEUSDT": 0.0
+      "HOMEUSDT": 0.0,
+      "FIGHTUSDT": 0.0
     }
   },
   "BTCUSDT_L2": 1797521878.7533972,
@@ -75,7 +76,8 @@
     ],
     "short": [
       "ANTUSDT",
-      "HOMEUSDT"
+      "HOMEUSDT",
+      "FIGHTUSDT"
     ]
   },
   "ANTUSDT_SURGE_LS_1h": 1798045255.6339324,
