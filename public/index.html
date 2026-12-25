@@ -121,8 +121,8 @@
         <div class="min-w-0">
           <h1 class="text-base font-bold tracking-tight text-white sm:text-xl truncate">美股加密货币多空人数比</h1>
           <p class="mt-0.5 text-[11px] text-slate-400 truncate sm:whitespace-normal">
-            <span class="sm:hidden">持仓 ≥ <span class="text-sky-300 font-medium">$50M</span> · Binance + OKX + Bybit</span>
-            <span class="hidden sm:inline">筛选条件：<span class="text-sky-300 font-medium">币圈期货持仓量 ≥ $50M</span> · 数据源：<span class="text-slate-200 font-medium">Binance + OKX + Bybit</span>（按币圈期货持仓量加权合并）</span>
+            <span class="sm:hidden">持仓 ≥ <span class="text-sky-300 font-medium">$30M</span> · Binance + OKX + Bybit</span>
+            <span class="hidden sm:inline">筛选条件：<span class="text-sky-300 font-medium">币圈期货持仓量 ≥ $30M</span> · 数据源：<span class="text-slate-200 font-medium">Binance + OKX + Bybit</span>（按币圈期货持仓量加权合并）</span>
           </p>
         </div>
       </div>
@@ -380,9 +380,9 @@
             <div>
               <div class="flex justify-between mb-1">
                 <span class="text-slate-300">最低币圈期货持仓量门槛 (&ge;)</span>
-                <span id="valMinOi" class="font-mono-num font-semibold text-cyan-300">$50M</span>
+                <span id="valMinOi" class="font-mono-num font-semibold text-cyan-300">$30M</span>
               </div>
-              <input id="inputMinOi" type="range" min="10" max="200" step="10" value="50" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
+              <input id="inputMinOi" type="range" min="10" max="200" step="10" value="30" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
             </div>
           </div>
         </div>
@@ -463,12 +463,12 @@
         longMax: 3.5,
         shortMin: 0.5,
         spikePct: 20,
-        minOiUsd: 50000000
+        minOiUsd: 30000000
       }
     };
 
     try {
-      const saved = localStorage.getItem('ndx_perp_thresholds_v9');
+      const saved = localStorage.getItem('ndx_perp_thresholds_v10');
       if (saved) Object.assign(state.thresholds, JSON.parse(saved));
     } catch (e) {}
 
@@ -2842,7 +2842,7 @@
     });
 
     function saveThresholds() {
-      try { localStorage.setItem('ndx_perp_thresholds_v9', JSON.stringify(state.thresholds)); } catch (e) {}
+      try { localStorage.setItem('ndx_perp_thresholds_v10', JSON.stringify(state.thresholds)); } catch (e) {}
       renderAll();
     }
 
@@ -2881,7 +2881,7 @@
       document.getElementById('valShortMin').textContent = state.thresholds.shortMin.toFixed(2);
       document.getElementById('inputSpikePct').value = state.thresholds.spikePct;
       document.getElementById('valSpikePct').textContent = state.thresholds.spikePct + '%';
-      const oiM = Math.max(50, Math.round(state.thresholds.minOiUsd / 1000000));
+      const oiM = Math.max(10, Math.round(state.thresholds.minOiUsd / 1000000));
       document.getElementById('inputMinOi').value = oiM;
       document.getElementById('valMinOi').textContent = `$${oiM}M`;
 
