@@ -233,9 +233,9 @@
           <div id="detailTimeframeTabs" class="inline-flex items-center gap-0.5 rounded-lg bg-slate-950/90 p-0.5 ring-1 ring-slate-800/90 font-mono-num">
             <button type="button" data-tf="1d" class="tf-tab rounded-md px-2 py-1 text-[11px] font-medium transition text-slate-400 hover:text-slate-100 hover:bg-slate-800/60">1D</button>
             <button type="button" data-tf="4h" class="tf-tab rounded-md px-2 py-1 text-[11px] font-medium transition text-slate-400 hover:text-slate-100 hover:bg-slate-800/60">4H</button>
-            <button type="button" data-tf="1h" class="tf-tab rounded-md px-2 py-1 text-[11px] font-medium transition text-slate-400 hover:text-slate-100 hover:bg-slate-800/60">1H</button>
+            <button type="button" data-tf="1h" class="tf-tab rounded-md px-2 py-1 text-[11px] font-semibold transition bg-sky-400/20 text-sky-300 ring-1 ring-sky-400/35">1H</button>
             <button type="button" data-tf="15m" class="tf-tab rounded-md px-2 py-1 text-[11px] font-medium transition text-slate-400 hover:text-slate-100 hover:bg-slate-800/60">15m</button>
-            <button type="button" data-tf="5m" class="tf-tab rounded-md px-2 py-1 text-[11px] font-semibold transition bg-sky-400/20 text-sky-300 ring-1 ring-sky-400/35">5m</button>
+            <button type="button" data-tf="5m" class="tf-tab rounded-md px-2 py-1 text-[11px] font-medium transition text-slate-400 hover:text-slate-100 hover:bg-slate-800/60">5m</button>
           </div>
         </div>
       </div>
@@ -254,7 +254,7 @@
             </span>
             <span id="priceLatestVal" class="text-[11px] font-mono-num font-semibold text-white"></span>
           </div>
-          <div class="h-32 sm:h-36 w-full">
+          <div class="h-36 sm:h-40 w-full">
             <canvas id="priceChart"></canvas>
           </div>
         </div>
@@ -447,7 +447,7 @@
   <script>
     const state = {
       assets: [],
-      timeframe: '5m', // Default to 5m chart
+      timeframe: '1h', // Default to 1H chart
       detailVenue: 'all', // 'all' | 'binance' | 'okx' | 'bybit'
       selectedSymbol: '',
       oiFilterEnabled: true,
@@ -1999,7 +1999,7 @@
 
         const cid = chart.canvas && chart.canvas.id;
         const tfTagMap = { '1d': '1D ', '4h': '4H ', '1h': '1H ', '15m': '15m ', '5m': '5m ' };
-        const tfTagHover = tfTagMap[state.timeframe] || '1D ';
+        const tfTagHover = tfTagMap[syncCtxData.effectiveTf || state.timeframe] || '1H ';
         let labelText = '';
         let accent = '#38bdf8';
         let borderCol = 'rgba(56, 189, 248, 0.72)';
@@ -2072,6 +2072,29 @@
           c.textAlign = 'left';
           c.textBaseline = 'middle';
           c.fillText(labelText, bx + padX, by + boxH / 2 + 0.5);
+        }
+
+        // Pin exact hovered date/time badge directly onto X-axis below crosshair
+        const hoverDate = syncCtxData.labels && syncCtxData.labels[syncHoverIdx];
+        if (hoverDate) {
+          c.font = '600 10px ui-monospace, SFMono-Regular, Menlo, monospace';
+          const dtW = c.measureText(hoverDate).width;
+          const dtPadX = 6, dtH = 16, dtWBox = dtW + dtPadX * 2;
+          let dx = x - dtWBox / 2;
+          if (dx < chartArea.left) dx = chartArea.left;
+          if (dx + dtWBox > chartArea.right) dx = chartArea.right - dtWBox;
+          const dy = Math.min(chart.height - dtH - 1, chartArea.bottom + 2);
+          c.fillStyle = '#0f172a';
+          c.strokeStyle = 'rgba(56, 189, 248, 0.65)';
+          c.lineWidth = 1;
+          c.beginPath();
+          c.roundRect ? c.roundRect(dx, dy, dtWBox, dtH, 4) : c.rect(dx, dy, dtWBox, dtH);
+          c.fill();
+          c.stroke();
+          c.fillStyle = '#e2e8f0';
+          c.textAlign = 'center';
+          c.textBaseline = 'middle';
+          c.fillText(hoverDate, dx + dtWBox / 2, dy + dtH / 2 + 0.5);
         }
 
         c.restore();
@@ -2295,7 +2318,12 @@
               }
             },
             scales: {
-              x: { display: false, offset: true },
+              x: {
+                offset: true,
+                ticks: { color: '#64748b', font: { size: isMobileVw ? 9 : 10 }, maxRotation: 0, autoSkip: true, maxTicksLimit: isMobileVw ? 6 : 16, autoSkipPadding: 10 },
+                grid: { display: false },
+                border: { color: 'rgba(148, 163, 184, 0.12)' }
+              },
               y: {
                 type: 'linear',
                 position: 'right',
@@ -2445,7 +2473,12 @@
             }
           },
           scales: {
-            x: { display: false, offset: true },
+            x: {
+              offset: true,
+              ticks: { color: '#64748b', font: { size: window.innerWidth < 640 ? 9 : 10 }, maxRotation: 0, autoSkip: true, maxTicksLimit: window.innerWidth < 640 ? 6 : 16, autoSkipPadding: 10 },
+              grid: { display: false },
+              border: { color: 'rgba(148, 163, 184, 0.12)' }
+            },
             y: {
               position: 'right',
               beginAtZero: false,
@@ -2594,7 +2627,7 @@
       });
     }
     function setTimeframe(tf) {
-      state.timeframe = tf || '5m';
+      state.timeframe = tf || '1h';
       syncTimeframeTabsUI();
       const current = state.assets.find(a => a.symbol === state.selectedSymbol);
       if (current) {
