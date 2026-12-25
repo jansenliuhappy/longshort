@@ -360,7 +360,7 @@ def discover_all_targets(cfg: Dict[str, Any]) -> Tuple[Dict[str, Dict[str, Any]]
     except Exception as exc:
         print(f"[Discovery] Bybit instruments-info 失败: {exc}", file=sys.stderr)
 
-    print(f"[Discovery] 合并候选总数: {len(targets)} 只（将在采集时严格过滤 OI >= ${cfg.get('thresholds', {}).get('minOiUsd', 50000000):,.0f}）")
+    print(f"[Discovery] 合并候选总数: {len(targets)} 只（将在采集时严格过滤 OI >= ${cfg.get('thresholds', {}).get('minOiUsd', 30000000):,.0f}）")
     return targets, okx_oi_map, bybit_tickers_map
 
 
@@ -874,7 +874,7 @@ def process_single_ticker(
     else:
         b_price, b_oi = fetch_binance_price_oi(b_sym, bn_prices.get(b_sym, 0.0)) if b_sym else (0.0, 0.0)
 
-    # 严格预筛：三家合计持仓量 < $50M 一律直接跳过
+    # 严格预筛：三家合计持仓量 < min_oi_usd 一律直接跳过
     if (b_oi + o_oi + by_oi) < min_oi_usd:
         return None
 
@@ -1105,7 +1105,7 @@ def build_digest_html(records: List[Dict[str, Any]], tf: str) -> str:
 
     return f"""
     <html><body style="font-family:Arial,sans-serif;color:#222;">
-      <h2>美股 Top300 &amp; 主流币全账户多空人数比早报 ({tf.upper()} · 币圈期货持仓量≥$50M)</h2>
+      <h2>美股 Top300 &amp; 主流币全账户多空人数比早报 ({tf.upper()} · 币圈期货持仓量≥$30M)</h2>
       <p>生成时间 (UTC): {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M')} · 共覆盖 {len(records)} 只合约</p>
       <h3 style="color:#d93025;">散户做多，主力做空 Top 5（从大到小）</h3>
       <table style="border-collapse:collapse;font-size:13px;">
@@ -1136,7 +1136,7 @@ def main() -> None:
 
     state = load_json(STATE_PATH, {})
     meta_map = cfg.get("ticker_metadata", {}) or cfg.get("candidate_universe", {})
-    min_oi = float(cfg.get("thresholds", {}).get("minOiUsd", 50_000_000))
+    min_oi = float(cfg.get("thresholds", {}).get("minOiUsd", 30_000_000))
     mode = (os.getenv("RUN_MODE") or "alert").strip()
     now_utc = datetime.now(timezone.utc)
     now_ts = time.time()
