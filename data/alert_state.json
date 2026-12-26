@@ -17,7 +17,8 @@
     },
     "short": {
       "ANTUSDT": 0.0,
-      "HOMEUSDT": 0.0
+      "HOMEUSDT": 0.0,
+      "PIEVERSEUSDT": 1798300209.413497
     }
   },
   "BTCUSDT_L2": 1797521878.7533972,
@@ -73,6 +74,7 @@
     ],
     "short": [
       "ANTUSDT",
+      "PIEVERSEUSDT",
       "HOMEUSDT"
     ]
   },
