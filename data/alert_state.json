@@ -18,7 +18,7 @@
     },
     "short": {
       "ANTUSDT": 0.0,
-      "MAGMAUSDT": 1798390085.522653
+      "METAUSDT": 0.0
     }
   },
   "BTCUSDT_L2": 1797521878.7533972,
@@ -75,7 +75,7 @@
     ],
     "short": [
       "ANTUSDT",
-      "MAGMAUSDT"
+      "METAUSDT"
     ]
   },
   "ANTUSDT_SURGE_LS_1h": 1798045255.6339324,
