@@ -372,9 +372,9 @@
             <div>
               <div class="flex justify-between mb-1">
                 <span class="text-slate-300">在榜波动提示阈值 (|&Delta;%| &ge;)</span>
-                <span id="valSpikePct" class="font-mono-num font-semibold text-amber-300">20%</span>
+                <span id="valSpikePct" class="font-mono-num font-semibold text-amber-300">30%</span>
               </div>
-              <input id="inputSpikePct" type="range" min="10" max="60" step="5" value="20" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
+              <input id="inputSpikePct" type="range" min="10" max="60" step="5" value="30" class="w-full h-1.5 bg-slate-800 rounded-lg cursor-pointer" />
             </div>
 
             <div>
@@ -462,13 +462,13 @@
       thresholds: {
         longMax: 3.5,
         shortMin: 0.5,
-        spikePct: 20,
+        spikePct: 30,
         minOiUsd: 30000000
       }
     };
 
     try {
-      const saved = localStorage.getItem('ndx_perp_thresholds_v10');
+      const saved = localStorage.getItem('ndx_perp_thresholds_v11');
       if (saved) Object.assign(state.thresholds, JSON.parse(saved));
     } catch (e) {}
 
@@ -1613,7 +1613,7 @@
           badgeCls = 'bg-rose-500/15 text-rose-300 ring-rose-500/35';
           conclusion = `散户扎堆做多导致筹码偏重；在多空比有效回落前，<strong class="text-rose-300">不宜盲目追多</strong>。`;
         }
-      } else if (Math.abs(Number(asset.change1d) || 0) >= (Number(state.thresholds.spikePct) || 20)) {
+      } else if (Math.abs(Number(asset.change1d) || 0) >= (Number(state.thresholds.spikePct) || 30)) {
         verdictBadge = '情绪异动 · 观察确认';
         badgeCls = 'bg-amber-500/15 text-amber-300 ring-amber-500/35';
         conclusion = `多空比出现单周期剧烈拐点，建议结合接下来 1~2 根 K 线的持仓量变化确认主力方向。`;
@@ -2842,7 +2842,7 @@
     });
 
     function saveThresholds() {
-      try { localStorage.setItem('ndx_perp_thresholds_v10', JSON.stringify(state.thresholds)); } catch (e) {}
+      try { localStorage.setItem('ndx_perp_thresholds_v11', JSON.stringify(state.thresholds)); } catch (e) {}
       renderAll();
     }
 
