@@ -9,7 +9,7 @@
   "thresholds": {
     "longMax": 3.5,
     "shortMin": 0.5,
-    "spikePct": 20.0,
+    "spikePct": 30.0,
     "minOiUsd": 30000000,
     "cooldownHours": 2,
     "surgeCooldownHours": {

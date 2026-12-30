@@ -1251,7 +1251,7 @@ def main() -> None:
     tf = cfg.get("timeframe", "1d").lower()
     dashboard_base = "https://jansenliuhappy.github.io/longshort/"
     t_cfg = cfg.get("thresholds", {})
-    surge_pct = float(t_cfg.get("spikePct", 20.0))
+    surge_pct = float(t_cfg.get("spikePct", 30.0))
     surge_cd_cfg = t_cfg.get("surgeCooldownHours") if isinstance(t_cfg.get("surgeCooldownHours"), dict) else {}
     surge_cd_map = {
         "1h": float(surge_cd_cfg.get("1h", 2)),
@@ -1326,7 +1326,7 @@ def main() -> None:
             except Exception as exc:
                 print(f"[Alert] 新进榜通知跳过或失败（不影响站点发布）: {exc}", file=sys.stderr)
 
-    # 3. 推送类型二：在榜标的（含刚进榜与已在榜）持仓量或多空比在 1H / 4H / 1D 任一周期波动 >= 20%
+    # 3. 推送类型二：在榜标的（含刚进榜与已在榜）持仓量或多空比在 1H / 4H / 1D 任一周期波动 >= 30%
     board_surge_alerts: List[str] = []
     board_union = [(s, "散户做空，主力做多") for s in curr_short_syms] + [(s, "散户做多，主力做空") for s in curr_long_syms]
     for sym, side_tag in board_union:
