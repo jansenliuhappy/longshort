@@ -13,6 +13,7 @@
   "top5_seen": {
     "long": {
       "GOOGLUSDT": 0.0,
+      "SKHYNIXUSDT": 1798606743.849424,
       "INTCUSDT": 0.0,
       "KORUUSDT": 1798447506.173479
     },
@@ -69,6 +70,7 @@
   "board_members": {
     "long": [
       "GOOGLUSDT",
+      "SKHYNIXUSDT",
       "INTCUSDT",
       "KORUUSDT"
     ],
