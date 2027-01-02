@@ -12,18 +12,17 @@
   "TSLAUSDT_L2": 1797433488.168401,
   "top5_seen": {
     "long": {
-      "SKHYNIXUSDT": 1798606743.849424,
       "NVDAUSDT": 1798661012.5458758,
       "SOXLUSDT": 1798679640.365933,
       "GOOGLUSDT": 0.0,
+      "SKHYNIXUSDT": 1798606743.849424,
       "KORUUSDT": 1798447506.173479,
       "CRCLUSDT": 1798634530.4117703,
       "INTCUSDT": 0.0,
       "SNDKUSDT": 1798851244.2940009
     },
     "short": {
-      "ANTUSDT": 0.0,
-      "HOMEUSDT": 1798831665.2602081
+      "ANTUSDT": 0.0
     }
   },
   "BTCUSDT_L2": 1797521878.7533972,
@@ -84,8 +83,7 @@
       "KORUUSDT"
     ],
     "short": [
-      "ANTUSDT",
-      "HOMEUSDT"
+      "ANTUSDT"
     ]
   },
   "ANTUSDT_SURGE_LS_1h": 1798045255.6339324,
