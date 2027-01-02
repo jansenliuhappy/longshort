@@ -13,12 +13,13 @@
   "top5_seen": {
     "long": {
       "NVDAUSDT": 1798661012.5458758,
+      "SKHYNIXUSDT": 1798606743.849424,
       "GOOGLUSDT": 0.0,
       "SOXLUSDT": 1798679640.365933,
-      "SKHYNIXUSDT": 1798606743.849424,
       "KORUUSDT": 1798447506.173479,
+      "CRCLUSDT": 1798634530.4117703,
       "INTCUSDT": 0.0,
-      "CRCLUSDT": 1798634530.4117703
+      "SNDKUSDT": 1798851244.2940009
     },
     "short": {
       "ANTUSDT": 0.0,
@@ -75,6 +76,7 @@
     "long": [
       "SOXLUSDT",
       "NVDAUSDT",
+      "SNDKUSDT",
       "GOOGLUSDT",
       "SKHYNIXUSDT",
       "CRCLUSDT",
